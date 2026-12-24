@@ -19,6 +19,8 @@ pub struct Settings {
     pub advisor_key: String,
     pub budget_divine: f64,
     pub worth_selling_ex: f64,
+    /// Auch Verkäufer zeigen, die man anschreiben muss.
+    pub in_person: bool,
     /// Das Log des Spiels lesen. Nur auf ausdrücklichen Wunsch.
     pub read_log: bool,
     /// Leer: selbst suchen.
@@ -38,6 +40,7 @@ impl Default for Settings {
             advisor_key: "F6".into(),
             budget_divine: 1.0,
             worth_selling_ex: Rules::default().worth_selling_ex,
+            in_person: false,
             read_log: false,
             log_path: String::new(),
             build: None,

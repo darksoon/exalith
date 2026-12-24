@@ -272,7 +272,7 @@ pub enum Hint {
     Unidentified,
     /// Der Build hat keinen Schadensskill gewählt, Waffen lassen sich nicht vergleichen.
     NoDamageSkill,
-    /// Fläschchen und Talismane ändern an den Zahlen von Path of Building nichts.
+    /// Fläschchen und Phiolen ändern an den Zahlen von Path of Building nichts.
     NotCalculable,
     /// Passt an keinen Platz des Builds.
     NoSlot,

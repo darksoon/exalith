@@ -1,6 +1,8 @@
 //! Exalith: Karte im Spiel und Hauptfenster.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(test)]
+mod demo;
 mod game;
 mod settings;
 mod view;
@@ -190,6 +192,7 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         *lock(&app.hotkey_error) = item.err();
         *lock(&app.advisor_key_error) = advisor.err();
     }
+    lock(&app.market).set_in_person(settings.in_person);
     if settings.league != old.league {
         app.use_league(&settings.league);
     }
@@ -488,7 +491,7 @@ fn advise(handle: &AppHandle, build: Option<Build>) {
 
 #[tauri::command]
 fn open_trade(handle: AppHandle, url: String) -> Result<(), String> {
-    if !url.starts_with("https://www.pathofexile.com/trade2/") {
+    if !url.starts_with("https://pathofexile2.com/trade/") {
         return Err("unbekannte Adresse".into());
     }
     handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
@@ -666,12 +669,20 @@ fn load_catalog(handle: &AppHandle) {
     let Ok(dir) = handle.path().app_cache_dir() else {
         return;
     };
-    let catalog = Catalog::load(&dir);
     let app = handle.state::<App>();
-    *lock(&app.catalog) = Arc::new(catalog);
-    let wanted = lock(&app.settings).league.clone();
-    app.use_league(&wanted);
-    let _ = handle.emit_to("main", "ready", ());
+    // Am Patchtag fehlen die Listen oft eine Weile: weiter versuchen statt einen Neustart zu verlangen.
+    for minutes in [1, 2, 5, 10].into_iter().chain(std::iter::repeat(30)) {
+        let catalog = Catalog::load(&dir);
+        let complete = catalog.complete();
+        *lock(&app.catalog) = Arc::new(catalog);
+        let wanted = lock(&app.settings).league.clone();
+        app.use_league(&wanted);
+        let _ = handle.emit_to("main", "ready", ());
+        if complete {
+            break;
+        }
+        std::thread::sleep(Duration::from_secs(minutes * 60));
+    }
 }
 
 /// Eine Taste ohne Strg oder Alt wäre in allen Programmen weg, und Strg+C braucht das Kopieren selbst.
@@ -830,8 +841,10 @@ fn main() {
             let _ = jobs.send(Job::Load(build.clone()));
             let for_advisor = build.clone();
             let (item_key, advisor_key) = register(&handle, &settings);
+            let market = Market::new(&settings.league);
+            market.set_in_person(settings.in_person);
             app.manage(App {
-                market: Mutex::new(Arc::new(Market::new(&settings.league))),
+                market: Mutex::new(Arc::new(market)),
                 build: Mutex::new(build),
                 importing: Mutex::default(),
                 jobs,

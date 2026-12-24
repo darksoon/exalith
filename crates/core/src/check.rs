@@ -2,17 +2,17 @@
 //! Thread mit [`crate::STACK_SIZE`] benutzen.
 
 use std::collections::HashMap;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use valtrix_pobcalc::{Engine, Stats};
 use valtrix_poe_data::item::Requirements;
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
 use valtrix_pricecheck::currency::{Currency, Rates};
 use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters};
-use valtrix_pricecheck::market::MarketError;
+pub use valtrix_pricecheck::market::MarketError;
 use valtrix_pricecheck::session::is_unsupported_for_valuation;
 use valtrix_pricecheck::trade::TradeMarket;
 use valtrix_pricecheck::valuation::{Confidence, ValuationConfig, run_valuation};
@@ -31,6 +31,8 @@ const FETCH_CHUNK: usize = 10;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CheckError {
+    #[error("nichts kopiert")]
+    Nothing,
     #[error(transparent)]
     Item(#[from] ParseError),
     #[error("Path of Building: {0}")]
@@ -51,6 +53,8 @@ pub struct Market {
     searches: Arc<Cache<(String, String), Hits>>,
     /// Angebote nach Kennung, gemeinsam für Handelssuche und Planer.
     offers: Arc<Cache<String, Value>>,
+    /// Auch Angebote zeigen, deren Verkäufer man anschreiben muss, nicht nur Sofortkauf.
+    in_person: Arc<AtomicBool>,
 }
 
 /// Treffer einer Suche, noch ohne Inhalt.
@@ -98,6 +102,7 @@ impl Market {
             rates,
             searches: Arc::new(Cache::new(OFFERS_FRESH, 200)),
             offers: Arc::new(Cache::new(OFFERS_FRESH, 2000)),
+            in_person: Arc::default(),
         }
     }
 
@@ -112,6 +117,7 @@ impl Market {
             rates: Arc::clone(&self.rates),
             searches: Arc::clone(&self.searches),
             offers: Arc::clone(&self.offers),
+            in_person: Arc::clone(&self.in_person),
         }
     }
 
@@ -120,9 +126,26 @@ impl Market {
         (valtrix_poe_data::trade_data::resolve_league(league) != self.league).then(|| self.with_league(league))
     }
 
+    /// Gilt für Handelssuche und Planer. Der Preischeck bleibt bei Sofortkauf: dort stehen kaum Lockpreise.
+    pub fn set_in_person(&self, on: bool) {
+        self.in_person.store(on, Ordering::Relaxed);
+    }
+
+    fn asked(&self, body: &Value) -> Value {
+        let mut body = body.clone();
+        let status = if self.in_person.load(Ordering::Relaxed) {
+            "available"
+        } else {
+            "securable"
+        };
+        body["query"]["status"] = json!({"option": status});
+        body
+    }
+
     /// Treffer und ihr Alter. Dieselbe Suche geht innerhalb von [`OFFERS_FRESH`] nicht noch einmal
     /// ins Netz, außer mit `again`.
     pub fn hits(&self, body: &Value, again: bool, cancel: &AtomicBool) -> Result<(Duration, Hits), MarketError> {
+        let body = &self.asked(body);
         let key = (self.league.clone(), body.to_string());
         if !again && let Some(found) = self.searches.get(&key) {
             return Ok(found);
@@ -164,7 +187,7 @@ impl Market {
     /// Dieselbe Suche auf der Handelsseite.
     pub fn url(&self, query_id: &str) -> String {
         format!(
-            "https://www.pathofexile.com/trade2/search/poe2/{}/{query_id}",
+            "https://pathofexile2.com/trade/search/poe2/{}/{query_id}",
             self.league.replace(' ', "%20")
         )
     }
@@ -278,6 +301,9 @@ pub fn check(
     rules: Rules,
     cancel: &AtomicBool,
 ) -> Result<Checked, CheckError> {
+    if text.trim().is_empty() {
+        return Err(CheckError::Nothing);
+    }
     let english = client_lang::to_english(text).map_or_else(|| text.to_owned(), |(t, _)| t);
     let item = parse_item(text)?.item;
     let mut problems = Vec::new();
@@ -315,4 +341,20 @@ pub fn check(
         item,
         problems,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_kind_of_sale_goes_into_every_search_and_survives_a_new_league() {
+        let market = Market::new("Standard");
+        let body = json!({"query": {"status": {"option": "securable"}, "stats": []}, "sort": {"price": "asc"}});
+        assert_eq!(market.asked(&body), body);
+        market.set_in_person(true);
+        let asked = market.with_league("Hardcore").asked(&body);
+        assert_eq!(asked["query"]["status"]["option"], "available");
+        assert_eq!(asked["sort"], body["sort"]);
+    }
 }

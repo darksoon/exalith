@@ -36,6 +36,7 @@ function draw(next) {
   $("league").value = s.league;
   drawMarket(state);
   $("worth").value = s.worth_selling_ex;
+  $("in-person").checked = s.in_person;
   $("read-log").checked = s.read_log;
   $("log-path").value = s.log_path;
   $("log-path-field").hidden = !s.log_path && state.log !== "missing";
@@ -196,7 +197,7 @@ for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"]]
 };
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), read_log: $("read-log").checked, log_path: $("log-path").value });
+  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value });
   $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.log === "missing" ? "" : t("saved");
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };

@@ -91,6 +91,11 @@ impl Catalog {
         }
     }
 
+    /// Ob Items und Ligen da sind. Sonst lohnt ein neuer Versuch.
+    pub fn complete(&self) -> bool {
+        !self.items.is_empty() && !self.leagues.is_empty()
+    }
+
     /// Die neueste Liga ohne Hardcore; die Handelsseite nennt die neueste zuerst.
     pub fn current_league(&self) -> Option<&str> {
         self.leagues

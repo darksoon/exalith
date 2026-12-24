@@ -20,14 +20,16 @@ pub struct Build {
 }
 
 pub fn load(text: &str) -> Result<Build, BuildError> {
-    if let Some(url) = shared(text) {
-        return load(download(&url)?.trim());
-    }
-    let xml = match classify(text).ok_or(BuildError::NotABuild)? {
-        Input::Xml(xml) => xml,
-        Input::Code(code) => decode_code(&code)?,
-        Input::Link(link) => decode_code(download(&link.download_url)?.trim())?,
-        Input::NinjaJson(_) | Input::TreeLink(_) | Input::Planner(_) => return Err(BuildError::NotABuild),
+    // Hinter einem Link steht immer ein Code, nie noch ein Link.
+    let xml = if let Some(url) = shared(text) {
+        decode_code(download(&url)?.trim())?
+    } else {
+        match classify(text).ok_or(BuildError::NotABuild)? {
+            Input::Xml(xml) => xml,
+            Input::Code(code) => decode_code(&code)?,
+            Input::Link(link) => decode_code(download(&link.download_url)?.trim())?,
+            Input::NinjaJson(_) | Input::TreeLink(_) | Input::Planner(_) => return Err(BuildError::NotABuild),
+        }
     };
     let c = parse_xml(&xml)?;
     Ok(Build {

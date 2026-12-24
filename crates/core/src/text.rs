@@ -228,7 +228,7 @@ pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
                 "Your build has no damage skill selected, so damage can't be compared.",
             ),
             Hint::NotCalculable => (
-                "Fläschchen und Talismane lassen sich nicht im Build durchrechnen.",
+                "Fläschchen und Phiolen lassen sich nicht im Build durchrechnen.",
                 "Flasks and charms can't be calculated in your build.",
             ),
             Hint::NoSlot => (
@@ -291,6 +291,10 @@ pub fn base_name(name: &str, lang: Lang) -> String {
 /// Was schiefging und was man tun kann.
 pub fn problem(e: &CheckError, lang: Lang) -> String {
     match e {
+        CheckError::Nothing => lang.pick(
+            "Es kam kein Item an. Maus über ein Item halten und noch einmal drücken. Klappt es nie: Unter Windows Exalith als Administrator starten, falls das Spiel so läuft. Unter Linux nach einer Rückfrage des Desktops hinter dem Spiel sehen.",
+            "No item arrived. Hover an item and press the key again. If it never works: on Windows, run Exalith as administrator if the game runs that way. On Linux, look for a desktop permission prompt behind the game.",
+        ),
         CheckError::Item(_) => lang.pick(
             "Das ist kein Item. Maus über ein Item halten und noch einmal drücken.",
             "That's not an item. Hover an item and press the key again.",
@@ -308,6 +312,10 @@ pub fn problem(e: &CheckError, lang: Lang) -> String {
             MarketError::NoRates => lang.pick(
                 "Für diese Liga gibt es gerade keine Wechselkurse.",
                 "No exchange rates for this league right now.",
+            ),
+            MarketError::BadResponse(why) if why.to_lowercase().contains("too complex") => lang.pick(
+                "Der Handelsseite ist diese Suche zu groß. Nimm eine Eigenschaft weg und such noch einmal.",
+                "This search is too complex for the trade site. Remove a modifier and search again.",
             ),
             MarketError::Cancelled => lang.pick("Abgebrochen.", "Cancelled."),
             _ => lang.pick(
@@ -400,7 +408,7 @@ pub fn slot(name: &str, lang: Lang) -> String {
         ("Amulet", "Amulett"),
         ("Ring", "Ring"),
         ("Belt", "Gürtel"),
-        ("Charm", "Talisman"),
+        ("Charm", "Phiole"),
         ("Flask", "Fläschchen"),
     ] {
         if let Some(rest) = name.strip_prefix(en) {
@@ -451,6 +459,16 @@ mod tests {
         assert_eq!(Lang::En.number(3.0), "3");
         assert_eq!(Lang::De.number(-0.01), "0");
         assert_eq!(Lang::De.number(-12.0), "−12");
+    }
+
+    #[test]
+    fn problems_say_what_to_do() {
+        let nothing = crate::check::check("  ", None, None, Default::default(), &Default::default()).unwrap_err();
+        assert!(problem(&nothing, Lang::De).starts_with("Es kam kein Item an."));
+        let big = CheckError::Market(MarketError::BadResponse(
+            "Query is too complex. Please reduce the amount of filters.".into(),
+        ));
+        assert!(problem(&big, Lang::En).contains("Remove a modifier"));
     }
 
     #[test]
