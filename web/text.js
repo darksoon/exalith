@@ -63,8 +63,53 @@ const TEXT = {
   tree: ["Passivbaum", "Passive tree"],
   gems: ["Gemmen", "Gems"],
   gear: ["Ausrüstung", "Gear"],
-  about: ["So spielt er sich", "How it plays"],
-  video: ["Video dazu ansehen", "Watch the video"],
+  watch: ["Video ansehen", "Watch the video"],
+  stream: ["Stream ansehen", "Watch the stream"],
+  watchNote: ["Erst beim Abspielen gehen Daten an", "Only when you press play, data goes to"],
+  overview: ["Überblick", "Overview"],
+  pros: ["Stärken", "Strengths"],
+  cons: ["Schwächen", "Weaknesses"],
+  play: ["Spielweise", "Playstyle"],
+  gearText: ["Ausrüstung im Detail", "Gear in detail"],
+  stages: ["Von Phase zu Phase", "Stage by stage"],
+  showStage: ["Baum dazu zeigen", "Show its tree"],
+  campaign: ["Kampagne: Das wählst du", "Campaign: what to pick"],
+  more: ["Varianten und Tipps", "Variants and tips"],
+  contents: ["Inhalt", "Contents"],
+  act: ["Akt", "Act"],
+  dontMiss: ["Nicht verpassen", "Don't miss"],
+  choose: ["Eins davon wählst du", "You pick one"],
+  forVersion: ["Geschrieben für Version", "Written for version"],
+  oldVersion: ["Seitdem gab es Änderungen am Spiel. Prüf, ob noch alles stimmt.", "The game has changed since. Check whether everything still holds."],
+  acts: ["Akte", "Acts"],
+  actsTitle: ["Akt für Akt: alles, was bleibt", "Act by act: everything that lasts"],
+  actsLead: ["Jeder dauerhafte Bonus der Kampagne, wo du ihn findest und wo du dich entscheiden musst. Hak ab, was du hast.", "Every permanent bonus of the campaign, where to find it and where you have to choose. Tick off what you have."],
+  actsNote: ["Stand 1.0.1, zusammengetragen aus den Spieldaten von GGG, dem Wiki und poe2db. Ob sich eine Wahl später ändern lässt, sagen die Quellen verschieden. Entscheide lieber so, als wäre sie endgültig.", "As of 1.0.1, gathered from GGG's game data, the wiki and poe2db. Sources disagree on whether a choice can be changed later. Better decide as if it were final."],
+  actsReset: ["Alle Haken entfernen", "Clear all ticks"],
+  guide: ["Zum Guide ausbauen", "Turn it into a guide"],
+  guideHint: ["Texte, Videos, Phasen und was man in den Akten wählt. Alles freiwillig, geht auch später.", "Texts, videos, stages and what to pick in the acts. All optional, you can do it later too."],
+  patch: ["Für welche Version des Spiels?", "For which version of the game?"],
+  perLine: ["Eine pro Zeile, höchstens 8.", "One per line, up to 8."],
+  playLabel: ["Spielweise: Was drückst du wann?", "Playstyle: what do you press and when?"],
+  gearLabel: ["Ausrüstung: Worauf kommt es an?", "Gear: what matters?"],
+  moreLabel: ["Varianten, Tipps, häufige Fragen", "Variants, tips, common questions"],
+  videos: ["Videos und Streams", "Videos and streams"],
+  videosHint: ["YouTube-Video oder Twitch-Kanal, -Video oder -Clip. Höchstens 6.", "YouTube video or Twitch channel, video or clip. Up to 6."],
+  videoLink: ["Link", "Link"],
+  videoTitle: ["Titel (freiwillig)", "Title (optional)"],
+  addVideo: ["Video hinzufügen", "Add a video"],
+  stagesLabel: ["Phasen", "Stages"],
+  stagesHint: ["Zum Beispiel „Akt 1 bis 3“, „Erste Karten“, „Endgame“. Heißt eine Phase wie ein Baum in deinem Build, verbinden wir beide.", "For example “Acts 1 to 3”, “First maps”, “Endgame”. If a stage has the same name as a tree in your build, we link the two."],
+  stageTitle: ["Name der Phase", "Stage name"],
+  stageText: ["Was ist jetzt wichtig?", "What matters now?"],
+  addStage: ["Phase hinzufügen", "Add a stage"],
+  takeStages: ["Phasen aus dem Build übernehmen", "Use the stages from the build"],
+  campaignLabel: ["Akt für Akt", "Act by act"],
+  campaignHint: ["Klick an, welchen Bonus man für deinen Build nimmt. Die Texte dazu zeigen wir jedem in seiner Sprache.", "Click which bonus to take for your build. We show everyone its text in their own language."],
+  actText: ["Tipps für diesen Akt", "Tips for this act"],
+  noPick: ["Keine Empfehlung", "No recommendation"],
+  why: ["Warum? (freiwillig)", "Why? (optional)"],
+  takeAway: ["Entfernen", "Remove"],
   changes: ["Änderungen", "Changes"],
   updated: ["Stand", "Updated"],
   report: ["Melden", "Report"],
@@ -82,8 +127,7 @@ const TEXT = {
   codeEdit: ["Neuer Code (leer lassen, um den alten zu behalten)", "New code (leave empty to keep the old one)"],
   title: ["Titel", "Title"],
   titleHint: ["Zum Beispiel: Feuerball-Infernalistin für den Ligastart", "For example: Fireball Infernalist for league start"],
-  aboutLabel: ["Wie spielt er sich? (freiwillig)", "How does it play? (optional)"],
-  videoLabel: ["Video auf YouTube oder Twitch (freiwillig)", "Video on YouTube or Twitch (optional)"],
+  aboutLabel: ["Kurz gesagt: Was kann der Build? (freiwillig)", "In short: what does the build do? (optional)"],
   tags: ["Gut für", "Good for"],
   note: ["Was hat sich geändert? (freiwillig)", "What changed? (optional)"],
   public: ["In die öffentliche Liste aufnehmen. Wir sehen vorher kurz drüber.", "Add it to the public list. We take a quick look first."],
@@ -148,7 +192,10 @@ const CLASSES = {
 };
 export const BASE_CLASSES = Object.keys(CLASSES).slice(0, 10);
 
-const pick = (pair, lang) => pair[lang === "de" ? 0 : 1];
+// Die Version, zu der unsere Spieldaten gehören.
+export const PATCH = "1.0.1";
+
+export const pick = (pair, lang) => pair[lang === "de" ? 0 : 1];
 export const t = (key, lang) => pick(TEXT[key], lang);
 export const reason = (key, lang) => pick(REASONS[key], lang);
 export const tag = (key, lang) => pick(TAGS[key], lang);
@@ -166,9 +213,10 @@ export const RULES = {
 <h2>Wer prüft das?</h2>
 <p>Neue Builds und Profile sind nur mit dem Link erreichbar. Öffentlich gezeigt werden sie erst, wenn ein Mensch sie angesehen hat. Auf jeder Build- und Profilseite gibt es einen Knopf zum Melden. Wir sehen uns jede Meldung an und sperren, was gegen die Regeln verstößt. Bist du mit einer Sperre nicht einverstanden, schreib uns über das Impressum.</p>
 <h2 id="data">Was wir speichern</h2>
-<p>Den Build, deinen Text und deine Links. Im Profil den Namen, den du wählst. Keine E-Mail, kein Passwort, keine Statistik über Besucher. Notizen, Konto- und Charaktername entfernen wir aus dem Code, bevor wir ihn speichern. Meldungen speichern wir ohne deinen Namen.</p>
+<p>Den Build, deine Texte, Videos und Links. Im Profil den Namen, den du wählst. Keine E-Mail, kein Passwort, keine Statistik über Besucher. Notizen, Konto- und Charaktername entfernen wir aus dem Code, bevor wir ihn speichern. Meldungen speichern wir ohne deinen Namen.</p>
 <p>Dein Browser merkt sich die geheimen Schlüssel zu deinen Builds, damit du sie bearbeiten kannst. Auf dem Server liegt davon nur eine Prüfsumme. Übernimmst du Builds in dein Konto, schickt dein Browser die Schlüssel dafür einmal an uns.</p>
 <p>Die Seite läuft bei Cloudflare. Beim Teilen und beim Anlegen eines Profils prüft Cloudflare Turnstile, ob du ein Mensch bist, und verarbeitet dafür technische Daten deines Browsers. Die Datenbank liegt in der EU. Deine IP-Adresse nutzen wir nur für den Moment, um massenhafte Anfragen zu bremsen, und speichern sie nicht.</p>
+<p>Videos von YouTube und Twitch laden erst, wenn du auf Abspielen klickst. Dann bekommt der Anbieter (Google oder Twitch, USA) deine IP-Adresse und technische Daten und kann Cookies setzen. Es gilt dessen Datenschutzerklärung. Welche Belohnungen du auf der Seite „Akte“ abhakst, bleibt in deinem Browser.</p>
 <h2>Konto</h2>
 <p>Ein Konto ist freiwillig. Meldest du dich mit Steam an, speichern wir deine SteamID, wann du das Konto angelegt hast, wann du zuletzt da warst und welche Builds du dir merkst. Name, Bild und Spiele fragen wir nicht ab. Deine SteamID zeigen wir niemandem. Zum Anmelden wechselst du zu Steam (Valve, USA). Valve erfährt dabei, dass du dich bei Exalith anmeldest, und es gilt die Datenschutzerklärung von Valve.</p>
 <p>Ohne Anmeldung setzen wir keine Cookies. Beim Anmelden sind es zwei, ohne die es nicht geht: eins für 10 Minuten während der Anmeldung und eins, das dich höchstens 90 Tage angemeldet hält. Verfolgt wirst du damit nicht. Wer zwei Jahre nicht da war, dessen Konto löschen wir. Die Builds bleiben dann über ihren geheimen Link erreichbar.</p>
@@ -182,9 +230,10 @@ export const RULES = {
 <h2>Who checks?</h2>
 <p>New builds and profiles can only be reached with their link. They are shown publicly once a human has looked at them. Every build and profile page has a report button. We look at every report and block what breaks the rules. If you disagree with a block, contact us through the legal notice.</p>
 <h2 id="data">What we store</h2>
-<p>The build, your text and your links. For a profile, the name you choose. No e-mail, no password, no visitor statistics. We remove notes, account and character names from the code before storing it. Reports are stored without your name.</p>
+<p>The build, your texts, videos and links. For a profile, the name you choose. No e-mail, no password, no visitor statistics. We remove notes, account and character names from the code before storing it. Reports are stored without your name.</p>
 <p>Your browser remembers the secret keys to your builds so you can edit them. The server keeps only a checksum. If you move builds to your account, your browser sends us their keys once.</p>
 <p>The site runs on Cloudflare. When you share a build or create a profile, Cloudflare Turnstile checks that you are human and processes technical data from your browser to do so. The database is located in the EU. We use your IP address only in the moment, to slow down mass requests, and don't store it.</p>
+<p>Videos from YouTube and Twitch load only when you press play. The provider (Google or Twitch, USA) then receives your IP address and technical data and can set cookies. Their privacy policy applies. The rewards you tick off on the “Acts” page stay in your browser.</p>
 <h2>Account</h2>
 <p>An account is optional. If you sign in through Steam, we store your SteamID, when you created the account, when you were last here and which builds you saved. We don't ask for your name, picture or games. We show your SteamID to no one. To sign in you go to Steam (Valve, USA). Valve learns that you are signing in to Exalith, and Valve's privacy policy applies there.</p>
 <p>We set no cookies unless you sign in. Signing in needs two: one for 10 minutes during sign-in and one that keeps you signed in for up to 90 days. They don't track you. We delete accounts that haven't been used for two years. Their builds stay reachable through their secret links.</p>

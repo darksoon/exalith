@@ -1,8 +1,9 @@
 // Build-Seiten und ihre Schnittstelle. Alles andere liefert Cloudflare direkt aus site/.
 import { DurableObject } from "cloudflare:workers";
 import { MOST_BUILDS, account, steamReturn, sweep, user } from "./account.js";
+import { guide } from "./guide.js";
 import { Refused, hash, input, json, line, prose, secret, slow, text } from "./http.js";
-import { accountPage, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules } from "./pages.js";
+import { accountPage, acts, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules } from "./pages.js";
 import { BadBuild, read } from "./pob.js";
 import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 
@@ -23,14 +24,16 @@ export class Reader extends DurableObject {
   }
 }
 
-function page(body, status = 200) {
+// Fremde Player nur dort erlauben, wo Videos stehen können.
+const PLAYERS = " https://www.youtube-nocookie.com https://player.twitch.tv https://clips.twitch.tv";
+function page(body, status = 200, players = "") {
   return new Response(body, {
     status,
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "private, no-cache",
       "content-security-policy":
-        "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com${players}; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
       "permissions-policy": "camera=(), microphone=(), geolocation=()",
@@ -80,10 +83,9 @@ async function readBuild(value, env) {
 function fields(value) {
   const title = line(value.title, 80);
   if (title.length < 4) throw new Refused("title");
-  const video = line(value.video, 200);
-  if (video && !["YouTube", "Twitch"].includes(channel(video)?.name)) throw new Refused("video");
   const tags = Object.keys(TAGS).filter((key) => Array.isArray(value.tags) && value.tags.includes(key));
-  return { title, about: prose(value.about, 6000), video: video && channel(video).url, tags: JSON.stringify(tags), wish: value.public === true ? "pending" : "link" };
+  const made = guide(value.guide);
+  return { title, about: prose(value.about, 6000), guide: value.guide === undefined ? null : JSON.stringify(made), video: made.videos?.[0].url ?? "", tags: JSON.stringify(tags), wish: value.public === true ? "pending" : "link" };
 }
 
 function facts(made) {
@@ -105,7 +107,7 @@ async function actor(request, env) {
 async function owned(id, request, env) {
   const [key, owner] = await actor(request, env);
   const row = await env.DB.prepare(
-    "SELECT b.id, b.title, b.about, b.video, b.tags, b.state, b.changes FROM builds b LEFT JOIN creators c ON c.handle = b.creator WHERE b.id = ?1 AND (b.key_hash = ?2 OR c.key_hash = ?2 OR b.owner = ?3 OR c.owner = ?3)",
+    "SELECT b.id, b.title, b.about, b.guide, b.tags, b.state, b.changes FROM builds b LEFT JOIN creators c ON c.handle = b.creator WHERE b.id = ?1 AND (b.key_hash = ?2 OR c.key_hash = ?2 OR b.owner = ?3 OR c.owner = ?3)",
   ).bind(id, key, owner).first();
   if (!row) throw new Refused("key", 403);
   return row;
@@ -131,8 +133,8 @@ async function createBuild(request, env) {
   const key = secret();
   const now = Date.now();
   await env.DB.prepare(
-    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null).run();
+    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner, guide) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null, f.guide ?? "{}").run();
   return json({ id, key }, 201);
 }
 
@@ -144,7 +146,7 @@ async function changeBuild(id, request, env) {
   const now = Date.now();
   const note = line(value.note, 200);
   const changes = JSON.stringify([...(note ? [{ at: now, note }] : []), ...JSON.parse(row.changes)].slice(0, 30));
-  const steps = [env.DB.prepare("UPDATE builds SET title = ?, about = ?, video = ?, tags = ?, state = ?, changes = ?, updated = ? WHERE id = ? AND state <> 'blocked'").bind(f.title, f.about, f.video, f.tags, f.wish, changes, now, id)];
+  const steps = [env.DB.prepare("UPDATE builds SET title = ?1, about = ?2, video = iif(?3 IS NULL, video, ?4), guide = ifnull(?3, guide), tags = ?5, state = ?6, changes = ?7, updated = ?8 WHERE id = ?9 AND state <> 'blocked'").bind(f.title, f.about, f.guide, f.video, f.tags, f.wish, changes, now, id)];
   if (line(value.code, 10)) {
     const made = await readBuild(value.code, env);
     steps.push(env.DB.prepare("UPDATE builds SET class = ?, ascendancy = ?, level = ?, skill = ?, data = ?, pob = ? WHERE id = ?").bind(...facts(made), id));
@@ -241,7 +243,8 @@ async function api(path, request, env) {
   if (id && request.method === "PUT") return changeBuild(id, request, env);
   if (id && request.method === "GET") {
     const row = await owned(id, request, env);
-    return json({ ...row, tags: JSON.parse(row.tags), changes: undefined });
+    const { data } = await env.DB.prepare("SELECT data FROM builds WHERE id = ?").bind(id).first();
+    return json({ ...row, tags: JSON.parse(row.tags), guide: JSON.parse(row.guide), stages: JSON.parse(data).specs.map((spec) => spec.title), changes: undefined });
   }
   if (id && request.method === "DELETE") {
     await owned(id, request, env);
@@ -265,6 +268,7 @@ async function show(path, lang, url, env) {
   }
   if (path === "/builds/new/") return page(buildForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
   if (path === "/creator/") return page(creatorForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
+  if (path === "/acts/") return page(acts(lang));
   if (path === "/planner/") return page(planner(lang));
   if (path === "/account/") return page(accountPage(lang));
   if (path === "/rules/") return page(rules(lang));
@@ -273,12 +277,12 @@ async function show(path, lang, url, env) {
   const [, id, rest] = /^\/b\/(\w{10})(\/edit|\/pob)?$/.exec(path) ?? [];
   if (id) {
     const row = await env.DB.prepare(
-      "SELECT b.id, b.title, b.about, b.lang, b.video, b.class, b.ascendancy, b.level, b.skill, b.data, b.pob, b.changes, b.state, b.updated, c.handle AS creator, c.name, c.links FROM builds b LEFT JOIN creators c ON c.handle = b.creator AND (c.state = 'public' OR (c.state = 'pending' AND b.state <> 'public')) WHERE b.id = ?",
+      "SELECT b.id, b.title, b.about, b.lang, b.guide, b.class, b.ascendancy, b.level, b.skill, b.data, b.pob, b.changes, b.state, b.updated, c.handle AS creator, c.name, c.links FROM builds b LEFT JOIN creators c ON c.handle = b.creator AND (c.state = 'public' OR (c.state = 'pending' AND b.state <> 'public')) WHERE b.id = ?",
     ).bind(id).first();
     if (row?.state === "blocked") return page(message(lang, path, "blocked"), 410);
     if (row && rest === "/pob") return new Response(row.pob, { headers: { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "cache-control": "no-cache" } });
     if (row && rest === "/edit") return page(buildForm({ lang, id }));
-    if (row) return page(build({ lang, row, data: JSON.parse(row.data) }));
+    if (row) return page(build({ lang, row, data: JSON.parse(row.data) }), 200, PLAYERS);
   }
   const handle = /^\/c\/([a-z0-9_-]{3,24})$/.exec(path)?.[1];
   if (handle) {
@@ -286,7 +290,7 @@ async function show(path, lang, url, env) {
     if (row?.state === "blocked") return page(message(lang, path, "blocked"), 410);
     if (row) {
       const { results } = await env.DB.prepare(`${LISTED} AND b.creator = ? ORDER BY b.updated DESC LIMIT 100`).bind(handle).all();
-      return page(creator({ lang, row, builds: results }));
+      return page(creator({ lang, row, builds: results }), 200, PLAYERS);
     }
   }
   return page(message(lang, path, "missing"), 404);
@@ -309,7 +313,7 @@ export default {
       if (isApi) return await api(url.pathname, request, env);
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/planner"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/planner", "/acts"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (!english && wantsEnglish(path, request)) return new Response(null, { status: 302, headers: { location: `/en${path}`, vary: "accept-language, referer", "cache-control": "no-store" } });
       return await show(path, lang, url, env);
     } catch (error) {

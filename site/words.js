@@ -40,6 +40,8 @@ export async function ready() {
   }
 }
 
+export const allNames = () => words ?? new Map();
+export const allGems = () => gems;
 export const name = (en) => words?.get(en) ?? en;
 // Magische Items heißen "<Vorsilbe> Basis of <Nachsilbe>". Übersetzt wird die Basis.
 export function magic(en) {
@@ -85,7 +87,8 @@ export function rich(text) {
 }
 
 // Ein Kästchen für alle Begriffe der Seite.
-export function explainTerms() {
+// `more(target)` liefert Titel und Inhalt für andere Verweise.
+export function explainTerms(more = () => null) {
   const box = el("div", { class: "tip terms", id: "term", role: "tooltip", hidden: true });
   document.body.append(box);
   let current;
@@ -95,15 +98,19 @@ export function explainTerms() {
     box.hidden = true;
   };
   const show = async (event) => {
-    const target = event.target.closest?.(".term");
+    const target = event.target.closest?.(".term, .ref.known");
     if (target === current) return;
     if (!target) return hide();
     current = target;
-    const all = await loadTerms();
-    if (current !== target) return;
-    const key = target.dataset.term;
-    if (!Object.hasOwn(all, key)) return hide();
-    box.replaceChildren(el("b", {}, all[key][0]), ...plain(all[key][1]).split("\n").filter(Boolean).map((part) => el("span", {}, part)));
+    let content = target.dataset.ref !== undefined && more(target.dataset.ref);
+    if (!content) {
+      const all = await loadTerms();
+      if (current !== target) return;
+      const key = target.dataset.term;
+      if (!Object.hasOwn(all, key)) return hide();
+      content = [all[key][0], plain(all[key][1]).split("\n").filter(Boolean).map((part) => el("span", {}, part))];
+    }
+    box.replaceChildren(el("b", {}, content[0]), ...content[1]);
     box.hidden = false;
     target.setAttribute("aria-describedby", "term");
     const at = target.getBoundingClientRect();

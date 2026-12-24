@@ -1,5 +1,9 @@
 // HTML der Build-Seiten. Alles, was von Leuten kommt, geht durch `html` und wird dabei maskiert.
-import { BASE_CLASSES, REASONS, RULES, TAGS, className, date, number, reason, t, tag, who } from "./text.js";
+import { ACTS, CHOICES } from "../site/acts.js";
+import { bare, blocks } from "../site/markup.js";
+import { video } from "../site/video.js";
+import { MOST } from "./guide.js";
+import { BASE_CLASSES, PATCH, REASONS, RULES, TAGS, className, date, number, pick, reason, t, tag, who } from "./text.js";
 
 export const SITE = "https://exalith.sven-neurath.de";
 const ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -40,6 +44,49 @@ const outside = (url, text) => html`<a href="${url}" rel="nofollow ugc noopener 
 const channels = (links) => links.map(channel).filter(Boolean).map((link) => outside(link.url, link.name));
 const paragraphs = (text) => text.split(/\n{2,}/).filter((part) => part.trim()).map((part) => html`<p>${part.split("\n").map((line, i) => html`${i ? raw("<br>") : ""}${line}`)}</p>`);
 
+// Text mit Überschriften, Listen und Verweisen. `level` ist die Ebene seiner Überschriften.
+const parts = (list) => list.map((one) => (one.bold !== undefined ? html`<strong>${one.bold}</strong>` : one.ref !== undefined ? html`<span class="ref" data-ref="${one.ref}">${one.ref}</span>` : one.text));
+const rich = (text, level = 3) => blocks(text ?? "").map((block) =>
+  block.kind === "heading" ? html`${raw(`<h${level}>`)}${parts(block.parts)}${raw(`</h${level}>`)}`
+  : block.kind === "list" ? html`<ul>${block.lines.map((line) => html`<li>${parts(line)}</li>`)}</ul>`
+  : html`<p>${block.lines.map((line, i) => html`${i ? raw("<br>") : ""}${parts(line)}`)}</p>`);
+
+// Ein Link, aus dem film.js beim Klick den Player macht.
+const film = ({ url, title }, lang) => {
+  const found = video(url);
+  return found && html`<div class="film"><a href="${found.url}" data-film rel="nofollow ugc noopener noreferrer" target="_blank"><b>${title || (found.kind === "channel" ? `${found.name}: ${t("stream", lang)}` : t("watch", lang))}</b><small>${t("watchNote", lang)} ${found.site}.</small></a></div>`;
+};
+
+const both = (pair, lang) => pick(pair, lang);
+const place = (one, lang) => html`${both(one.source, lang)}${both(one.source, lang) === both(one.area, lang) ? "" : html`, <span class="area">${both(one.area, lang)}</span>`}`;
+
+export function acts(lang) {
+  const tick = (one, text) => html`<label class="tick"><input type="checkbox" value="${one.id}"><span><b>${text}</b><small>${place(one, lang)}</small></span></label>`;
+  return layout({
+    lang, path: "/acts/", title: t("actsTitle", lang), desc: t("actsLead", lang), index: true, scripts: ["/checklist.js"], page: "acts",
+    body: html`<section class="in head"><h1>${t("actsTitle", lang)}</h1><p>${t("actsLead", lang)}</p></section>
+<section class="in"><ol class="road" id="road">${[1, 2, 3, 4, 5, 6].map((act) => html`<li><h2>${t("act", lang)} ${act}</h2>${ACTS.filter((one) => one.act === act).map((one) =>
+      html`<div class="k-${one.kind}">${tick(one, both(one.reward, lang))}${one.choices ? html`<div class="pick"><p>${t("choose", lang)}:</p><ul>${one.choices.map((choice) => html`<li>${both(choice.text, lang)}</li>`)}</ul></div>` : ""}</div>`)}</li>`)}</ol>
+<p class="small">${t("actsNote", lang)}</p><p><button class="plainlink" id="reset">${t("actsReset", lang)}</button></p></section>`,
+  });
+}
+
+// Was der Autor je Akt rät, dazu die festen Belohnungen.
+const campaign = (guide, lang) => html`<ol class="road">${[1, 2, 3, 4, 5, 6].map((act) => {
+  const here = ACTS.filter((one) => one.act === act && ["bonus", "points"].includes(one.kind));
+  return html`<li><h3>${t("act", lang)} ${act}</h3>${guide.acts?.[act] ? html`<div class="own">${rich(guide.acts[act], 4)}</div>` : ""}
+${CHOICES.filter((one) => one.act === act && guide.picks?.[one.id]).map((one) => {
+    const { pick: chosen, why } = guide.picks[one.id];
+    return html`<div class="pick"><p>${place(one, lang)}</p><ul>${one.choices.map((choice) => html`<li${choice.id === chosen ? raw(' class="chosen"') : ""}>${both(choice.text, lang)}</li>`)}</ul>${why ? html`<p class="why">${why}</p>` : ""}</div>`;
+  })}
+<details class="rest"><summary>${t("dontMiss", lang)}</summary><ul>${here.filter((one) => !guide.picks?.[one.id]).map((one) => html`<li>${both(one.reward, lang)} <small>${place(one, lang)}</small></li>`)}</ul></details></li>`;
+})}</ol>`;
+
+const older = (patch) => {
+  const [a, b] = [patch, PATCH].map((text) => text.split(".").map((part) => parseInt(part, 10)));
+  return a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+};
+
 export function layout({ lang, title, desc = "", path, body, index = false, scripts = [], page = "" }) {
   const other = lang === "de" ? "en" : "de";
   return `<!doctype html>\n${html`<html lang="${lang}">
@@ -66,7 +113,7 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
@@ -117,12 +164,16 @@ export function build({ lang, row, data }) {
     has(stats.FireResist) && ["resists", [stats.FireResist, stats.ColdResist, stats.LightningResist].map((n) => Math.round(n ?? 0)).join(" / ") + " %"],
     has(stats.ChaosResist) && ["chaos", `${Math.round(stats.ChaosResist)} %`],
   ].filter(Boolean);
-  const video = row.video && channel(row.video);
+  const guide = JSON.parse(row.guide);
+  const overview = row.about || guide.pros || guide.cons || guide.videos || guide.patch;
+  const contents = [overview && "overview", guide.play && "play", "tree", "gems", guide.gear && "gearText", guide.stages && "stages", (guide.acts || guide.picks) && "campaign", guide.more && "more"].filter(Boolean);
+  const words = (key, level) => (guide[key] ? rich(guide[key], level) : "");
+  const points = (key) => (guide[key] ? html`<div class="${key}"><h3>${t(key, lang)}</h3><ul>${guide[key].map((one) => html`<li>${one}</li>`)}</ul></div>` : "");
   const changes = JSON.parse(row.changes);
-  const embed = JSON.stringify({ ...data, id: row.id, title: row.title, author: row.name ?? "", about: row.about.slice(0, 400) }).replace(/</g, "\\u003c");
+  const embed = JSON.stringify({ ...data, id: row.id, title: row.title, author: row.name ?? "", about: bare(row.about).slice(0, 400) }).replace(/</g, "\\u003c");
   return layout({
-    lang, path: `/b/${row.id}`, title: row.title, index: row.state === "public", page: "build", scripts: ["/build.js", "/report.js"],
-    desc: `${who(row, lang)}, ${row.skill}. ${row.about}`.replace(/\s+/g, " ").slice(0, 180),
+    lang, path: `/b/${row.id}`, title: row.title, index: row.state === "public", page: "build", scripts: ["/build.js", "/report.js", ...(guide.videos ? ["/film.js"] : [])],
+    desc: `${who(row, lang)}, ${row.skill}. ${bare(row.about)}`.replace(/\s+/g, " ").slice(0, 180),
     body: html`<section class="in head">
 <p class="who">${who(row, lang)}</p><h1>${row.title}</h1>
 ${row.name ? html`<p class="creator"><span>${t("by", lang)} <a href="${root(lang)}/c/${row.creator}">${row.name}</a></span>${channels(JSON.parse(row.links))}</p>` : ""}
@@ -131,10 +182,20 @@ ${row.state === "pending" ? html`<p class="notice">${t("waiting", lang)}</p>` : 
 <details class="howto"><summary>${t("howto", lang)}</summary><p>${t("howtoText", lang)}</p></details>
 <p class="status" id="status" role="status"></p></section>
 <section class="in"><dl class="values">${values.map(([key, value]) => html`<div><dt>${t(key, lang)}</dt><dd>${value}</dd></div>`)}</dl><p class="small">${t("statsNote", lang)}</p></section>
+${contents.length > 3 ? html`<nav class="in contents" aria-label="${t("contents", lang)}">${contents.map((key) => html`<a href="#${key === "gems" ? "skills" : key}">${t(key, lang)}</a>`)}</nav>` : ""}
+${overview ? html`<section class="in words" id="overview" lang="${row.lang}"><h2>${t("overview", lang)}</h2>${guide.patch ? html`<p class="small">${t("forVersion", lang)} ${guide.patch}${older(guide.patch) ? html`. <span class="notice">${t("oldVersion", lang)}</span>` : ""}</p>` : ""}${rich(row.about)}
+${guide.pros || guide.cons ? html`<div class="sides">${points("pros")}${points("cons")}</div>` : ""}${guide.videos ? html`<div class="films">${guide.videos.map((one) => film(one, lang))}</div>` : ""}</section>` : ""}
+${guide.play ? html`<section class="in words" id="play" lang="${row.lang}"><h2>${t("play", lang)}</h2>${words("play")}</section>` : ""}
 <noscript><p class="in">${t("needScript", lang)}</p></noscript>
-<section class="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div><a id="plan" class="quiet">${t("openPlan", lang)}</a></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
-<section class="in cols2"><div><h2>${t("gems", lang)}</h2><div id="gems"></div></div><div><h2>${t("gear", lang)}</h2><div id="gear"></div></div></section>
-${row.about || video ? html`<section class="in words" lang="${row.lang}"><h2>${t("about", lang)}</h2>${paragraphs(row.about)}${video ? html`<p>${outside(video.url, `${t("video", lang)} (${video.name})`)}</p>` : ""}</section>` : ""}
+<section class="tree" id="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div><a id="plan" class="quiet">${t("openPlan", lang)}</a></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
+<section class="in cols2" id="skills"><div><h2>${t("gems", lang)}</h2><div id="gems"></div></div><div><h2>${t("gear", lang)}</h2><div id="gear"></div></div></section>
+${guide.gear ? html`<section class="in words" id="gearText" lang="${row.lang}"><h2>${t("gearText", lang)}</h2>${words("gear")}</section>` : ""}
+${guide.stages ? html`<section class="in words" id="stages" lang="${row.lang}"><h2>${t("stages", lang)}</h2>${guide.stages.map((stage) => {
+      const spec = data.specs.findIndex((one) => one.title?.toLowerCase() === stage.title.toLowerCase());
+      return html`<article class="stage"><header><h3>${stage.title}</h3>${spec >= 0 ? html`<a class="plainlink" href="#tree" data-spec="${spec}">${t("showStage", lang)}</a>` : ""}</header><div>${rich(stage.text, 4)}</div></article>`;
+    })}</section>` : ""}
+${guide.acts || guide.picks ? html`<section class="in words" id="campaign"><h2>${t("campaign", lang)}</h2>${campaign(guide, lang)}</section>` : ""}
+${guide.more ? html`<section class="in words" id="more" lang="${row.lang}"><h2>${t("more", lang)}</h2>${words("more")}</section>` : ""}
 ${changes.length ? html`<section class="in words"><h2>${t("changes", lang)}</h2><dl class="changes">${changes.map((c) => html`<dt>${date(c.at, lang)}</dt><dd>${c.note}</dd>`)}</dl></section>` : ""}
 <section class="in last"><p class="small">${t("updated", lang)}: ${date(row.updated, lang)}</p><button class="plainlink" data-report>${t("report", lang)}</button></section>
 ${reportDialog("build", row.id, lang)}<script type="application/json" id="data">${raw(embed)}</script>`,
@@ -142,9 +203,11 @@ ${reportDialog("build", row.id, lang)}<script type="application/json" id="data">
 }
 
 export function creator({ lang, row, builds }) {
+  const streams = JSON.parse(row.links).filter((url) => video(url)?.kind === "channel").slice(0, 2);
   return layout({
-    lang, path: `/c/${row.handle}`, title: row.name, desc: row.bio.replace(/\s+/g, " ").slice(0, 180), index: row.state === "public", scripts: ["/names.js", "/report.js"],
+    lang, path: `/c/${row.handle}`, title: row.name, desc: row.bio.replace(/\s+/g, " ").slice(0, 180), index: row.state === "public", scripts: ["/names.js", "/report.js", "/film.js"],
     body: html`<section class="in head"><h1>${row.name}</h1><p class="creator">${channels(JSON.parse(row.links))}</p>${paragraphs(row.bio)}${row.state === "pending" ? html`<p class="notice">${t("waitingProfile", lang)}</p>` : ""}</section>
+${streams.length ? html`<section class="in films">${streams.map((url) => film({ url }, lang))}</section>` : ""}
 <section class="in">${builds.length ? rows(builds, lang) : html`<p class="empty">${t("noBuilds", lang)}</p>`}</section>
 <section class="in last"><span></span><button class="plainlink" data-report>${t("report", lang)}</button></section>${reportDialog("creator", row.handle, lang)}`,
   });
@@ -153,6 +216,25 @@ export function creator({ lang, row, builds }) {
 const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js";
 const human = (key) => html`<div class="cf-turnstile" data-sitekey="${key}" data-theme="dark" data-size="flexible"></div>`;
 
+const area = (key, field, rows, most, lang, hint) => html`<label>${t(key, lang)}<textarea data-field="${field}" rows="${rows}" maxlength="${most}" data-rich></textarea>${hint ? html`<small>${t(hint, lang)}</small>` : ""}</label>`;
+const guideFields = (lang) => html`<details class="guide" id="guide"><summary><b>${t("guide", lang)}</b><small>${t("guideHint", lang)}</small></summary><div class="fields">
+<label class="short">${t("patch", lang)}<input data-field="patch" maxlength="12" placeholder="${PATCH}" value="${PATCH}"></label>
+<div class="pair"><label>${t("pros", lang)}<textarea data-field="pros" rows="4"></textarea><small>${t("perLine", lang)}</small></label><label>${t("cons", lang)}<textarea data-field="cons" rows="4"></textarea><small>${t("perLine", lang)}</small></label></div>
+${area("playLabel", "play", 8, MOST.play, lang)}${area("gearLabel", "gear", 6, MOST.gear, lang)}
+<section class="part" id="videos"><h2>${t("videos", lang)}</h2><p class="small">${t("videosHint", lang)}</p><div data-rows></div>
+<template><div class="entry pair"><label>${t("videoLink", lang)}<input data-url type="url" maxlength="300" inputmode="url"></label><label>${t("videoTitle", lang)}<input data-title maxlength="80"></label><button type="button" class="plainlink" data-away>${t("takeAway", lang)}</button></div></template>
+<button type="button" class="quiet" data-add>${t("addVideo", lang)}</button></section>
+<section class="part" id="stages"><h2>${t("stagesLabel", lang)}</h2><p class="small">${t("stagesHint", lang)}</p><div data-rows></div>
+<template><div class="entry"><label>${t("stageTitle", lang)}<input data-title maxlength="60"></label><label>${t("stageText", lang)}<textarea data-text rows="5" maxlength="${MOST.stage}" data-rich></textarea></label><button type="button" class="plainlink" data-away>${t("takeAway", lang)}</button></div></template>
+<button type="button" class="quiet" data-add>${t("addStage", lang)}</button> <button type="button" class="quiet" id="take" hidden>${t("takeStages", lang)}</button></section>
+<section class="part"><h2>${t("campaignLabel", lang)}</h2><p class="small">${t("campaignHint", lang)}</p>${[1, 2, 3, 4, 5, 6].map((act) => {
+  const here = CHOICES.filter((one) => one.act === act);
+  return html`<details class="act"><summary>${t("act", lang)} ${act}${here.length ? html` <small>${here.map((one) => both(one.reward, lang)).join(", ")}</small>` : ""}</summary><div class="fields">${here.map((one) => html`<fieldset class="options" data-choice="${one.id}"><legend>${both(one.reward, lang)} <small>${place(one, lang)}</small></legend>
+${[...one.choices, { id: "", text: [t("noPick", lang), t("noPick", lang)] }].map((choice) => html`<label class="check"><input type="radio" name="${one.id}" value="${choice.id}"${choice.id ? "" : raw(" checked")}> ${both(choice.text, lang)}</label>`)}
+<input data-why maxlength="${MOST.why}" placeholder="${t("why", lang)}" aria-label="${t("why", lang)}"></fieldset>`)}${area("actText", `act${act}`, 3, MOST.act, lang)}</div></details>`;
+})}</section>
+${area("moreLabel", "more", 5, MOST.more, lang)}</div></details>`;
+
 export function buildForm({ lang, sitekey, id }) {
   return layout({
     lang, path: id ? `/b/${id}/edit` : "/builds/new/", title: t(id ? "editTitle" : "share", lang), desc: t("newLead", lang), index: !id, scripts: ["/form.js", ...(id ? [] : [TURNSTILE])],
@@ -160,8 +242,8 @@ export function buildForm({ lang, sitekey, id }) {
 <form id="build" class="form" data-id="${id ?? ""}" novalidate>
 <label>${t(id ? "codeEdit" : "code", lang)}<textarea name="code" rows="4" spellcheck="false" autocomplete="off"${id ? "" : raw(" required")}></textarea><small>${t("codeHint", lang)}</small></label>
 <label>${t("title", lang)}<input name="title" maxlength="80" required placeholder="${t("titleHint", lang)}"></label>
-<label>${t("aboutLabel", lang)}<textarea name="about" rows="6" maxlength="6000"></textarea></label>
-<label>${t("videoLabel", lang)}<input name="video" type="url" maxlength="200" inputmode="url"></label>
+<label>${t("aboutLabel", lang)}<textarea name="about" rows="5" maxlength="6000" data-rich></textarea></label>
+${guideFields(lang)}
 <fieldset><legend>${t("tags", lang)}</legend>${Object.keys(TAGS).map((key) => html`<label class="check"><input type="checkbox" name="tags" value="${key}"> ${tag(key, lang)}</label>`)}</fieldset>
 ${id ? html`<label>${t("note", lang)}<input name="note" maxlength="200"></label>` : html`<div id="as" hidden><label class="check"><input type="checkbox" name="creator" checked> ${t("asCreator", lang)}</label></div><p id="noone" class="small">${t("noCreator", lang)} <a href="${root(lang)}/creator/">${t("makeCreator", lang)}</a></p>`}
 <label class="check"><input type="checkbox" name="public"> ${t("public", lang)}</label>

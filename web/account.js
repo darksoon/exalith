@@ -128,7 +128,7 @@ async function exported(me, env) {
     env.DB.prepare("SELECT provider, subject, created FROM identities WHERE user = ?").bind(me.id),
     env.DB.prepare("SELECT created, seen FROM sessions WHERE user = ?").bind(me.id),
     env.DB.prepare("SELECT handle, name, bio, links, state, created, updated FROM creators WHERE owner = ?").bind(me.id),
-    env.DB.prepare("SELECT id, title, about, lang, video, tags, class, ascendancy, level, skill, pob, changes, creator, state, created, updated FROM builds WHERE owner = ?1 OR creator = (SELECT handle FROM creators WHERE owner = ?1)").bind(me.id),
+    env.DB.prepare("SELECT id, title, about, guide, lang, video, tags, class, ascendancy, level, skill, pob, changes, creator, state, created, updated FROM builds WHERE owner = ?1 OR creator = (SELECT handle FROM creators WHERE owner = ?1)").bind(me.id),
     env.DB.prepare("SELECT build, created FROM saved WHERE user = ?").bind(me.id),
   ]);
   const answer = json({ account: account.results[0], identities: identities.results, sessions: sessions.results, creators: creators.results, builds: builds.results, saved: saved.results });

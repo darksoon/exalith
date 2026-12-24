@@ -1,5 +1,6 @@
 import { account, call, keys, pick } from "./api.js";
 import { el } from "./words.js";
+import { fillGuide, readGuide, startGuide } from "./editor.js";
 
 const base = document.documentElement.lang === "en" ? "/en" : "";
 const form = document.querySelector("form.form");
@@ -45,8 +46,9 @@ function done(title, share, secret, more) {
 
 if (form.id === "build") {
   const id = form.dataset.id;
-  const values = () => ({
-    code: elements.code.value, title: elements.title.value, about: elements.about.value, video: elements.video.value, public: elements.public.checked,
+  const { toEnglish, toLocal } = startGuide(form);
+  const values = async () => ({
+    code: elements.code.value, title: elements.title.value, about: await toEnglish(elements.about.value), guide: await readGuide(form), public: elements.public.checked,
     tags: [...form.querySelectorAll("[name=tags]:checked")].map((box) => box.value),
   });
   if (id) {
@@ -66,8 +68,8 @@ if (form.id === "build") {
       })();
       if (fromLink) keys.set(id, fromLink);
       elements.title.value = row.title;
-      elements.about.value = row.about;
-      elements.video.value = row.video;
+      elements.about.value = await toLocal(row.about);
+      await fillGuide(form, row.guide, row.stages);
       elements.public.checked = row.state !== "link";
       for (const box of form.querySelectorAll("[name=tags]")) box.checked = row.tags.includes(box.value);
       status.textContent = "";
@@ -75,7 +77,7 @@ if (form.id === "build") {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       run(async () => {
-        await call("PUT", `/api/builds/${id}`, { key, body: { ...values(), note: elements.note.value } });
+        await call("PUT", `/api/builds/${id}`, { key, body: { ...(await values()), note: elements.note.value } });
         location.href = `${base}/b/${id}`;
       });
     });
@@ -99,12 +101,17 @@ if (form.id === "build") {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       run(async () => {
-        const made = await call("POST", "/api/builds", { body: { ...values(), lang: document.documentElement.lang, creator: creator && elements.creator.checked ? creator : undefined, token: token() } });
+        const made = await call("POST", "/api/builds", { body: { ...(await values()), lang: document.documentElement.lang, creator: creator && elements.creator.checked ? creator : undefined, token: token() } });
         keys.set(made.id, made.key);
         done(pick("Dein Link ist fertig", "Your link is ready"), `${location.origin}/b/${made.id}`, `${location.origin}${base}/b/${made.id}/edit#${made.key}`);
       });
     });
   }
+  // Lange Texte nicht versehentlich verlieren.
+  let dirty = false;
+  form.addEventListener("input", () => (dirty = true));
+  form.addEventListener("submit", () => (dirty = false));
+  addEventListener("beforeunload", (event) => dirty && event.preventDefault());
 } else {
   const mine = !fromLink && (await account.get())?.creator;
   let key = mine ? "" : fromLink || keys.all().creator;
