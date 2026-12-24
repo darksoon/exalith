@@ -392,6 +392,9 @@ for shape in lines.values():
     for key, (target, keep) in shape.items():
         if keep:
             stats[key] = plain(target)
+english, german = load("characters"), load("characters", "German")
+for key, one in english.items() if isinstance(english, dict) else enumerate(english):
+    names[one["name"]] = german[key]["name"]
 save("de.json", {"names": {k: v for k, v in names.items() if k and k != v}, "stats": stats})
 
 # Begriffe, die in den Texten vorkommen, und die Begriffe in deren Erklärung.

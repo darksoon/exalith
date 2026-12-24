@@ -22,6 +22,20 @@ const TEXT = {
   shield: ["Energieschild", "Energy shield"],
   resists: ["Feuer / Kälte / Blitz", "Fire / cold / lightning"],
   chaos: ["Chaosresistenz", "Chaos resistance"],
+  account: ["Konto", "Account"],
+  accountTitle: ["Dein Konto", "Your account"],
+  accountLead: ["Damit hast du deine Builds auf jedem Gerät und kannst dir andere merken. Es ist freiwillig: Teilen geht weiter ohne.", "Have your builds on every device and save others for later. It's optional: you can still share without one."],
+  accountScript: ["Das Konto braucht JavaScript.", "The account needs JavaScript."],
+  steam: ["Mit Steam anmelden", "Sign in through Steam"],
+  steamNote: ["Du meldest dich bei Steam an, dein Passwort sehen wir nie. Wir bekommen nur deine SteamID. Exalith gehört nicht zu Valve.", "You sign in at Steam, we never see your password. All we get is your SteamID. Exalith is not affiliated with Valve."],
+  mine: ["Deine Builds", "Your builds"],
+  saved: ["Gemerkt", "Saved"],
+  profile: ["Creator-Profil", "Creator profile"],
+  keep: ["Merken", "Save"],
+  logout: ["Abmelden", "Sign out"],
+  everywhere: ["Auf allen Geräten abmelden", "Sign out everywhere"],
+  export: ["Meine Daten herunterladen", "Download my data"],
+  deleteAccount: ["Konto löschen", "Delete account"],
   artCredit: ["Bilder und Spieltexte: © Grinding Gear Games.", "Art and game texts: © Grinding Gear Games."],
   statsNote: ["Werte aus Path of Building, wie eingestellt vom Autor.", "Values from Path of Building, as set up by the author."],
   tree: ["Passivbaum", "Passive tree"],
@@ -78,7 +92,6 @@ const TEXT = {
   brokenText: ["Bitte versuch es gleich noch einmal.", "Please try again in a moment."],
   toBuilds: ["Zu den Builds", "Go to the builds"],
   imprint: ["Impressum", "Legal notice"],
-  privacy: ["Datenschutz", "Privacy"],
   reportTitle: ["Was stimmt nicht?", "What's wrong?"],
   reportNote: ["Mehr dazu (freiwillig)", "Tell us more (optional)"],
   reportSend: ["Meldung abschicken", "Send report"],
@@ -130,22 +143,30 @@ export const RULES = {
 <li>Gib dich nicht als jemand anderes aus. Namen und Kanäle in Profilen kommen von den Creatorn, wir prüfen sie nicht einzeln.</li></ul>
 <h2>Wer prüft das?</h2>
 <p>Neue Builds und Profile sind nur mit dem Link erreichbar. Öffentlich gezeigt werden sie erst, wenn ein Mensch sie angesehen hat. Auf jeder Build- und Profilseite gibt es einen Knopf zum Melden. Wir sehen uns jede Meldung an und sperren, was gegen die Regeln verstößt. Bist du mit einer Sperre nicht einverstanden, schreib uns über das Impressum.</p>
-<h2>Was wir speichern</h2>
+<h2 id="data">Was wir speichern</h2>
 <p>Den Build, deinen Text und deine Links. Im Profil den Namen, den du wählst. Keine E-Mail, kein Passwort, keine Statistik über Besucher. Notizen, Konto- und Charaktername entfernen wir aus dem Code, bevor wir ihn speichern. Meldungen speichern wir ohne deinen Namen.</p>
-<p>Dein Browser merkt sich die geheimen Schlüssel zu deinen Builds, damit du sie bearbeiten kannst. Auf dem Server liegt davon nur eine Prüfsumme. Cookies setzen wir nicht.</p>
+<p>Dein Browser merkt sich die geheimen Schlüssel zu deinen Builds, damit du sie bearbeiten kannst. Auf dem Server liegt davon nur eine Prüfsumme. Übernimmst du Builds in dein Konto, schickt dein Browser die Schlüssel dafür einmal an uns.</p>
 <p>Die Seite läuft bei Cloudflare. Beim Teilen und beim Anlegen eines Profils prüft Cloudflare Turnstile, ob du ein Mensch bist, und verarbeitet dafür technische Daten deines Browsers. Die Datenbank liegt in der EU. Deine IP-Adresse nutzen wir nur für den Moment, um massenhafte Anfragen zu bremsen, und speichern sie nicht.</p>
-<h2>Löschen</h2>
-<p>Über deinen geheimen Link löschst du Builds und Profil jederzeit selbst, sofort und vollständig. Schlüssel verloren? Dann schreib uns über das Impressum.</p>`,
+<h2>Konto</h2>
+<p>Ein Konto ist freiwillig. Meldest du dich mit Steam an, speichern wir deine SteamID, wann du das Konto angelegt hast, wann du zuletzt da warst und welche Builds du dir merkst. Name, Bild und Spiele fragen wir nicht ab. Deine SteamID zeigen wir niemandem. Zum Anmelden wechselst du zu Steam (Valve, USA). Valve erfährt dabei, dass du dich bei Exalith anmeldest, und es gilt die Datenschutzerklärung von Valve.</p>
+<p>Ohne Anmeldung setzen wir keine Cookies. Beim Anmelden sind es zwei, ohne die es nicht geht: eins für 10 Minuten während der Anmeldung und eins, das dich höchstens 90 Tage angemeldet hält. Verfolgt wirst du damit nicht. Wer zwei Jahre nicht da war, dessen Konto löschen wir. Die Builds bleiben dann über ihren geheimen Link erreichbar.</p>
+<h2>Löschen und deine Rechte</h2>
+<p>Builds, Profil und Konto löschst du jederzeit selbst. Sie verschwinden sofort von der Seite, aus der automatischen Sicherung der Datenbank nach höchstens 30 Tagen. Im Konto kannst du alle deine Daten herunterladen. Schlüssel verloren? Dann schreib uns über das Impressum.</p>
+<p>Verantwortlich ist, wer im <a href="https://sven-neurath.de/impressum/">Impressum</a> steht. Wir verarbeiten die Daten, um dir die Seite so zu bieten, wie du sie nutzt (Art. 6 Abs. 1 b DSGVO), und um sie vor Missbrauch zu schützen (Art. 6 Abs. 1 f DSGVO). Du hast ein Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Mitnahme und Widerspruch und kannst dich bei einer Datenschutzbehörde beschweren.</p>`,
   en: `<h2>What's welcome</h2>
 <ul><li>Share your own builds or ones you may share. Name the original if you build on one.</li>
 <li>No hate, no insults, nothing illegal, no ads for real-money trading, cheats or bots.</li>
 <li>Don't pretend to be someone else. Names and channels in profiles come from the creators, we don't verify each one.</li></ul>
 <h2>Who checks?</h2>
 <p>New builds and profiles can only be reached with their link. They are shown publicly once a human has looked at them. Every build and profile page has a report button. We look at every report and block what breaks the rules. If you disagree with a block, contact us through the legal notice.</p>
-<h2>What we store</h2>
+<h2 id="data">What we store</h2>
 <p>The build, your text and your links. For a profile, the name you choose. No e-mail, no password, no visitor statistics. We remove notes, account and character names from the code before storing it. Reports are stored without your name.</p>
-<p>Your browser remembers the secret keys to your builds so you can edit them. The server keeps only a checksum. We set no cookies.</p>
+<p>Your browser remembers the secret keys to your builds so you can edit them. The server keeps only a checksum. If you move builds to your account, your browser sends us their keys once.</p>
 <p>The site runs on Cloudflare. When you share a build or create a profile, Cloudflare Turnstile checks that you are human and processes technical data from your browser to do so. The database is located in the EU. We use your IP address only in the moment, to slow down mass requests, and don't store it.</p>
-<h2>Deleting</h2>
-<p>With your secret link you can delete builds and your profile at any time, immediately and completely. Lost the key? Contact us through the legal notice.</p>`,
+<h2>Account</h2>
+<p>An account is optional. If you sign in through Steam, we store your SteamID, when you created the account, when you were last here and which builds you saved. We don't ask for your name, picture or games. We show your SteamID to no one. To sign in you go to Steam (Valve, USA). Valve learns that you are signing in to Exalith, and Valve's privacy policy applies there.</p>
+<p>We set no cookies unless you sign in. Signing in needs two: one for 10 minutes during sign-in and one that keeps you signed in for up to 90 days. They don't track you. We delete accounts that haven't been used for two years. Their builds stay reachable through their secret links.</p>
+<h2>Deleting and your rights</h2>
+<p>You can delete builds, profile and account yourself at any time. They disappear from the site at once and from the automatic database backup after 30 days at most. In your account you can download all your data. Lost the key? Contact us through the legal notice.</p>
+<p>The person named in the <a href="https://sven-neurath.de/impressum/">legal notice</a> is responsible. We process the data to provide the site as you use it (Art. 6(1)(b) GDPR) and to protect it from abuse (Art. 6(1)(f) GDPR). You have the right to access, rectification, erasure, restriction, portability and objection, and you can complain to a data protection authority.</p>`,
 };

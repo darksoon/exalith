@@ -18,6 +18,11 @@ const ERRORS = {
   creator: ["Dein Creator-Profil lässt sich nicht verwenden.", "Your creator profile can't be used."],
   blocked: ["Dieser Inhalt ist gesperrt.", "This content is blocked."],
   changed: ["Der Inhalt wurde gerade geändert. Bitte neu laden.", "The content was just changed. Please reload."],
+  login: ["Bitte melde dich an.", "Please sign in."],
+  fresh: ["Bitte melde dich dafür noch einmal an.", "Please sign in again first."],
+  origin: ["Diese Anfrage kam nicht von unserer Seite.", "This request didn't come from our site."],
+  many: ["Mehr als 100 Builds passen nicht in ein Konto. Lösche alte oder melde dich ab.", "An account holds up to 100 builds. Delete old ones or sign out."],
+  one: ["Zu deinem Konto gehört schon ein Profil.", "Your account already has a profile."],
   broken: ["Das hat nicht geklappt. Bitte versuch es noch einmal.", "That didn't work. Please try again."],
 };
 export const pick = (de, en) => (german ? de : en);
@@ -37,6 +42,21 @@ export async function call(method, path, { body, key } = {}) {
   if (!answer.ok) throw Object.assign(new Error(pick(...(ERRORS[value.error] ?? ERRORS.broken))), { code: value.error });
   return value;
 }
+
+// Das Cookie selbst ist für Skripte unsichtbar. Hier steht nur, ob es sich lohnt, nach dem Konto zu fragen.
+export const account = {
+  remember: () => localStorage.setItem("exalith.account", "1"),
+  forget: () => localStorage.removeItem("exalith.account"),
+  async get() {
+    if (!localStorage.getItem("exalith.account")) return null;
+    try {
+      return await call("GET", "/api/account");
+    } catch (error) {
+      if (error.code === "login") account.forget();
+      return null;
+    }
+  },
+};
 
 // Geheime Schlüssel bleiben in diesem Browser.
 export const keys = {

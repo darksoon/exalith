@@ -1,6 +1,8 @@
 // Build-Seiten und ihre Schnittstelle. Alles andere liefert Cloudflare direkt aus site/.
 import { DurableObject } from "cloudflare:workers";
-import { build, buildForm, channel, creator, creatorForm, list, message, review, rules } from "./pages.js";
+import { MOST_BUILDS, account, steamReturn, sweep, user } from "./account.js";
+import { Refused, hash, input, json, line, prose, secret, slow, text } from "./http.js";
+import { accountPage, build, buildForm, channel, creator, creatorForm, list, message, review, rules } from "./pages.js";
 import { BadBuild, read } from "./pob.js";
 import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 
@@ -21,15 +23,6 @@ export class Reader extends DurableObject {
   }
 }
 
-class Refused extends Error {
-  constructor(code, status = 400) {
-    super(code);
-    this.status = status;
-  }
-}
-
-const json = (value, status = 200) => Response.json(value, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
-
 function page(body, status = 200) {
   return new Response(body, {
     status,
@@ -45,38 +38,6 @@ function page(body, status = 200) {
   });
 }
 
-// Höchstens `limit` Bytes lesen, egal was die Gegenseite ankündigt.
-async function text(body, limit) {
-  if (!body) return "";
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let out = "";
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) return out + decoder.decode();
-    size += value.length;
-    if (size > limit) {
-      await reader.cancel();
-      throw new Refused("big", 413);
-    }
-    out += decoder.decode(value, { stream: true });
-  }
-}
-
-async function input(request) {
-  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new Refused("input", 415);
-  try {
-    const value = JSON.parse(await text(request.body, MAX_BODY));
-    if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch (error) {
-    if (error instanceof Refused) throw error;
-  }
-  throw new Refused("input");
-}
-
-const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_");
-const hash = async (key) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const bearer = (request) => {
   const key = /^Bearer ([\w-]{16,100})$/.exec(request.headers.get("authorization") ?? "")?.[1];
   if (!key) throw new Refused("key", 401);
@@ -84,16 +45,6 @@ const bearer = (request) => {
 };
 // Ohne leicht verwechselbare Zeichen.
 const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => "23456789abcdefghjkmnpqrstuvwxyzz"[b & 31]).join("");
-
-const line = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max);
-const prose = (value, max) => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
-
-async function slow(request, env) {
-  const ip = request.headers.get("cf-connecting-ip") ?? "local";
-  // Bei IPv6 hat jeder Anschluss Milliarden Adressen, gezählt wird deshalb das /64-Netz.
-  const { success } = await env.WRITES.limit({ key: ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip });
-  if (!success) throw new Refused("slow", 429);
-}
 
 async function human(token, env) {
   if (typeof token !== "string" || !token || token.length > 2048) throw new Refused("human", 403);
@@ -142,12 +93,20 @@ function facts(made) {
   return [data.class, data.ascendancy, data.level, (gems.find((gem) => !gem.support) ?? gems[0])?.name ?? "", JSON.stringify(data), made.pob];
 }
 
-// Eigener Schlüssel des Builds oder Schlüssel des Creators, dem er gehört.
+// Wer handelt hier? Ein geheimer Schlüssel oder ein angemeldetes Konto. Was fehlt, ist null und passt in SQL auf nichts.
+async function actor(request, env) {
+  if (request.headers.has("authorization")) return [await hash(bearer(request)), null];
+  const me = await user(request, env);
+  if (!me) throw new Refused("key", 401);
+  return [null, me.id];
+}
+
+// Der Build gehört dem, der seinen Schlüssel oder den seines Creators hat, oder deren Konto.
 async function owned(id, request, env) {
-  const key = await hash(bearer(request));
+  const [key, owner] = await actor(request, env);
   const row = await env.DB.prepare(
-    "SELECT b.id, b.title, b.about, b.video, b.tags, b.state, b.changes FROM builds b LEFT JOIN creators c ON c.handle = b.creator WHERE b.id = ?1 AND (b.key_hash = ?2 OR c.key_hash = ?2)",
-  ).bind(id, key).first();
+    "SELECT b.id, b.title, b.about, b.video, b.tags, b.state, b.changes FROM builds b LEFT JOIN creators c ON c.handle = b.creator WHERE b.id = ?1 AND (b.key_hash = ?2 OR c.key_hash = ?2 OR b.owner = ?3 OR c.owner = ?3)",
+  ).bind(id, key, owner).first();
   if (!row) throw new Refused("key", 403);
   return row;
 }
@@ -155,11 +114,16 @@ async function owned(id, request, env) {
 async function createBuild(request, env) {
   const value = await input(request);
   const f = fields(value);
+  const me = await user(request, env);
+  if (me && (await env.DB.prepare("SELECT count(*) AS n FROM builds WHERE owner = ?").bind(me.id).first()).n >= MOST_BUILDS) throw new Refused("many", 403);
   await human(value.token, env);
   const made = await readBuild(value.code, env);
   let handle = null;
   if (value.creator) {
-    const found = await env.DB.prepare("SELECT handle, state FROM creators WHERE key_hash = ?").bind(await hash(String(value.creator))).first();
+    // true: das Profil aus dem Konto. Sonst dessen geheimer Schlüssel.
+    const found = value.creator === true
+      ? me && (await env.DB.prepare("SELECT handle, state FROM creators WHERE owner = ?").bind(me.id).first())
+      : await env.DB.prepare("SELECT handle, state FROM creators WHERE key_hash = ?").bind(await hash(String(value.creator))).first();
     if (!found || found.state === "blocked") throw new Refused("creator", 403);
     handle = found.handle;
   }
@@ -167,8 +131,8 @@ async function createBuild(request, env) {
   const key = secret();
   const now = Date.now();
   await env.DB.prepare(
-    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now).run();
+    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null).run();
   return json({ id, key }, 201);
 }
 
@@ -204,14 +168,16 @@ async function creators(request, env) {
     const handle = line(value.handle, 30).toLowerCase();
     if (!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(handle) || RESERVED.has(handle)) throw new Refused("handle");
     const values = profile(value);
+    const me = await user(request, env);
+    if (me && (await env.DB.prepare("SELECT 1 FROM creators WHERE owner = ?").bind(me.id).first())) throw new Refused("one", 409);
     await human(value.token, env);
     const key = secret();
-    const { meta } = await env.DB.prepare("INSERT INTO creators (handle, name, bio, links, key_hash, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-      .bind(handle, ...values, await hash(key), now, now).run();
+    const { meta } = await env.DB.prepare("INSERT INTO creators (handle, name, bio, links, key_hash, created, updated, owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
+      .bind(handle, ...values, await hash(key), now, now, me?.id ?? null).run();
     if (!meta.changes) throw new Refused("taken", 409);
     return json({ handle, key }, 201);
   }
-  const row = await env.DB.prepare("SELECT handle, name, bio, links, state FROM creators WHERE key_hash = ?").bind(await hash(bearer(request))).first();
+  const row = await env.DB.prepare("SELECT handle, name, bio, links, state FROM creators WHERE key_hash = ?1 OR owner = ?2").bind(...(await actor(request, env))).first();
   if (!row) throw new Refused("key", 403);
   if (request.method === "GET") return json({ ...row, links: JSON.parse(row.links) });
   if (request.method === "DELETE") {
@@ -270,6 +236,7 @@ async function api(path, request, env) {
   if (path === "/api/admin" && ["GET", "POST"].includes(request.method)) return admin(request, env);
   if (path === "/api/reports" && request.method === "POST") return report(request, env);
   if (path === "/api/builds" && request.method === "POST") return createBuild(request, env);
+  if (/^\/api\/(login|logout|account|saved)(\/|$)/.test(path)) return account(path, request, env);
   const id = /^\/api\/builds\/(\w{10})$/.exec(path)?.[1];
   if (id && request.method === "PUT") return changeBuild(id, request, env);
   if (id && request.method === "GET") {
@@ -298,6 +265,7 @@ async function show(path, lang, url, env) {
   }
   if (path === "/builds/new/") return page(buildForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
   if (path === "/creator/") return page(creatorForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
+  if (path === "/account/") return page(accountPage(lang));
   if (path === "/rules/") return page(rules(lang));
   if (path === "/review/") return page(review(lang));
 
@@ -338,8 +306,9 @@ export default {
     const isApi = url.pathname.startsWith("/api/");
     try {
       if (isApi) return await api(url.pathname, request, env);
+      if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (!english && wantsEnglish(path, request)) return new Response(null, { status: 302, headers: { location: `/en${path}`, vary: "accept-language, referer", "cache-control": "no-store" } });
       return await show(path, lang, url, env);
     } catch (error) {
@@ -348,5 +317,8 @@ export default {
       console.error(JSON.stringify({ message: "request failed", method: request.method, api: isApi, error: error instanceof Error ? error.message : String(error) }));
       return isApi ? json({ error: "broken" }, 500) : page(message(lang, path, "broken"), 500);
     }
+  },
+  async scheduled(event, env) {
+    await sweep(env);
   },
 };

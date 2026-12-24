@@ -1,4 +1,4 @@
-import { call, keys, pick } from "./api.js";
+import { account, call, keys, pick } from "./api.js";
 import { el } from "./words.js";
 
 const base = document.documentElement.lang === "en" ? "/en" : "";
@@ -50,9 +50,20 @@ if (form.id === "build") {
     tags: [...form.querySelectorAll("[name=tags]:checked")].map((box) => box.value),
   });
   if (id) {
-    const key = fromLink || keys.all()[id] || keys.all().creator || "";
+    // Erst der geheime Link, dann das Konto, dann was in diesem Browser liegt.
+    let key = fromLink;
     run(async () => {
-      const row = await call("GET", `/api/builds/${id}`, { key });
+      const row = await (async () => {
+        if (!fromLink && localStorage.getItem("exalith.account")) {
+          try {
+            return await call("GET", `/api/builds/${id}`);
+          } catch (error) {
+            if (error.code !== "key") throw error;
+          }
+        }
+        key ||= keys.all()[id] || keys.all().creator || "none-in-this-browser";
+        return call("GET", `/api/builds/${id}`, { key });
+      })();
       if (fromLink) keys.set(id, fromLink);
       elements.title.value = row.title;
       elements.about.value = row.about;
@@ -77,7 +88,7 @@ if (form.id === "build") {
       });
     });
   } else {
-    const creator = keys.all().creator;
+    const creator = (await account.get())?.creator ? true : keys.all().creator;
     if (creator) {
       document.getElementById("as").hidden = false;
       document.getElementById("noone").hidden = true;
@@ -92,13 +103,15 @@ if (form.id === "build") {
     });
   }
 } else {
-  let key = fromLink || keys.all().creator;
+  const mine = !fromLink && (await account.get())?.creator;
+  let key = mine ? "" : fromLink || keys.all().creator;
   const values = () => ({ name: elements.name.value, handle: elements.handle.value, bio: elements.bio.value, links: elements.links.value.split("\n") });
-  if (key) {
+  let known = Boolean(mine || key);
+  if (known) {
     run(async () => {
       try {
         const row = await call("GET", "/api/creators", { key });
-        keys.set("creator", key);
+        if (key) keys.set("creator", key);
         elements.name.value = row.name;
         elements.handle.value = row.handle;
         elements.handle.readOnly = true;
@@ -110,7 +123,7 @@ if (form.id === "build") {
         status.textContent = "";
       } catch (error) {
         if (error.code === "key" && !fromLink) keys.set("creator");
-        key = undefined;
+        known = false;
         throw error;
       }
     });
@@ -118,7 +131,7 @@ if (form.id === "build") {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     run(async () => {
-      if (key) {
+      if (known) {
         const { handle } = await call("PUT", "/api/creators", { key, body: values() });
         location.href = `${base}/c/${handle}`;
         return;

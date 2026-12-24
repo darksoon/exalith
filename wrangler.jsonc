@@ -12,6 +12,7 @@
   "durable_objects": { "bindings": [{ "name": "READER", "class_name": "Reader" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reader"] }],
   "ratelimits": [{ "name": "WRITES", "namespace_id": "7301", "simple": { "limit": 12, "period": 60 } }],
+  "triggers": { "crons": ["17 4 * * *"] },
   // Öffentlicher Schlüssel. Geheim sind TURNSTILE_SECRET und ADMIN_KEY (`npx wrangler secret put …`).
   "vars": { "JURISDICTION": "eu", "TURNSTILE_SITEKEY": "0x4AAAAAAHARnFqTP7vYE17Z" },
   // Nur Fehler, keine Aufrufe: Adressen können private Links enthalten.

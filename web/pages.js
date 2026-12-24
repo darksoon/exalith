@@ -66,11 +66,11 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
-<p><a href="${root(lang)}/rules/">${t("rules", lang)}</a><a href="https://sven-neurath.de/impressum/">${t("imprint", lang)}</a><a href="https://sven-neurath.de/datenschutz/">${t("privacy", lang)}</a></p></div></footer>
+<p><a href="${root(lang)}/rules/">${t("rules", lang)}</a><a href="https://sven-neurath.de/impressum/">${t("imprint", lang)}</a></p></div></footer>
 ${scripts.map((src) => (src.startsWith("https:") ? html`<script src="${src}" async defer></script>` : html`<script type="module" src="${src}"></script>`))}
 </body>
 </html>`.text}`;
@@ -127,7 +127,7 @@ export function build({ lang, row, data }) {
 <p class="who">${who(row, lang)}</p><h1>${row.title}</h1>
 ${row.name ? html`<p class="creator"><span>${t("by", lang)} <a href="${root(lang)}/c/${row.creator}">${row.name}</a></span>${channels(JSON.parse(row.links))}</p>` : ""}
 ${row.state === "pending" ? html`<p class="notice">${t("waiting", lang)}</p>` : ""}
-<p class="actions"><button class="primary" id="download" disabled>${t("download", lang)}</button><button class="quiet" id="copy">${t("copy", lang)}</button><button class="quiet" id="link">${t("link", lang)}</button><a class="quiet" id="edit" href="${root(lang)}/b/${row.id}/edit" hidden>${t("edit", lang)}</a></p>
+<p class="actions"><button class="primary" id="download" disabled>${t("download", lang)}</button><button class="quiet" id="copy">${t("copy", lang)}</button><button class="quiet" id="link">${t("link", lang)}</button><button class="quiet" id="save">${t("keep", lang)}</button><a class="quiet" id="edit" href="${root(lang)}/b/${row.id}/edit" hidden>${t("edit", lang)}</a></p>
 <details class="howto"><summary>${t("howto", lang)}</summary><p>${t("howtoText", lang)}</p></details>
 <p class="status" id="status" role="status"></p></section>
 <section class="in"><dl class="values">${values.map(([key, value]) => html`<div><dt>${t(key, lang)}</dt><dd>${value}</dd></div>`)}</dl><p class="small">${t("statsNote", lang)}</p></section>
@@ -191,6 +191,21 @@ export function creatorForm({ lang, sitekey }) {
 }
 
 export const rules = (lang) => layout({ lang, path: "/rules/", title: t("rules", lang), index: true, body: html`<section class="in plain prose"><h1>${t("rules", lang)}</h1>${raw(RULES[lang])}</section>` });
+
+export const accountPage = (lang) => layout({
+  lang, path: "/account/", title: t("accountTitle", lang), desc: t("accountLead", lang), scripts: ["/account.js"], page: "account",
+  body: html`<section class="in head"><h1>${t("accountTitle", lang)}</h1>
+<div id="signin" hidden><p>${t("accountLead", lang)}</p>
+<p class="actions"><button id="steam" class="steam"><img src="/steam.png" width="180" height="35" alt="${t("steam", lang)}"></button></p>
+<p class="small">${t("steamNote", lang)} <a href="${root(lang)}/rules/#data">${t("rules", lang)}</a></p></div>
+<p id="status" class="status" role="status"></p>
+<noscript><p>${t("accountScript", lang)}</p></noscript></section>
+<div id="mine" class="in" hidden><p id="who" class="small"></p><div id="claim" class="claim" hidden></div>
+<section><h2>${t("mine", lang)}</h2><div id="builds"></div><p class="actions"><a class="quiet" href="${root(lang)}/builds/new/">${t("share", lang)}</a></p></section>
+<section><h2>${t("saved", lang)}</h2><div id="saved"></div></section>
+<section><h2>${t("profile", lang)}</h2><div id="profile"></div></section>
+<section class="ends"><button class="plainlink" id="logout">${t("logout", lang)}</button><button class="plainlink" id="everywhere">${t("everywhere", lang)}</button><a class="plainlink" href="/api/account/export" download>${t("export", lang)}</a><button class="plainlink" id="delete">${t("deleteAccount", lang)}</button></section></div>`,
+});
 
 export const review = (lang) => layout({
   lang, path: "/review/", title: t("review", lang), scripts: ["/review.js"],
