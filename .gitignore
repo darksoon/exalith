@@ -3,3 +3,4 @@ crates/app/gen/
 *.log
 .env*
 node_modules/
+.wrangler/

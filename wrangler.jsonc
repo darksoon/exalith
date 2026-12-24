@@ -1,0 +1,9 @@
+{
+  // Website: `npx wrangler deploy`. Veröffentlicht wird nur der Ordner site/.
+  "name": "exalith",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./site" },
+  "routes": [{ "pattern": "exalith.sven-neurath.de", "custom_domain": true }]
+}

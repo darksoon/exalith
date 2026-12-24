@@ -54,7 +54,8 @@ hilft der randlose Fenstermodus.
 - Es liest weder Speicher noch Dateien oder Netzverkehr des Spiels und automatisiert nichts. Ein Tastendruck kopiert
   ein Item, genau wie Strg+C von Hand, und nur, solange das Spiel vorne ist.
 - Es schickt nichts über dich weg. Build und Einstellungen bleiben auf deinem Rechner. Die Handelsseite bekommt eine
-  Suche, und pobb.in wird gefragt, wenn du so einen Link einfügst.
+  Suche und liefert die Listen der Itemnamen und Ligen. Wechselkurse kommen von web.poecdn.com (GGG). Ein eingefügter
+  Build-Link wird bei der jeweiligen Seite geladen, zum Beispiel pobb.in.
 - Preise sind Angebotspreise, nie bestätigte Verkäufe. Die Handelssuche ist keine offiziell dokumentierte
   Schnittstelle, sie kann sich ändern oder ausfallen. Exalith hält ihre Anfragelimits ein.
 

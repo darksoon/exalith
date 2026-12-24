@@ -54,7 +54,8 @@ borderless window mode there.
 - It doesn't read the game's memory, files or network traffic, and it doesn't automate anything. One key press copies
   one item, the same as pressing Ctrl+C yourself, and only while the game is in front.
 - It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a
-  search, and pobb.in is contacted if you paste such a link.
+  search and supplies the lists of item names and leagues. Exchange rates come from web.poecdn.com (GGG). A build link
+  you paste is loaded from that site, for example pobb.in.
 - Prices are asking prices, never confirmed sales. The trade search is not an officially documented interface, so it
   can change or stop working. Exalith keeps to its rate limits.
 
