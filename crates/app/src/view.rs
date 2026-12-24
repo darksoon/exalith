@@ -1,10 +1,10 @@
 //! Fertige Texte für die Oberfläche. Das JavaScript rechnet und übersetzt nichts.
 
-use lootwaage_core::check::{CheckError, Checked};
-use lootwaage_core::planner::Suggestion;
-use lootwaage_core::search::Found;
-use lootwaage_core::text::{self, Lang};
-use lootwaage_core::verdict::{Reason, Trust, Verdict, VerdictKind};
+use exalith_core::check::{CheckError, Checked};
+use exalith_core::planner::Suggestion;
+use exalith_core::search::Found;
+use exalith_core::text::{self, Lang};
+use exalith_core::verdict::{Reason, Trust, Verdict, VerdictKind};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]

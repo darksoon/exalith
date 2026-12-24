@@ -3,59 +3,65 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lootwaage: ein Item, eine Antwort</title>
-<meta name="description" content="Kleines Overlay für Path of Exile 2 mit Preischeck und Upgrade-Planer. Für Windows und Linux, auf Deutsch und Englisch, quelloffen.">
-<link rel="canonical" href="https://lootwaage.sven-neurath.de/">
-<link rel="alternate" hreflang="de" href="https://lootwaage.sven-neurath.de/">
-<link rel="alternate" hreflang="en" href="https://lootwaage.sven-neurath.de/en/">
-<meta property="og:title" content="Lootwaage: ein Item, eine Antwort">
-<meta property="og:description" content="Kleines Overlay für Path of Exile 2 mit Preischeck und Upgrade-Planer. Für Windows und Linux, auf Deutsch und Englisch, quelloffen.">
-<meta property="og:image" content="https://lootwaage.sven-neurath.de/teilen-de.jpg">
+<title>Exalith: Items, Preise und Upgrades für Path of Exile 2</title>
+<meta name="description" content="Sagt dir in Path of Exile 2 mit einem Tastendruck, ob ein Item zu deinem Build passt und was es wert ist. Mit Handelssuche und Upgrade-Planer, für Windows und Linux, auf Deutsch und Englisch.">
+<link rel="canonical" href="https://exalith.sven-neurath.de/">
+<link rel="alternate" hreflang="de" href="https://exalith.sven-neurath.de/">
+<link rel="alternate" hreflang="en" href="https://exalith.sven-neurath.de/en/">
+<meta property="og:title" content="Exalith: Items, Preise und Upgrades für Path of Exile 2">
+<meta property="og:description" content="Sagt dir in Path of Exile 2 mit einem Tastendruck, ob ein Item zu deinem Build passt und was es wert ist. Mit Handelssuche und Upgrade-Planer, für Windows und Linux, auf Deutsch und Englisch.">
+<meta property="og:image" content="https://exalith.sven-neurath.de/teilen-de.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#04171c">
+<meta name="theme-color" content="#0c0908">
 <link rel="icon" href="favicon.png">
-<link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./"><img src="logo.png" alt="" width="38" height="38">Lootwaage</a>
-  <nav><a href="https://github.com/darksoon/lootwaage">GitHub</a><a href="en/" lang="en">English</a></nav>
+  <a class="brand" href="./"><img src="logo.png" alt="" width="40" height="40"><img class="word" src="wortmarke.webp" alt="Exalith" width="135" height="22"></a>
+  <nav><a href="https://github.com/darksoon/exalith">GitHub</a><a href="en/" lang="en">English</a></nav>
 </header>
 <main>
 <section class="hero">
+  <canvas id="sparks" aria-hidden="true"></canvas>
   <div class="in">
     <h1>Ein Item.<br>Eine Antwort.</h1>
-    <p class="lead">Lootwaage sagt dir in Path of Exile 2 mit einem Tastendruck, ob du ein Item anziehst, verkaufst oder liegen lässt. Gerechnet für deinen Build.</p>
-    <p class="actions"><a class="primary" href="https://github.com/darksoon/lootwaage">Auf GitHub ansehen<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="#probe">Hier ausprobieren</a></p>
+    <p class="lead">Taste drücken, und Exalith sagt dir in Path of Exile 2: anziehen, verkaufen oder liegen lassen. Gerechnet für deinen Build, mit echten Preisen.</p>
+    <p class="actions"><a class="primary" href="#probe">Hier ausprobieren<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="https://github.com/darksoon/exalith">Auf GitHub ansehen</a></p>
   </div>
 </section>
-<section class="demo in" id="probe">
+<section class="demo" id="probe">
   <div>
-    <h2>Vier Items liegen am Boden</h2>
-    <p>Klick eins an. Mehr als eine Antwort und drei Gründe bekommst du nie, auch nicht im Spiel.</p>
+    <h2>Was liegt da am Boden?</h2>
+    <p>Klick ein Item an. So sieht die Antwort auch im Spiel aus.</p>
     <div class="loot"><button type="button" aria-pressed="true" aria-controls="answer" data-i="0">Sturmschleife, Topasring</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="1">Glutfaust, Schuppenhandschuhe</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="2">Eulenruf, Chiffrestab</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="3">Rostkragen, Eisenhelm</button></div>
     <p class="small">Beispielwerte.</p>
   </div>
   <div id="answer" aria-live="polite"><div class="answer" data-i="0"><article class="card" data-kind="wear"><header><h3>Anziehen</h3><p class="item">Sturmschleife</p></header><div class="body"><ul class="reasons"><li class="good">+30 % Schaden</li><li class="good">Blitzresistenz 66 → 75 %</li><li class="good">+4 % Überleben</li></ul><p class="slot">Ring 2, ersetzt Perlenring</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>9 Exalted</dd><dd>15 Exalted</dd></dl></div></article></div><div class="answer" data-i="1" hidden><article class="card" data-kind="careful"><header><h3>Vorsicht</h3><p class="item">Glutfaust</p></header><div class="body"><ul class="reasons"><li class="">Feuerresistenz 75 → 52 %</li><li class="good">+18 % Schaden</li></ul><p class="slot">Handschuhe, ersetzt Grimmgriff</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>20 Exalted</dd><dd>40 Exalted</dd></dl></div></article></div><div class="answer" data-i="2" hidden><article class="card" data-kind="sell"><header><h3>Verkaufen</h3><p class="item">Eulenruf</p></header><div class="body"><p class="problem">Bringt deinem Build nichts.</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>1,2 Divine</dd><dd>1,8 Divine</dd></dl></div></article></div><div class="answer" data-i="3" hidden><article class="card" data-kind="leave"><header><h3>Liegen lassen</h3><p class="item">Rostkragen</p></header><div class="body"><p class="problem">Bringt deinem Build nichts.</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>0,4 Exalted</dd><dd>1 Exalted</dd></dl></div></article></div></div>
 </section>
-<section class="plan">
-  <div class="in">
-    <h2>Und wenn nichts Gutes droppt?</h2>
-    <p>Sag dem Planer, was dir fehlt und was es kosten darf. Er sucht für jeden Platz echte Angebote, rechnet sie in deinem Build durch und stellt nach oben, was pro Divine am meisten bringt.</p>
-    <img src="planer-de.webp" alt="Der Upgrade-Planer mit vier Zielen, Budget und den ersten Vorschlägen" width="940" height="878" loading="lazy">
-  </div>
+<section class="show in">
+  <div><h2>Suchen, wie du sprichst</h2><p>Tipp „rubinr“ oder „feuerwid“ und nimm den Vorschlag, auf Deutsch oder Englisch. Neben jedem Angebot steht, was es deinem Charakter bringt. Den Rechner und die Handelsseite brauchst du dafür nicht getrennt.</p></div>
+  <img src="handel-de.webp" alt="Handelssuche nach einem Rubinring mit Zaubergeschwindigkeit, daneben der Gewinn für den eigenen Build" width="1000" height="860" loading="lazy">
 </section>
-<section class="facts in">
+<section class="show turn in">
+  <div><h2>Und wenn nichts Gutes droppt?</h2><p>Sag dem Planer, was dir fehlt und was es kosten darf. Er sucht für jeden Platz echte Angebote, rechnet sie in deinem Build durch und stellt nach oben, was pro Divine am meisten bringt.</p></div>
+  <img src="planer-de.webp" alt="Der Upgrade-Planer mit Ziel, Budget und Vorschlägen" width="1000" height="650" loading="lazy">
+</section>
+<section class="facts"><div class="in">
   <h2>Einfach heißt nicht ungenau</h2>
   <div class="cols"><div><h3>Rechnet wie Path of Building</h3><p>Die Zahlen kommen aus dem Rechenkern von Path of Building Community. Du fügst einmal deinen Code oder pobb.in-Link ein, fertig.</p></div><div><h3>Lässt das Spiel in Ruhe</h3><p>Kein Auslesen des Speichers, keine Automatik. Ein Tastendruck kopiert ein Item, genau wie Strg+C von Hand.</p></div><div><h3>Bleibt bei dir</h3><p>Kein Konto, keine Werbung, keine Statistik. Build und Einstellungen liegen nur auf deinem Rechner.</p></div></div>
+</div></section>
+<section class="next in">
+  <h2>Woran wir gerade bauen</h2>
+  <ul><li><h3>Dein Charakter im Spiel</h3><p>Werte, Waffenskalierung und wie dein Schaden mit den Stufen wächst.</p></li><li><h3>Builds teilen</h3><p>Einfügen, Link bekommen, mit Baum, Gemmen, Ausrüstung und Phasen.</p></li><li><h3>Guide gegen dich</h3><p>Die drei Dinge, die dir zum Guide fehlen, das Wichtigste zuerst.</p></li></ul>
 </section>
 <section class="get">
   <div class="in">
-    <h2>Noch in Arbeit</h2>
-    <p>Lootwaage ist ganz frisch und muss sich im echten Spiel erst noch beweisen. Eine fertige Version zum Herunterladen gibt es noch nicht. Wer mag, baut sie schon selbst oder meldet Ideen.</p>
-    <p class="actions"><a class="primary" href="https://github.com/darksoon/lootwaage">Auf GitHub ansehen<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="https://github.com/darksoon/lootwaage/issues/new/choose">Idee oder Fehler melden</a></p>
+    <h2>Noch in der Schmiede</h2>
+    <p>Exalith muss sich im echten Spiel erst noch beweisen, darum gibt es noch keine fertige Version zum Herunterladen. Du kannst es selbst bauen oder uns sagen, was dir fehlt.</p>
+    <p class="actions"><a class="primary" href="https://github.com/darksoon/exalith">Auf GitHub ansehen<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="https://github.com/darksoon/exalith/issues/new/choose">Idee oder Fehler melden</a></p>
     <p class="small">Windows und Linux. Deutsch und Englisch. Kostenlos und quelloffen.</p>
   </div>
 </section>

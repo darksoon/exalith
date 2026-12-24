@@ -34,7 +34,7 @@ function draw(next) {
   drawMarket(state);
   $("worth").value = s.worth_selling_ex;
   $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
-  $("version").textContent = `Lootwaage ${state.version}`;
+  $("version").textContent = `Exalith ${state.version}`;
   if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
 }
 

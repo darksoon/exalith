@@ -1,11 +1,11 @@
 <p align="center"><img src="crates/app/icons/128x128@2x.png" width="128" alt=""></p>
 
-# Lootwaage
+# Exalith
 
 **Ein Item, eine Antwort.** Ein kleines Overlay für Path of Exile 2 unter Windows und Linux, auf Deutsch und Englisch.
 [English version](README.md)
 
-Maus über ein Item, eine Taste drücken, und Lootwaage sagt dir, was du damit machst:
+Maus über ein Item, eine Taste drücken, und Exalith sagt dir, was du damit machst:
 
 | Antwort | Heißt |
 |---|---|
@@ -19,6 +19,12 @@ echten Angeboten der Handelsseite.
 
 Der **Upgrade-Planer** geht den umgekehrten Weg. Du sagst, was dir fehlt (Schaden, Überleben, Resistenzen) und was es
 kosten darf. Er sucht für jeden Platz, rechnet echte Angebote in deinem Build durch und sortiert nach Gewinn pro Divine.
+
+Die **Handelssuche** versteht Deutsch und Englisch: „rubinr“ oder „feuerwid“ tippen, Vorschlag nehmen, suchen. Neben
+jedem Angebot steht, was es deinem Build bringt. Gleiche Suchen beantwortet Exalith fünf Minuten lang aus dem eigenen
+Speicher, die Listen mit Itemnamen und Ligen vier Stunden lang. „Neu laden“ fragt sofort neu.
+
+![Handelssuche in Exalith](site/handel-de.webp)
 
 ## Stand
 
@@ -34,12 +40,12 @@ sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev b
 ```
 
 ```sh
-cargo run --release -p lootwaage-app          # die App
+cargo run --release -p exalith-app          # die App
 cargo run --release -- check item.txt --build "https://pobb.in/…"
 cargo run --release -- plan --build build.txt --budget 2 --goal damage
 ```
 
-Unter Linux läuft das Spiel über Proton als X11-Fenster, und Lootwaage nimmt denselben Weg. Das klappt unter X11 und
+Unter Linux läuft das Spiel über Proton als X11-Fenster, und Exalith nimmt denselben Weg. Das klappt unter X11 und
 auf Wayland-Desktops mit XWayland. Manche Wayland-Desktops halten die Karte trotzdem hinter einem Vollbildspiel, dort
 hilft der randlose Fenstermodus.
 
@@ -50,7 +56,7 @@ hilft der randlose Fenstermodus.
 - Es schickt nichts über dich weg. Build und Einstellungen bleiben auf deinem Rechner. Die Handelsseite bekommt eine
   Suche, und pobb.in wird gefragt, wenn du so einen Link einfügst.
 - Preise sind Angebotspreise, nie bestätigte Verkäufe. Die Handelssuche ist keine offiziell dokumentierte
-  Schnittstelle, sie kann sich ändern oder ausfallen. Lootwaage hält ihre Anfragelimits ein.
+  Schnittstelle, sie kann sich ändern oder ausfallen. Exalith hält ihre Anfragelimits ein.
 
 ## Lizenz
 

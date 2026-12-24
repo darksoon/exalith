@@ -3,21 +3,21 @@
 use std::io::Read as _;
 use std::sync::atomic::AtomicBool;
 
-use lootwaage_core::build;
-use lootwaage_core::catalog::{self, Catalog};
-use lootwaage_core::check::{Character, Market, check};
-use lootwaage_core::planner::{SLOTS, Step, plan};
-use lootwaage_core::search::{Find, Wanted, search};
-use lootwaage_core::text::{self, Lang};
-use lootwaage_core::verdict::{Goal, Phase, Rules};
+use exalith_core::build;
+use exalith_core::catalog::{self, Catalog};
+use exalith_core::check::{Character, Market, check};
+use exalith_core::planner::{SLOTS, Step, plan};
+use exalith_core::search::{Find, Wanted, search};
+use exalith_core::text::{self, Lang};
+use exalith_core::verdict::{Goal, Phase, Rules};
 
 const HELP: &str = "\
-Lootwaage: ein Item, eine Antwort. / One item, one answer.
+Exalith: ein Item, eine Antwort. / One item, one answer.
 
-  lootwaage check [ITEM.txt] [--build BUILD] [--offline]
-  lootwaage plan --build BUILD [--budget DIVINE] [--slot \"Ring 1\"]
-  lootwaage find NAME [--stat \"TEXT=MIN\"]... [--budget DIVINE]
-  lootwaage profile --build BUILD      Charakterwerte als JSON / character sheet as JSON
+  exalith check [ITEM.txt] [--build BUILD] [--offline]
+  exalith plan --build BUILD [--budget DIVINE] [--slot \"Ring 1\"]
+  exalith find NAME [--stat \"TEXT=MIN\"]... [--budget DIVINE]
+  exalith profile --build BUILD      Charakterwerte als JSON / character sheet as JSON
 
   BUILD      PoB-Code, pobb.in-Link oder Datei / PoB code, pobb.in link or file
   ITEM.txt   im Spiel kopierter Text, sonst Standardeingabe / copied item text, else stdin
@@ -172,7 +172,7 @@ fn run(a: &Args) -> Result<(), Error> {
             }
         }
         "find" => {
-            let names = Catalog::load(&std::env::temp_dir().join("lootwaage"));
+            let names = Catalog::load(&std::env::temp_dir().join("exalith"));
             let item = a.file.as_deref().map(|typed| {
                 let found = names.items(typed, 1).pop();
                 found.ok_or(format!("{typed}: unbekannt / unknown"))
@@ -213,7 +213,7 @@ fn run(a: &Args) -> Result<(), Error> {
             println!("{}", serde_json::to_string_pretty(&character(source)?.profile()?)?);
         }
         "" | "help" | "--help" | "-h" => println!("{HELP}"),
-        "--version" | "-V" => println!("lootwaage {}", env!("CARGO_PKG_VERSION")),
+        "--version" | "-V" => println!("exalith {}", env!("CARGO_PKG_VERSION")),
         other => return Err(format!("{other}?\n\n{HELP}").into()),
     }
     Ok(())
@@ -226,7 +226,7 @@ fn main() -> std::process::ExitCode {
         .init();
     // Path of Building braucht einen großen Stack.
     let done = std::thread::Builder::new()
-        .stack_size(lootwaage_core::STACK_SIZE)
+        .stack_size(exalith_core::STACK_SIZE)
         .spawn(|| parse(std::env::args().skip(1)).and_then(|a| run(&a)));
     match done.map(std::thread::JoinHandle::join) {
         Ok(Ok(Ok(()))) => std::process::ExitCode::SUCCESS,

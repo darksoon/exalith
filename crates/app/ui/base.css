@@ -3,18 +3,22 @@
 @font-face { font-family: "Barlow SC"; font-weight: 600; src: url("fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow SC"; font-weight: 700; src: url("fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
 
+@font-face { font-family: "Cinzel"; font-weight: 700; src: url("fonts/cinzel-latin-700-normal.woff2") format("woff2"); }
+
 :root {
-  --bg: #05191d;
-  --panel: #0f2a2d;
-  --raised: #1a3a3d;
-  --line: #28494b;
-  --text: #eef4ee;
-  --muted: #a3bbb5;
-  --brass: #e5b04c;
-  --mint: #4fe3a0;
-  --amber: #ff9d52;
-  --slate: #8fa6a5;
-  --ink: #0a1b1e;
+  --bg: #0c0908;
+  --panel: #18120f;
+  --raised: #2a1e17;
+  --line: #3e2d23;
+  /* Feldränder: hell genug, um Felder zu erkennen (3:1). */
+  --edge: #7d6353;
+  --text: #f4ebe2;
+  --muted: #bba99b;
+  --ember: #f58a3a;
+  --good: #63d98d;
+  --warn: #ffd05a;
+  --stone: #a8988c;
+  --ink: #170d07;
   color-scheme: dark;
 }
 
@@ -23,31 +27,31 @@
 html { font: 400 16px/1.45 "Barlow SC", system-ui, sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 
 /* Die Karte: im Spiel und im Hauptfenster dieselbe. */
 .card { width: 320px; border-radius: 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
-.card header { --tone: var(--slate); background: var(--tone); color: var(--ink); padding: 10px 14px 11px; position: relative; }
-.card[data-kind="wear"] header { --tone: var(--mint); }
-.card[data-kind="sell"] header { --tone: var(--brass); }
-.card[data-kind="careful"] header { --tone: var(--amber); }
+.card header { --tone: var(--stone); background: var(--tone); color: var(--ink); padding: 10px 14px 11px; position: relative; }
+.card[data-kind="wear"] header { --tone: var(--good); }
+.card[data-kind="sell"] header { --tone: var(--ember); }
+.card[data-kind="careful"] header { --tone: var(--warn); }
 .card h2 { font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -0.01em; }
 .card .item { font-weight: 500; font-size: 14px; padding-right: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: inherit; font-size: 19px; line-height: 1; }
-.card .close:hover { background: rgb(10 27 30 / 15%); }
+.card .close:hover { background: rgb(23 13 7 / 15%); }
 .card .body { padding: 11px 14px 13px; display: grid; gap: 10px; }
 .reasons { list-style: none; padding: 0; display: grid; gap: 3px; font-weight: 500; }
 .reasons li { display: flex; gap: 8px; align-items: baseline; }
-.reasons li::before { content: "▼"; font-size: 10px; color: var(--amber); width: 11px; flex: none; }
-.reasons li.good::before { content: "▲"; color: var(--mint); }
+.reasons li::before { content: "▼"; font-size: 10px; color: var(--warn); width: 11px; flex: none; }
+.reasons li.good::before { content: "▲"; color: var(--good); }
 .card .slot { color: var(--muted); font-size: 14px; }
 .prices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; border-top: 1px solid var(--line); padding-top: 9px; }
 .prices:first-child { border-top: 0; padding-top: 0; }
 .prices dt { color: var(--muted); font-size: 13px; grid-row: 1; }
-.prices dd { font-size: 21px; color: var(--brass); font-weight: 600; line-height: 1.2; }
+.prices dd { font-size: 21px; color: var(--ember); font-weight: 600; line-height: 1.2; }
 .prices .rough { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
 .waiting, .problem { font-size: 14px; color: var(--muted); }
 .problem { color: var(--text); }
-.waiting::after { content: ""; display: block; height: 2px; margin-top: 7px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--brass), transparent) 0 / 40% 100% no-repeat; animation: weigh 1.1s ease-in-out infinite alternate; }
+.waiting::after { content: ""; display: block; height: 2px; margin-top: 7px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--ember), transparent) 0 / 40% 100% no-repeat; animation: weigh 1.1s ease-in-out infinite alternate; }
 @keyframes weigh { to { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) { .waiting::after { animation: none; background-position: 50% 0; } }

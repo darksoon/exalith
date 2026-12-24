@@ -10,11 +10,11 @@ edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-or-later"
 authors = ["darksoon"]
-repository = "https://github.com/darksoon/lootwaage"
+repository = "https://github.com/darksoon/exalith"
 
 [workspace.dependencies]
 # Von den übernommenen Crates mitbenutzt: tracing-subscriber, directories, base64, flate2, roxmltree, image
-lootwaage-core = { path = "crates/core" }
+exalith-core = { path = "crates/core" }
 valtrix-poe-data = { path = "vendor/valtrix/crates/valtrix-poe-data" }
 valtrix-pricecheck = { path = "vendor/valtrix/crates/valtrix-pricecheck" }
 valtrix-economy = { path = "vendor/valtrix/crates/valtrix-economy" }

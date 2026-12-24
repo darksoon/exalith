@@ -1,4 +1,4 @@
-//! Lootwaage: ein Tastendruck, eine Antwort.
+//! Exalith: ein Tastendruck, eine Antwort.
 //!
 //! * [`verdict`]: anziehen, verkaufen, liegen lassen oder Vorsicht (reine Logik)
 //! * [`text`]: das Urteil als Satz, Deutsch und Englisch
@@ -29,7 +29,7 @@ pub use verdict::{Goal, Phase, Verdict, VerdictKind};
 
 /// Kennung gegenüber den Webseiten, ohne persönliche Angaben.
 pub const USER_AGENT: &str = concat!(
-    "lootwaage/",
+    "exalith/",
     env!("CARGO_PKG_VERSION"),
-    " (+https://github.com/darksoon/lootwaage)"
+    " (+https://github.com/darksoon/exalith)"
 );

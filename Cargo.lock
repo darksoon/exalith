@@ -976,6 +976,49 @@ dependencies = [
 ]
 
 [[package]]
+name = "exalith-app"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "exalith-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tracing",
+ "tracing-subscriber",
+ "windows-sys 0.61.2",
+ "x11rb",
+]
+
+[[package]]
+name = "exalith-cli"
+version = "0.1.0"
+dependencies = [
+ "exalith-core",
+ "serde_json",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "exalith-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tracing",
+ "ureq",
+ "valtrix-build",
+ "valtrix-pobcalc",
+ "valtrix-poe-data",
+ "valtrix-pricecheck",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2011,49 +2054,6 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-
-[[package]]
-name = "lootwaage-app"
-version = "0.1.0"
-dependencies = [
- "arboard",
- "lootwaage-core",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tracing",
- "tracing-subscriber",
- "windows-sys 0.61.2",
- "x11rb",
-]
-
-[[package]]
-name = "lootwaage-cli"
-version = "0.1.0"
-dependencies = [
- "lootwaage-core",
- "serde_json",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "lootwaage-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.24",
- "tracing",
- "ureq",
- "valtrix-build",
- "valtrix-pobcalc",
- "valtrix-poe-data",
- "valtrix-pricecheck",
-]
 
 [[package]]
 name = "lua-src"

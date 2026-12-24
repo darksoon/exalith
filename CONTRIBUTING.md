@@ -6,7 +6,7 @@ Before a pull request:
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --no-deps -p lootwaage-core -p lootwaage-cli -p lootwaage-app --all-targets -- -D warnings
+cargo clippy --no-deps -p exalith-core -p exalith-cli -p exalith-app --all-targets -- -D warnings
 cargo test
 ```
 

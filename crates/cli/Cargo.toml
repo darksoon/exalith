@@ -1,6 +1,6 @@
 [package]
-name = "lootwaage-cli"
-description = "Lootwaage auf der Kommandozeile"
+name = "exalith-cli"
+description = "Exalith auf der Kommandozeile"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,10 +9,10 @@ authors.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "lootwaage"
+name = "exalith"
 path = "src/main.rs"
 
 [dependencies]
-lootwaage-core.workspace = true
+exalith-core.workspace = true
 serde_json.workspace = true
 tracing-subscriber.workspace = true

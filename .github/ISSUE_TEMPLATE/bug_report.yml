@@ -16,7 +16,7 @@ body:
       render: text
   - type: input
     id: version
-    attributes: { label: Lootwaage version }
+    attributes: { label: Exalith version }
     validations: { required: true }
   - type: input
     id: system

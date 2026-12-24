@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
-use lootwaage_core::text::Lang;
-use lootwaage_core::verdict::{Goal, Phase, Rules};
+use exalith_core::text::Lang;
+use exalith_core::verdict::{Goal, Phase, Rules};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn settings_survive_saving_and_a_broken_file() {
-        let dir = std::env::temp_dir().join(format!("lootwaage-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("exalith-test-{}", std::process::id()));
         let path = dir.join("settings.json");
         let s = Settings {
             goal: Goal::Damage,

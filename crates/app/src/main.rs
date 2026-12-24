@@ -1,4 +1,4 @@
-//! Lootwaage: Karte im Spiel und Hauptfenster.
+//! Exalith: Karte im Spiel und Hauptfenster.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod game;
@@ -10,14 +10,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use lootwaage_core::build::{self, Build};
-use lootwaage_core::catalog::{self, Catalog, Entry, StatEntry};
-use lootwaage_core::check::{Character, CheckError, Market, check};
-use lootwaage_core::listing::Offer;
-use lootwaage_core::planner::{SLOTS, Step, plan};
-use lootwaage_core::search::{self, Find};
-use lootwaage_core::text;
-use lootwaage_core::verdict::judge;
+use exalith_core::build::{self, Build};
+use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
+use exalith_core::check::{Character, CheckError, Market, check};
+use exalith_core::listing::Offer;
+use exalith_core::planner::{SLOTS, Step, plan};
+use exalith_core::search::{self, Find};
+use exalith_core::text;
+use exalith_core::verdict::judge;
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -304,7 +304,7 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
     // Eigener Thread mit eigener Rechnung: die Taste im Spiel soll währenddessen weiter gehen.
     std::thread::Builder::new()
         .name("planer".into())
-        .stack_size(lootwaage_core::STACK_SIZE)
+        .stack_size(exalith_core::STACK_SIZE)
         .spawn(move || {
             let send = |e: PlanEvent| {
                 // Eine abgelöste Suche darf nicht mehr in die Liste der neuen schreiben.
@@ -498,10 +498,10 @@ fn show_main(handle: &AppHandle) {
 }
 
 fn tray(handle: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(handle, "open", "Lootwaage", true, None::<&str>)?;
+    let open = MenuItem::with_id(handle, "open", "Exalith", true, None::<&str>)?;
     let quit = MenuItem::with_id(handle, "quit", "Beenden / Quit", true, None::<&str>)?;
     let mut tray = TrayIconBuilder::new()
-        .tooltip("Lootwaage")
+        .tooltip("Exalith")
         .menu(&Menu::with_items(handle, &[&open, &quit])?)
         .on_menu_event(|handle, e| match e.id().as_ref() {
             "open" => show_main(handle),
@@ -539,7 +539,7 @@ fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "warn,lootwaage_app=info,lootwaage_core=info".into()),
+                .unwrap_or_else(|_| "warn,exalith_app=info,exalith_core=info".into()),
         )
         .with_writer(std::io::stderr)
         .init();
@@ -586,7 +586,7 @@ fn main() {
             let for_worker = handle.clone();
             std::thread::Builder::new()
                 .name("pruefer".into())
-                .stack_size(lootwaage_core::STACK_SIZE)
+                .stack_size(exalith_core::STACK_SIZE)
                 .spawn(move || worker(&for_worker, &inbox))?;
             let for_catalog = handle.clone();
             std::thread::Builder::new()

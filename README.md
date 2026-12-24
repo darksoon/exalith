@@ -1,11 +1,11 @@
 <p align="center"><img src="crates/app/icons/128x128@2x.png" width="128" alt=""></p>
 
-# Lootwaage
+# Exalith
 
 **One item, one answer.** A small overlay for Path of Exile 2 on Windows and Linux, in German and English.
 [Deutsche Fassung](README.de.md)
 
-Hover an item, press one key, and Lootwaage tells you what to do with it:
+Hover an item, press one key, and Exalith tells you what to do with it:
 
 | Answer | Means |
 |---|---|
@@ -19,6 +19,12 @@ and from real listings on the trade site.
 
 The **upgrade planner** works the other way round. Say what you are missing (damage, toughness, resistances) and what
 you want to spend. It searches every slot, calculates real listings in your build and ranks them by gain per Divine.
+
+The **trade search** understands German and English: type “ruby ri” or “fire res”, pick the suggestion, search. Next to
+every offer you see what it does for your build. Exalith answers identical searches from its own memory for five
+minutes, and keeps the lists of item names and leagues for four hours. “Reload” asks again right away.
+
+![Trade search in Exalith](site/handel-en.webp)
 
 ## Status
 
@@ -34,12 +40,12 @@ sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev b
 ```
 
 ```sh
-cargo run --release -p lootwaage-app          # the app
+cargo run --release -p exalith-app          # the app
 cargo run --release -- check item.txt --build "https://pobb.in/…" --lang en
 cargo run --release -- plan --build build.txt --budget 2 --goal damage --lang en
 ```
 
-On Linux the game runs through Proton as an X11 window, and Lootwaage uses the same path. That works on X11 and on
+On Linux the game runs through Proton as an X11 window, and Exalith uses the same path. That works on X11 and on
 Wayland desktops with XWayland. Some Wayland desktops may still keep the card behind a fullscreen game; use
 borderless window mode there.
 
@@ -50,7 +56,7 @@ borderless window mode there.
 - It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a
   search, and pobb.in is contacted if you paste such a link.
 - Prices are asking prices, never confirmed sales. The trade search is not an officially documented interface, so it
-  can change or stop working. Lootwaage keeps to its rate limits.
+  can change or stop working. Exalith keeps to its rate limits.
 
 ## Contributing
 

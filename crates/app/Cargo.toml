@@ -1,6 +1,6 @@
 [package]
-name = "lootwaage-app"
-description = "Lootwaage: Karte im Spiel und Upgrade-Planer"
+name = "exalith-app"
+description = "Exalith: Karte im Spiel und Upgrade-Planer"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,7 @@ repository.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-lootwaage-core.workspace = true
+exalith-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

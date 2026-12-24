@@ -1,5 +1,5 @@
 [package]
-name = "lootwaage-core"
+name = "exalith-core"
 description = "Urteil, Preise und Upgrade-Planer für Path of Exile 2, ohne Oberfläche"
 version.workspace = true
 edition.workspace = true

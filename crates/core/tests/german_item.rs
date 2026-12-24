@@ -2,9 +2,9 @@
 
 use std::sync::atomic::AtomicBool;
 
-use lootwaage_core::build;
-use lootwaage_core::check::{Character, check};
-use lootwaage_core::verdict::{Hint, Reason, Rules, VerdictKind};
+use exalith_core::build;
+use exalith_core::check::{Character, check};
+use exalith_core::verdict::{Hint, Reason, Rules, VerdictKind};
 
 const DE: &str = "Gegenstandsklasse: Ringe
 Seltenheit: Selten
@@ -39,7 +39,7 @@ Item Level: 79
 /// Path of Building braucht einen großen Stack.
 fn on_big_stack(f: impl FnOnce() + Send + 'static) {
     std::thread::Builder::new()
-        .stack_size(lootwaage_core::STACK_SIZE)
+        .stack_size(exalith_core::STACK_SIZE)
         .spawn(f)
         .unwrap()
         .join()
