@@ -37,6 +37,7 @@ minutes, and keeps the lists of item names and leagues for four hours. “Reload
 [exalith.sven-neurath.de/en/builds](https://exalith.sven-neurath.de/en/builds/) turns a Path of Building code into a link with passive
 tree, gems and gear, in German and English, without an account. Whoever opens it can download the build as a `.build` file for the
 game, copy the code or paste the link into Exalith. Creators can add a profile with their channels.
+The [planner](https://exalith.sven-neurath.de/en/planner/) sets points on the shortest path, sums up all stats and exports to Path of Building and the game.
 An optional account (Steam sign-in) keeps your own and saved builds on every device.
 
 The pages live in `web/` (Cloudflare Worker with D1) and `site/`. Run them locally with `npx wrangler d1 migrations apply exalith

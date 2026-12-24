@@ -1,4 +1,6 @@
 import { call } from "./api.js";
+import { gameFile, saveFile } from "./gamefile.js";
+import { encode } from "./plan.js";
 import { createTree } from "./tree.js";
 import { el, explainTerms, gem, gemInfo, german, line, loadGems, magic, name, plain, ready, tree as loadTree } from "./words.js";
 
@@ -102,6 +104,7 @@ function tree() {
   if (!view) return;
   const worn = (data.gear[gearAt]?.slots ?? []).map(([, at]) => at).filter((at) => data.items[at]);
   $("points").textContent = say.points(view.show(data.specs[current], data.items, { className: data.class, gear: worn }));
+  $("plan").href = `${german ? "" : "/en"}/planner/#${encode({ className: view.className(), spec: data.specs[current] })}`;
   const open = $("list")?.open;
   const openTotals = $("totals")?.open;
   $("list")?.remove();
@@ -112,26 +115,9 @@ function tree() {
       el("ul", {}, ...view.totals().map(({ text, times }) => el("li", {}, plain(text), times > 1 && el("small", {}, ` ×${times}`))))));
 }
 
-// GGGs eigenes Format: Punkte und Gemmen der gezeigten Phase.
-function gameFile() {
-  const spec = data.specs[current];
-  const names = view.names();
-  const set = (id) => (spec.sets[0].includes(id) === spec.sets[1].includes(id) ? undefined : spec.sets[0].includes(id) ? 1 : 2);
-  return {
-    name: data.title, author: data.author || undefined, link: `${location.origin}/b/${data.id}`, description: data.about || undefined, ascendancy: spec.ascendancy || undefined,
-    passives: [...names].map(([id, text]) => ({ id: text, weapon_set: set(id) })),
-    skills: (data.skills[skillsAt]?.groups ?? []).flatMap((group) => {
-      const support = group.filter((gem) => gem.support && gem.id && !gem.off).map((gem) => ({ id: gem.id }));
-      return group.filter((gem) => !gem.support && gem.id && !gem.off).map((gem) => ({ id: gem.id, support_skills: support.length ? support : undefined }));
-    }),
-  };
-}
-
 $("download").addEventListener("click", () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(gameFile(), null, 2)], { type: "application/json" }));
-  const file = `${data.title.replace(/[^\p{L}\p{N} -]+/gu, "").trim().slice(0, 60) || "build"}.build`;
-  el("a", { href: url, download: file }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const about = { name: data.title, author: data.author, link: `${location.origin}/b/${data.id}`, description: data.about };
+  saveFile(gameFile(about, data.specs[current], view.names(), data.skills[skillsAt]?.groups));
   status(say.saved);
   document.querySelector(".howto").open = true;
 });

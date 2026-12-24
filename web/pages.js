@@ -66,7 +66,7 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
@@ -132,7 +132,7 @@ ${row.state === "pending" ? html`<p class="notice">${t("waiting", lang)}</p>` : 
 <p class="status" id="status" role="status"></p></section>
 <section class="in"><dl class="values">${values.map(([key, value]) => html`<div><dt>${t(key, lang)}</dt><dd>${value}</dd></div>`)}</dl><p class="small">${t("statsNote", lang)}</p></section>
 <noscript><p class="in">${t("needScript", lang)}</p></noscript>
-<section class="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
+<section class="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div><a id="plan" class="quiet">${t("openPlan", lang)}</a></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
 <section class="in cols2"><div><h2>${t("gems", lang)}</h2><div id="gems"></div></div><div><h2>${t("gear", lang)}</h2><div id="gear"></div></div></section>
 ${row.about || video ? html`<section class="in words" lang="${row.lang}"><h2>${t("about", lang)}</h2>${paragraphs(row.about)}${video ? html`<p>${outside(video.url, `${t("video", lang)} (${video.name})`)}</p>` : ""}</section>` : ""}
 ${changes.length ? html`<section class="in words"><h2>${t("changes", lang)}</h2><dl class="changes">${changes.map((c) => html`<dt>${date(c.at, lang)}</dt><dd>${c.note}</dd>`)}</dl></section>` : ""}
@@ -205,6 +205,24 @@ export const accountPage = (lang) => layout({
 <section><h2>${t("saved", lang)}</h2><div id="saved"></div></section>
 <section><h2>${t("profile", lang)}</h2><div id="profile"></div></section>
 <section class="ends"><button class="plainlink" id="logout">${t("logout", lang)}</button><button class="plainlink" id="everywhere">${t("everywhere", lang)}</button><a class="plainlink" href="/api/account/export" download>${t("export", lang)}</a><button class="plainlink" id="delete">${t("deleteAccount", lang)}</button></section></div>`,
+});
+
+const chooseSet = (lang) => ["both", "set1", "set2"].map((key, i) => html`<label><input type="radio" name="set" value="${i}"${i ? "" : raw(" checked")}><span>${t(key, lang)}</span></label>`);
+export const planner = (lang) => layout({
+  lang, path: "/planner/", title: t("plannerTitle", lang), desc: t("plannerLead", lang), index: true, scripts: ["/planner.js"], page: "planner",
+  body: html`<h1 class="unseen">${t("plannerTitle", lang)}</h1>
+<div class="planbar"><select id="class" aria-label="${t("class", lang)}"></select><select id="ascendancy" aria-label="${t("ascendancy", lang)}"></select>
+<fieldset class="switch"><legend class="unseen">${t("weaponSets", lang)}</legend>${chooseSet(lang)}</fieldset>
+<label class="attr">${t("attributes", lang)} <select id="attribute"><option value="0">${t("str", lang)}</option><option value="1">${t("dex", lang)}</option><option value="2">${t("int", lang)}</option></select></label>
+<span class="steps"><button id="undo" disabled>${t("undo", lang)}</button><button id="redo" disabled>${t("redo", lang)}</button><button id="clear">${t("clear", lang)}</button></span></div>
+<noscript><p class="in">${t("needScript", lang)}</p></noscript>
+<div class="plan"><div id="stage"></div><aside class="side"><dl id="count"></dl><p id="much" class="notice" hidden>${t("tooMany", lang)}</p>
+<p class="actions"><button class="primary" id="link">${t("link", lang)}</button><button class="quiet" id="share">${t("asBuild", lang)}</button></p>
+<p class="more"><button class="plainlink" id="code">${t("copyPob", lang)}</button><button class="plainlink" id="file">${t("download", lang)}</button></p>
+<p class="status" id="status" role="status"></p>
+<h2>${t("sum", lang)}</h2><ul id="sum" class="sums"></ul>
+<div id="keybox" hidden><h2>${t("keyPoints", lang)}</h2><ul id="keys" class="keys"></ul></div>
+<p class="credit">${t("artCredit", lang)}</p></aside></div>`,
 });
 
 export const review = (lang) => layout({

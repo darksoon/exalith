@@ -198,3 +198,60 @@ body.account #signin .small { margin-top: 18px; }
 body.account .head h1 + div p:first-child { margin-top: 10px; }
 @media (max-width: 760px) { body.account main { background: linear-gradient(#0c0908b8, var(--bg) 420px), url("konto.webp") 82% top / auto 420px no-repeat; } }
 body.in-account main { background: linear-gradient(#0c090855, var(--bg) 330px), linear-gradient(90deg, var(--bg) 24%, #0c090830 65%), url("konto.webp") right -120px / auto 660px no-repeat; }
+
+/* Planer */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body.planner .top { position: static; }
+body.planner main { min-height: 0; }
+.planbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 24px; border-block: 1px solid var(--line); }
+.planbar select { height: 44px; width: auto; padding-block: 0; }
+.attr { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 16px; }
+.switch { border: 1px solid var(--edge); border-radius: 8px; padding: 0; margin: 0; display: flex; overflow: hidden; }
+.switch label { position: relative; cursor: pointer; margin: 0; display: block; }
+.switch input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch span { display: block; padding: 0 14px; line-height: 42px; font-weight: 600; font-size: 16px; }
+.switch input:checked + span { background: var(--ember); color: var(--ink); }
+.switch input:focus-visible + span { outline: 2px solid var(--text); outline-offset: -4px; }
+.steps { display: flex; gap: 6px; margin-left: auto; }
+.steps button { height: 44px; padding: 0 14px; background: none; border: 1px solid var(--edge); border-radius: 8px; font-weight: 600; }
+.steps button:hover:enabled { border-color: var(--ember); }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
+body.planner #stage { height: calc(100dvh - 154px); min-height: 480px; border: 0; }
+body.planner #stage.full { height: auto; }
+.side { height: calc(100dvh - 154px); min-height: 480px; overflow: auto; border-left: 1px solid var(--line); padding: 20px 24px 32px; }
+.side h2 { font-size: 26px; margin: 26px 0 8px; }
+#count { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 18px; }
+#count dt { color: var(--muted); font-size: 15px; }
+#count dd { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 600; color: var(--ember); }
+#count small { font-size: 17px; color: var(--muted); font-weight: 400; }
+#count .over dd { color: var(--warn); }
+.side .notice { margin: 0 0 14px; }
+.side .actions { margin: 0; gap: 10px; }
+.side .actions > * { padding: 10px 16px; font-size: 17px; }
+.side .more { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 16px; margin-top: 8px; }
+.sums, .keys { list-style: none; margin: 0; padding: 0; font-size: 16px; line-height: 1.35; }
+.sums li, .keys li { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.sums small { color: var(--muted); }
+.keys span { display: block; color: var(--muted); white-space: pre-line; }
+.choose { display: grid; gap: 6px; margin-top: 10px; }
+.choose button:not(.plainlink) { text-align: left; background: none; border: 1px solid var(--edge); border-radius: 8px; padding: 10px 14px; font-weight: 600; }
+.choose button:not(.plainlink):hover, .choose button[aria-pressed="true"] { border-color: var(--ember); }
+.choose button[aria-pressed="true"] { background: #f58a3a22; }
+.choose small { display: block; color: var(--muted); font-weight: 400; white-space: pre-line; }
+.tip .cost { color: var(--ember); margin-top: 4px; }
+#plan { margin-left: 0; }
+@media (max-width: 900px) {
+  .plan { display: block; }
+  body.planner #stage { height: 66dvh; min-height: 380px; }
+  body.planner #stage canvas { touch-action: none; }
+  .side { height: auto; border-left: 0; }
+  .planbar { padding-inline: 16px; }
+  .steps { margin-left: 0; }
+}
+.side .status { min-height: 0; }
+.side .status:empty { margin: 0; }
+@media (max-width: 560px) {
+  .switch span { padding: 0 11px; font-size: 15px; }
+  .top nav { flex-wrap: wrap; gap: 4px 18px; }
+  .top nav a { white-space: nowrap; }
+}

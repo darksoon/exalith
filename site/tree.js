@@ -19,7 +19,7 @@ const say = german
   : { in: "Closer", out: "Further out", fit: "Whole build", big: "Large", small: "Smaller", label: "Passive tree. Move with the arrow keys, zoom with plus and minus. All key points are listed below.", set1: "Weapon set 1 only", set2: "Weapon set 2 only", jewel: "Jewel", search: "Search the tree", close: "Close", anoint: "Anoint", by: "From an anoint", hits: (n) => `${n} found`, points: (n) => `Grants ${n} points`,
       kinds: { [KEYSTONE]: "Keystone", [NOTABLE]: "Notable", [JEWEL]: "Jewel socket" }, either: "Strength, Dexterity or Intelligence: you choose when you take it." };
 
-export function createTree(host, data, { pick } = {}) {
+export function createTree(host, data, { pick, preview, note, wheel } = {}) {
   const canvas = el("canvas", { tabindex: "0", role: "img", "aria-label": say.label });
   const tip = el("div", { class: "tip", hidden: true });
   const card = el("aside", { class: "nodecard", hidden: true });
@@ -41,6 +41,7 @@ export function createTree(host, data, { pick } = {}) {
   const view = { x: 0, y: 0, scale: 0.03 };
   let width = 0;
   let height = 0;
+  let way = null, wayPath;
   let spec, places, paths, hovered, frame, items, person, swaps, anointed = new Set(), hits = [], hitAt = -1;
 
   // Bilder kommen nach und nach. Bis dahin zeigen Punkte den Baum.
@@ -68,6 +69,32 @@ export function createTree(host, data, { pick } = {}) {
     return swap ? { text: swap[0], icon: swap[1], key: swap[2] } : { text: node[TEXT], icon: node[ICON] ?? 0, key: node[KEY] };
   }
 
+  function join(path, from, to, x, y) {
+    path.moveTo(from[0], from[1]);
+    if (x === undefined) return path.lineTo(to[0], to[1]);
+    const one = Math.atan2(from[1] - y, from[0] - x);
+    const two = Math.atan2(to[1] - y, to[0] - x);
+    const turn = ((two - one) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+    path.arc(x, y, Math.hypot(from[0] - x, from[1] - y), one, one + turn, turn < 0);
+  }
+
+  // Der Weg, den der Planer nehmen würde.
+  function plan(i) {
+    way = i === undefined || !preview ? null : preview(i);
+    if (!way) return;
+    const steps = new Set(way);
+    const rooted = (n) => paths.set.has(n) || data.nodes[n][KIND] === START || data.nodes[n][KIND] === ASCENDANCY_START;
+    wayPath = new Path2D();
+    let first = true;
+    for (const [a, b, x, y] of data.edges) {
+      if (!places[a] || !places[b]) continue;
+      const entry = first && ((a === way[0] && rooted(b)) || (b === way[0] && rooted(a)));
+      if (!entry && !(steps.has(a) && steps.has(b))) continue;
+      if (entry) first = false;
+      join(wayPath, places[a], places[b], x, y);
+    }
+  }
+
   function prepare() {
     const make = () => new Path2D();
     const taken = new Set(spec.nodes.map((id) => index.get(id)).filter((i) => i !== undefined));
@@ -86,15 +113,7 @@ export function createTree(host, data, { pick } = {}) {
       if (!from || !to) continue;
       const start = (i) => data.nodes[i][KIND] === START || data.nodes[i][KIND] === ASCENDANCY_START;
       const active = (taken.has(a) || start(a)) && (taken.has(b) || start(b)) && (taken.has(a) || taken.has(b));
-      const path = active ? paths.edges[color(a) || color(b)] : paths.quiet;
-      path.moveTo(from[0], from[1]);
-      if (x === undefined) path.lineTo(to[0], to[1]);
-      else {
-        const one = Math.atan2(from[1] - y, from[0] - x);
-        const two = Math.atan2(to[1] - y, to[0] - x);
-        const turn = ((two - one) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-        path.arc(x, y, Math.hypot(from[0] - x, from[1] - y), one, one + turn, turn < 0);
-      }
+      join(active ? paths.edges[color(a) || color(b)] : paths.quiet, from, to, x, y);
     }
     places.forEach((at, i) => {
       const kind = data.nodes[i][KIND];
@@ -150,6 +169,14 @@ export function createTree(host, data, { pick } = {}) {
       ctx.lineWidth = Math.max(16, 2 * px);
       ctx.stroke(path);
     });
+
+    if (way) {
+      ctx.strokeStyle = "#fff0ddb0";
+      ctx.lineWidth = Math.max(14, 2 * px);
+      ctx.setLineDash([40, 26]);
+      ctx.stroke(wayPath);
+      ctx.setLineDash([]);
+    }
 
     const active = picture("skills");
     const quiet = picture("skills-disabled");
@@ -288,6 +315,7 @@ export function createTree(host, data, { pick } = {}) {
     [view.x, view.y] = places[i];
     view.scale = Math.max(view.scale, 0.22);
     hovered = i;
+    plan(i);
     pin(i);
     redraw();
   }
@@ -317,10 +345,10 @@ export function createTree(host, data, { pick } = {}) {
     ].filter(Boolean);
   }
 
-  function pin(i) {
+  function pin(i, more) {
     card.hidden = i === undefined;
     if (i === undefined) return;
-    card.replaceChildren(el("button", { type: "button", class: "close", "aria-label": say.close, onclick: () => pin() }, "×"), ...words(i, true));
+    card.replaceChildren(el("button", { type: "button", class: "close", "aria-label": say.close, onclick: () => pin() }, "×"), ...words(i, true), ...(more ? [more] : []));
     card.scrollTop = 0;
     tip.hidden = true;
   }
@@ -341,18 +369,24 @@ export function createTree(host, data, { pick } = {}) {
     const best = nearest(x, y);
     if (best !== hovered) {
       hovered = best;
+      plan(best);
       redraw();
     }
     tip.hidden = best === undefined;
     canvas.style.cursor = best === undefined ? "" : "pointer";
     if (best === undefined) return;
-    tip.replaceChildren(...words(best, false));
+    const cost = note?.(best, way);
+    tip.replaceChildren(...words(best, false), ...(cost ? [el("small", { class: "cost" }, cost)] : []));
     tip.style.left = `${Math.max(8, Math.min(width - tip.offsetWidth - 8, x + 16))}px`;
     tip.style.top = `${y + 20 + tip.offsetHeight > height ? Math.max(8, y - tip.offsetHeight - 14) : y + 20}px`;
   }
   function press(x, y, event) {
     const i = nearest(x, y);
-    if (i !== undefined && pick?.(i, event)) return point(x, y);
+    if (i !== undefined && pick?.(i, event)) {
+      hovered = undefined;
+      if (event.pointerType === "mouse") point(x, y);
+      return;
+    }
     pin(i);
   }
 
@@ -392,12 +426,13 @@ export function createTree(host, data, { pick } = {}) {
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("pointerleave", () => {
     hovered = undefined;
+    way = null;
     tip.hidden = true;
     redraw();
   });
   // Das Mausrad scrollt die Seite, bis jemand in den Baum geklickt hat.
   canvas.addEventListener("wheel", (event) => {
-    if (document.activeElement !== canvas && !event.ctrlKey) return;
+    if (!wheel && document.activeElement !== canvas && !event.ctrlKey) return;
     event.preventDefault();
     zoom(Math.exp(-Math.max(-120, Math.min(120, event.deltaY)) / 400), ...at(event));
   }, { passive: false });
@@ -443,8 +478,10 @@ export function createTree(host, data, { pick } = {}) {
         hovered = undefined;
         pin();
       }
+      way = null;
       prepare();
       find();
+      redraw();
       if (width && !keep) fit();
       const taken = [...paths.set];
       const own = (i) => ![START, ASCENDANCY_START].includes(data.nodes[i][KIND]);
@@ -458,6 +495,8 @@ export function createTree(host, data, { pick } = {}) {
       };
     },
     refresh: () => redraw(),
+    card: pin,
+    className: () => spec.className,
     // Alle wichtigen Punkte in Worten, für Tastatur, Vorleser und zum Nachlesen.
     points: () => [...paths.set, ...anointed].map(describe).filter(({ kind }) => kind === NOTABLE || kind === KEYSTONE).sort((a, b) => b.kind - a.kind || a.title.localeCompare(b.title)),
     // Was alle Punkte zusammen bringen: gleiche Zeilen mit einer Zahl werden addiert.

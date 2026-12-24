@@ -88,6 +88,9 @@ if (form.id === "build") {
       });
     });
   } else {
+    // Aus dem Planer mitgebracht.
+    elements.code.value = sessionStorage.getItem("exalith.code") ?? "";
+    sessionStorage.removeItem("exalith.code");
     const creator = (await account.get())?.creator ? true : keys.all().creator;
     if (creator) {
       document.getElementById("as").hidden = false;

@@ -314,9 +314,10 @@ def text(node):
     return text_at[key]
 
 
-choices = {}
-for node in nodes.values():
+choices, variants = {}, {}
+for ident, node in nodes.items():
     for one in node.get("variantEffects", []):
+        variants.setdefault(ident, []).append(one["effect"])
         choices[one["effect"]] = [text({**node, "stats": one["stats"]}), icon(node)]
 ascendancies, shift = [], {}
 for cls in tree["classes"]:
@@ -382,6 +383,7 @@ save("tree.json", {
     "frames": frames("frame"), "jewels": frames("jewel"),
     "other": {k: [text(v), icon(v), v["id"]] for k, v in other.items()},
     "choices": choices,
+    "variants": variants,
     "ascendancies": ascendancies,
     "classes": {c["name"]: {"start": next(index[i] for i, x in nodes.items() if n in x.get("classStartIndex", [])), "o": {int(k): v for k, v in (c.get("overridePairs") or {}).items()}} for n, c in enumerate(tree["classes"]) if c["ascendancies"]},
 })

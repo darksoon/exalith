@@ -1,0 +1,151 @@
+// Planer: Punkte setzen, Werte sehen, teilen.
+import { gameFile, saveFile } from "./gamefile.js";
+import { LIMITS, Plan, decode, encode, pobCode } from "./plan.js";
+import { createTree } from "./tree.js";
+import { el, german, name, plain, ready, tree as loadTree } from "./words.js";
+
+const $ = (id) => document.getElementById(id);
+const base = german ? "" : "/en";
+const say = german
+  ? { either: ["Stärke", "Geschick", "Intelligenz"], remove: "Punkt entfernen", none: "Keine Aszendenz", points: "Punkte", ascendancy: "Aszendenz", sets: "Waffensätze", empty: "Klick einen Punkt an. Der Planer nimmt den kürzesten Weg dorthin.", linked: "Link kopiert.", copied: "Code kopiert.", failed: "Das hat nicht geklappt. Bitte versuch es noch einmal.", broken: "Dieser Link ist unvollständig. Du startest mit einem leeren Baum.", saved: "Datei geladen.", title: "Mein Plan", clear: "Alle Punkte entfernen?", way: (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`), no: "Von hier aus nicht erreichbar", much: "Mehr Punkte, als eine Figur bekommt." }
+  : { either: ["Strength", "Dexterity", "Intelligence"], remove: "Remove this point", none: "No ascendancy", points: "Points", ascendancy: "Ascendancy", sets: "Weapon sets", empty: "Click a point. The planner takes the shortest way there.", linked: "Link copied.", copied: "Code copied.", failed: "That didn't work. Please try again.", broken: "This link is incomplete. You're starting with an empty tree.", saved: "File downloaded.", title: "My plan", clear: "Remove all points?", way: (n) => (n === 1 ? "1 point" : `${n} points`), no: "Can't be reached from here", much: "More points than a character gets." };
+const status = (text = "") => ($("status").textContent = text);
+
+const [data] = await Promise.all([loadTree(), ready()]);
+const plan = new Plan(data);
+const view = createTree($("stage"), data, { pick, wheel: true, preview: (i) => (plan.taken.has(i) || !plan.open(i) ? null : plan.path(i, set())), note: (i, way) => (way ? say.way(way.length) : plan.taken.has(i) || !plan.open(i) ? "" : say.no) });
+const back = [];
+const forth = [];
+const now = () => ({ className: plan.className, spec: plan.spec() });
+let last = "";
+const set = () => Number(document.querySelector("[name=set]:checked").value);
+
+function pick(i) {
+  if (plan.taken.has(i)) {
+    // Punkte mit Auswahl erst zeigen, alle anderen gleich wegnehmen.
+    if (options(i).length) return view.card(i, chooser(i)), true;
+    plan.remove(i);
+    show();
+    return true;
+  }
+  if (!plan.add(i, set(), Number($("attribute").value))) return false;
+  show();
+  if (plan.variants(i).length) view.card(i, chooser(i));
+  return true;
+}
+
+function options(i) {
+  if (plan.attributes.has(i)) return say.either.map((text, value) => ({ text, on: plan.attributes.get(i) === value, set: () => plan.attributes.set(i, value) }));
+  return plan.variants(i).map((effect) => {
+    const [title, lines] = data.texts[data.choices[effect][0]];
+    return { text: title, more: lines.map(plain).join("\n"), on: plan.choices.get(i) === effect, set: () => plan.choices.set(i, effect) };
+  });
+}
+
+function chooser(i) {
+  return el("div", { class: "choose" }, ...options(i).map((one) => el("button", {
+    type: "button", "aria-pressed": String(one.on),
+    onclick: () => {
+      one.set();
+      show();
+      view.card(i, chooser(i));
+    },
+  }, one.text, one.more && el("small", {}, one.more))), el("button", { type: "button", class: "plainlink", onclick: () => {
+    plan.remove(i);
+    view.card();
+    show();
+  } }, say.remove));
+}
+
+function show({ keep = true, remember = true } = {}) {
+  const link = encode(now());
+  if (remember && last && link !== last) {
+    back.push(last);
+    if (back.length > 200) back.shift();
+    forth.length = 0;
+  }
+  last = link;
+  history.replaceState(null, "", `#${link}`);
+  $("undo").disabled = !back.length;
+  $("redo").disabled = !forth.length;
+  view.show(plan.spec(), [], { className: plan.className, keep });
+  $("class").value = plan.className;
+  const own = data.ascendancies.filter((one) => one.c === plan.className);
+  $("ascendancy").replaceChildren(el("option", { value: "" }, say.none), ...own.map((one) => el("option", { value: one.id }, name(one.n))));
+  $("ascendancy").value = plan.ascendancy;
+
+  const sum = plan.count();
+  const line = (label, value, most) => el("div", { class: value > most ? "over" : "" }, el("dt", {}, label), el("dd", {}, String(value), el("small", {}, ` / ${most}`)));
+  $("count").replaceChildren(line(say.points, sum.points, sum.limit), line(say.ascendancy, sum.ascendancy, LIMITS.ascendancy), ...(sum.sets.some(Boolean) ? sum.sets.map((n, i) => line(`${say.sets.replace(/s(ä)tze$/, "satz").replace(/sets$/, "set")} ${i + 1}`, n, LIMITS.set)) : []));
+  $("much").hidden = sum.points <= sum.limit && sum.ascendancy <= LIMITS.ascendancy && Math.max(...sum.sets) <= LIMITS.set;
+  const totals = view.totals();
+  $("sum").replaceChildren(...(totals.length ? totals.map(({ text, times }) => el("li", {}, plain(text), times > 1 && el("small", {}, ` ×${times}`))) : [el("li", { class: "small" }, say.empty)]));
+  const keys = view.points();
+  $("keys").replaceChildren(...keys.map((point) => el("li", {}, el("b", {}, point.title), el("span", {}, point.lines.map(plain).join("\n")))));
+  $("keybox").hidden = !keys.length;
+}
+
+function travel(from, to) {
+  if (!from.length) return;
+  to.push(last);
+  plan.load(decode(from.pop()));
+  view.card();
+  show({ remember: false });
+}
+$("undo").addEventListener("click", () => travel(back, forth));
+$("redo").addEventListener("click", () => travel(forth, back));
+addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.target.matches("input, textarea")) return;
+  const act = event.key === "z" && !event.shiftKey ? [back, forth] : event.key === "y" || event.key.toLowerCase() === "z" ? [forth, back] : null;
+  if (!act) return;
+  event.preventDefault();
+  travel(...act);
+});
+
+$("class").replaceChildren(...Object.keys(data.classes).map((one) => el("option", { value: one }, name(one))));
+$("class").addEventListener("change", (event) => {
+  plan.clear(event.target.value, data.ascendancies.find((one) => one.c === event.target.value)?.id);
+  show({ keep: false });
+});
+$("ascendancy").addEventListener("change", (event) => {
+  plan.ascend(event.target.value);
+  show();
+});
+$("clear").addEventListener("click", () => {
+  if (!plan.taken.size || !confirm(say.clear)) return;
+  plan.clear(plan.className, plan.ascendancy);
+  show();
+});
+
+const level = () => Math.min(100, Math.max(1, plan.count().points - 23));
+const code = () => pobCode(now(), level(), data.ascendancies.find((one) => one.id === plan.ascendancy)?.n);
+const copy = async (work, text) => {
+  try {
+    await navigator.clipboard.writeText(await work());
+    status(text);
+  } catch {
+    status(say.failed);
+  }
+};
+$("link").addEventListener("click", () => copy(() => location.href, say.linked));
+$("code").addEventListener("click", () => copy(code, say.copied));
+$("file").addEventListener("click", () => {
+  saveFile(gameFile({ name: say.title, link: location.href }, plan.spec(), view.names()));
+  status(say.saved);
+});
+$("share").addEventListener("click", async () => {
+  sessionStorage.setItem("exalith.code", await code());
+  location.href = `${base}/builds/new/`;
+});
+
+function open() {
+  const made = decode(location.hash.slice(1));
+  if (made) plan.load(made);
+  else {
+    plan.clear("Witch", "Witch1");
+    if (location.hash) status(say.broken);
+  }
+  show({ keep: false });
+}
+addEventListener("hashchange", open);
+open();

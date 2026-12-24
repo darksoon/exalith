@@ -2,7 +2,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { MOST_BUILDS, account, steamReturn, sweep, user } from "./account.js";
 import { Refused, hash, input, json, line, prose, secret, slow, text } from "./http.js";
-import { accountPage, build, buildForm, channel, creator, creatorForm, list, message, review, rules } from "./pages.js";
+import { accountPage, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules } from "./pages.js";
 import { BadBuild, read } from "./pob.js";
 import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 
@@ -265,6 +265,7 @@ async function show(path, lang, url, env) {
   }
   if (path === "/builds/new/") return page(buildForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
   if (path === "/creator/") return page(creatorForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
+  if (path === "/planner/") return page(planner(lang));
   if (path === "/account/") return page(accountPage(lang));
   if (path === "/rules/") return page(rules(lang));
   if (path === "/review/") return page(review(lang));
@@ -308,7 +309,7 @@ export default {
       if (isApi) return await api(url.pathname, request, env);
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/planner"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (!english && wantsEnglish(path, request)) return new Response(null, { status: 302, headers: { location: `/en${path}`, vary: "accept-language, referer", "cache-control": "no-store" } });
       return await show(path, lang, url, env);
     } catch (error) {
