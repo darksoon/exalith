@@ -15,6 +15,8 @@ pub struct Settings {
     /// Leer: die aktuelle Liga.
     pub league: String,
     pub hotkey: String,
+    /// Öffnet und schließt den Berater im Spiel.
+    pub advisor_key: String,
     pub budget_divine: f64,
     pub worth_selling_ex: f64,
     /// Der geladene Build als PoB-XML.
@@ -29,6 +31,7 @@ impl Default for Settings {
             phase: Phase::default(),
             league: String::new(),
             hotkey: "F4".into(),
+            advisor_key: "F6".into(),
             budget_divine: 1.0,
             worth_selling_ex: Rules::default().worth_selling_ex,
             build: None,

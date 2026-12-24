@@ -131,6 +131,11 @@ impl Change {
         out
     }
 
+    /// Der größte Vorteil.
+    pub fn main_gain(&self) -> Option<Reason> {
+        self.gains().into_iter().next()
+    }
+
     fn gains(&self) -> Vec<Reason> {
         let mut out: Vec<(f64, Reason)> = Vec::new();
         if self.damage_pct >= 0.5 {

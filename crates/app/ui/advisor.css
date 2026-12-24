@@ -1,0 +1,6 @@
+html { background: transparent; user-select: none; scrollbar-width: none; }
+body { width: 400px; background: transparent; }
+#advisor { background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--ember); border-radius: 12px; padding: 12px 16px 14px; display: grid; gap: 14px; }
+#advisor > header { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+.close { width: 30px; height: 30px; margin: -4px -6px -4px 0; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 20px; line-height: 1; }
+.close:hover { background: var(--raised); color: var(--text); }

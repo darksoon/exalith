@@ -1,10 +1,11 @@
 import { setLang, t } from "./i18n.js";
 import { drawMarket, resetRatings } from "./market.js";
+import { character } from "./advice.js";
 import { card, el, reasons } from "./render.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
-const tabs = ["upgrades", "market", "test", "settings"];
+const tabs = ["upgrades", "character", "market", "test", "settings"];
 let state;
 let planning = false;
 let picks = [];
@@ -25,6 +26,8 @@ function draw(next) {
   $("plan-go").disabled = !state.build;
   $("lang").value = s.lang;
   $("hotkey").value = s.hotkey;
+  $("advisor-key").value = s.advisor_key;
+  $("advisor-key-error").textContent = state.advisor_key_error ? t("hotkeyError") : "";
   $("hotkey-error").textContent = state.hotkey_error ? t("hotkeyError") : "";
   const leagues = [...new Set([...state.leagues, s.league])].filter(Boolean);
   $("league").replaceChildren(
@@ -175,24 +178,28 @@ event.listen("card", ({ payload }) => $("test-result").replaceChildren(card(payl
 
 // Einstellungen
 const KEYS = { Control: "", Shift: "", Alt: "", Meta: "", AltGraph: "" };
-$("hotkey").onkeydown = (e) => {
+for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"]]) $(id).onkeydown = (e) => {
   if (e.key === "Tab") return;
   e.preventDefault();
   if (e.key in KEYS) return;
   if (e.key === "Escape") {
-    $("hotkey").value = state.settings.hotkey;
+    $(id).value = state.settings[saved];
     return;
   }
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
-  $("hotkey").value = [...mods, e.code.replace(/^(Key|Digit)/, "")].join("+");
+  $(id).value = [...mods, e.code.replace(/^(Key|Digit)/, "")].join("+");
 };
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  await save({ lang: $("lang").value, hotkey: $("hotkey").value, league: $("league").value, worth_selling_ex: Number($("worth").value) });
-  $("settings-status").textContent = state.hotkey_error ? "" : t("saved");
+  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value) });
+  $("settings-status").textContent = state.hotkey_error || state.advisor_key_error ? "" : t("saved");
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };
 
+const drawCharacter = async () => $("character").replaceChildren(...character(await core.invoke("advisor")));
+event.listen("advisor", drawCharacter);
+
 event.listen("ready", async () => draw(await core.invoke("overview")));
 draw(await core.invoke("overview"));
+drawCharacter();
 open("upgrades");

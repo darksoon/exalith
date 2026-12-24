@@ -981,6 +981,7 @@ version = "0.1.0"
 dependencies = [
  "arboard",
  "exalith-core",
+ "libc",
  "serde",
  "serde_json",
  "tauri",

@@ -1,10 +1,12 @@
 //! Fertige Texte für die Oberfläche. Das JavaScript rechnet und übersetzt nichts.
 
+use exalith_core::advice::Ideas;
 use exalith_core::check::{CheckError, Checked};
 use exalith_core::planner::Suggestion;
+use exalith_core::profile::{Profile, Sheet};
 use exalith_core::search::Found;
 use exalith_core::text::{self, Lang};
-use exalith_core::verdict::{Reason, Trust, Verdict, VerdictKind};
+use exalith_core::verdict::{Element, Reason, Rules, Trust, Verdict, VerdictKind};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -193,4 +195,180 @@ impl RatingView {
             score: v.score.unwrap_or(0.0),
         }
     }
+}
+
+/// Eine Zeile im Berater: was, wie viel, und ein Nachsatz.
+#[derive(Debug, Clone, Serialize)]
+pub struct Fact {
+    label: String,
+    value: String,
+    rest: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Point {
+    x: u32,
+    y: f64,
+    label: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CurveView {
+    name: String,
+    /// Wo der Charakter heute steht.
+    now: u32,
+    points: Vec<Point>,
+}
+
+/// Was die lange Rechnung zusätzlich weiß.
+#[derive(Debug, Clone, Serialize)]
+pub struct ProfileView {
+    weapon: Option<String>,
+    scaling: Vec<Fact>,
+    damage: Option<CurveView>,
+    life: Option<CurveView>,
+    skills: Vec<Fact>,
+    /// Wert, heute, auf Stufe 1 ohne Ausrüstung.
+    sheet: Vec<Fact>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AdvisorView {
+    pub who: Option<String>,
+    pub problem: Option<String>,
+    /// Es wird noch gerechnet.
+    pub pending: bool,
+    pub advice: Option<AdviceView>,
+    pub profile: Option<ProfileView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AdviceView {
+    weak: Vec<Fact>,
+    steps: Vec<Fact>,
+}
+
+impl AdviceView {
+    pub fn new(ideas: &Ideas, rules: Rules, lang: Lang) -> Self {
+        let advice = ideas.advice(rules);
+        Self {
+            weak: advice
+                .weak
+                .iter()
+                .map(|w| {
+                    let (label, value, rest) = text::weak(w, lang);
+                    Fact { label, value, rest }
+                })
+                .collect(),
+            steps: advice
+                .steps
+                .iter()
+                .filter_map(|s| {
+                    Some(Fact {
+                        label: text::action(&s.action, lang),
+                        value: text::reason(&s.change.main_gain()?, lang),
+                        rest: String::new(),
+                    })
+                })
+                .collect(),
+        }
+    }
+}
+
+const WEAPON_LINES: usize = 5;
+const SKILLS: usize = 4;
+
+impl ProfileView {
+    pub fn new(p: &Profile, lang: Lang) -> Self {
+        let points = |list: Vec<(u32, f64)>| {
+            list.into_iter()
+                .map(|(x, y)| Point {
+                    x,
+                    y,
+                    label: lang.number(y.round()),
+                })
+                .collect()
+        };
+        let mut skills: Vec<Fact> = Vec::new();
+        for s in &p.skills {
+            let label = text::base_name(&s.name, lang);
+            // Mit beiden Waffensätzen steht ein Skill doppelt da, der stärkere zuerst.
+            if skills.len() < SKILLS && skills.iter().all(|f| f.label != label) {
+                skills.push(Fact {
+                    label,
+                    value: lang.number(s.dps.round()),
+                    rest: String::new(),
+                });
+            }
+        }
+        Self {
+            weapon: p.weapon.clone(),
+            scaling: p
+                .scaling
+                .iter()
+                .take(WEAPON_LINES)
+                .map(|s| Fact {
+                    label: text::mod_line(&s.text, lang),
+                    value: text::reason(&Reason::Damage { pct: s.dps_percent }, lang),
+                    rest: String::new(),
+                })
+                .collect(),
+            damage: p.damage.as_ref().map(|d| CurveView {
+                name: text::base_name(&d.gem, lang),
+                now: d.gem_level,
+                points: points(d.points.iter().map(|p| (p.gem_level, p.dps)).collect()),
+            }),
+            life: (p.life.len() > 1).then(|| CurveView {
+                name: String::new(),
+                now: p.level,
+                points: points(p.life.iter().map(|p| (p.level, p.life)).collect()),
+            }),
+            skills,
+            sheet: sheet(p, lang),
+        }
+    }
+}
+
+type Get = fn(&Sheet) -> f64;
+
+fn sheet(p: &Profile, lang: Lang) -> Vec<Fact> {
+    let row = |label: String, percent: bool, get: &dyn Fn(&Sheet) -> f64| {
+        let show = |s: &Sheet| {
+            if percent {
+                text::percent(get(s).round(), lang)
+            } else {
+                lang.number(get(s).round())
+            }
+        };
+        Fact {
+            label,
+            value: show(&p.now),
+            rest: p.start.as_ref().map(show).unwrap_or_default(),
+        }
+    };
+    let names: [(&str, &str, Get); 9] = [
+        ("Leben", "Life", |s| s.life),
+        ("Energieschild", "Energy Shield", |s| s.energy_shield),
+        ("Mana", "Mana", |s| s.mana),
+        ("Wille", "Spirit", |s| s.spirit),
+        ("Rüstung", "Armour", |s| s.armour),
+        ("Ausweichen", "Evasion", |s| s.evasion),
+        ("Stärke", "Strength", |s| s.strength),
+        ("Geschick", "Dexterity", |s| s.dexterity),
+        ("Intelligenz", "Intelligence", |s| s.intelligence),
+    ];
+    let mut out: Vec<Fact> = names
+        .into_iter()
+        .map(|(de, en, get)| {
+            let name = if lang == Lang::De { de } else { en };
+            row(name.to_owned(), false, &get)
+        })
+        .collect();
+    for (i, e) in [Element::Fire, Element::Cold, Element::Lightning, Element::Chaos]
+        .into_iter()
+        .enumerate()
+    {
+        out.push(row(text::resistance(e, lang), true, &|s| s.resistances[i]));
+    }
+    out
 }

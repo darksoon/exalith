@@ -17,6 +17,7 @@ Exalith: ein Item, eine Antwort. / One item, one answer.
   exalith check [ITEM.txt] [--build BUILD] [--offline]
   exalith plan --build BUILD [--budget DIVINE] [--slot \"Ring 1\"]
   exalith find NAME [--stat \"TEXT=MIN\"]... [--budget DIVINE]
+  exalith advice --build BUILD       Schwachstellen und beste Schritte als JSON / weak spots and best steps as JSON
   exalith profile --build BUILD      Charakterwerte als JSON / character sheet as JSON
 
   BUILD      PoB-Code, pobb.in-Link oder Datei / PoB code, pobb.in link or file
@@ -170,6 +171,13 @@ fn run(a: &Args) -> Result<(), Error> {
                     .map_or_else(|| "–".to_owned(), |e| text::problem(e, a.lang));
                 eprintln!("- {}: {why}", text::slot(&s.slot, a.lang));
             }
+        }
+        "advice" => {
+            let source = a.build.as_deref().ok_or("--build fehlt / is missing")?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&character(source)?.ideas()?.advice(a.rules))?
+            );
         }
         "find" => {
             let names = Catalog::load(&std::env::temp_dir().join("exalith"));

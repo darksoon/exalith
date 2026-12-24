@@ -252,6 +252,8 @@ pub struct NodePower {
 #[serde(default)]
 pub struct SupportGain {
     pub name: String,
+    /// A rare lineage support, limited to one per character.
+    pub lineage: bool,
     pub stats: Stats,
 }
 

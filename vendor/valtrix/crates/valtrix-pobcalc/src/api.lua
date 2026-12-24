@@ -354,7 +354,7 @@ function VX.supports(index)
 				list[#list + 1] = gem
 				local ok, o = pcall(calcFunc, nil, false, fast)
 				list[#list] = nil
-				if ok then candidates[#candidates + 1] = { name = gemData.name, stats = snap(o) } end
+				if ok then candidates[#candidates + 1] = { name = gemData.name, lineage = ge.isLineage == true, stats = snap(o) } end
 			end
 		end
 	end

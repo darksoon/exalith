@@ -1,0 +1,115 @@
+// Ratschläge, Waffe und Kurven aus den fertigen Texten von view.rs.
+import { t } from "./i18n.js";
+import { el } from "./render.js";
+
+export { el };
+
+const SVG = "http://www.w3.org/2000/svg";
+function shape(tag, attributes, text) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function facts(title, list, { sub, none } = {}) {
+  return el("section", { className: "facts" },
+    el("h2", { textContent: title }),
+    sub ? el("p", { className: "sub", textContent: sub }) : null,
+    list.length
+      ? el("ul", {}, ...list.map((f) => el("li", {},
+        el("span", { textContent: f.label }),
+        f.value ? el("b", { textContent: f.value }) : null,
+        f.rest ? el("small", { textContent: f.rest }) : null)))
+      : el("p", { className: "none", textContent: none }));
+}
+
+const W = 368, H = 138, LEFT = 8, RIGHT = 8, TOP = 26, BOTTOM = 112;
+
+/** Eine Linie ab null. Beschriftet ist nur der heutige Stand, der Rest beim Darüberfahren. */
+function curve(title, sub, data) {
+  const { points, now } = data;
+  const first = points[0].x, last = points.at(-1).x;
+  const top = Math.max(...points.map((p) => p.y), 1);
+  const x = (v) => LEFT + ((v - first) / (last - first || 1)) * (W - LEFT - RIGHT);
+  const y = (v) => BOTTOM - (v / top) * (BOTTOM - TOP);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(p.x).toFixed(1)} ${y(p.y).toFixed(1)}`).join("");
+
+  const svg = shape("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  svg.setAttribute("aria-label", `${sub}: ${points.map((p) => `${p.x}: ${p.label}`).join(", ")}`);
+  svg.append(
+    shape("line", { class: "grid", x1: LEFT, x2: W - RIGHT, y1: BOTTOM, y2: BOTTOM }),
+    shape("path", { class: "area", d: `${path}L${x(last)} ${BOTTOM}L${x(first)} ${BOTTOM}Z` }),
+    shape("path", { class: "line", d: path }));
+  const cross = shape("line", { class: "cross", y1: TOP, y2: BOTTOM });
+  const dot = shape("circle", { class: "dot", r: 5 });
+  const value = shape("text", { class: "value", y: 15 });
+  const tick = shape("text", { y: 131 });
+  const ends = [[first, "start"], [last, "end"]].map(([v, anchor]) => shape("text", { x: x(v), y: 131, "text-anchor": anchor }, v));
+  svg.append(cross, dot, value, tick, ...ends);
+
+  const mark = (p) => {
+    const at = x(p.x);
+    const anchor = at < 90 ? "start" : at > W - 90 ? "end" : "middle";
+    for (const k of ["x1", "x2"]) cross.setAttribute(k, at);
+    dot.setAttribute("cx", at);
+    dot.setAttribute("cy", y(p.y));
+    for (const label of [value, tick]) {
+      label.setAttribute("x", at);
+      label.setAttribute("text-anchor", anchor);
+    }
+    value.textContent = p.label;
+    tick.textContent = p.x === now ? `${p.x}, ${t("nowAt")}` : p.x;
+    // Die Randzahl weicht, sonst stünden zwei übereinander.
+    ends[0].style.visibility = at < 110 ? "hidden" : "";
+    ends[1].style.visibility = at > W - 110 ? "hidden" : "";
+  };
+  const today = points.find((p) => p.x === now) ?? points.at(-1);
+  mark(today);
+  svg.addEventListener("pointermove", (e) => {
+    const box = svg.getBoundingClientRect();
+    const at = ((e.clientX - box.left) / box.width) * W;
+    mark(points.reduce((a, b) => (Math.abs(x(b.x) - at) < Math.abs(x(a.x) - at) ? b : a)));
+  });
+  svg.addEventListener("pointerleave", () => mark(today));
+  return el("section", { className: "facts" },
+    el("h2", { textContent: title }), el("p", { className: "sub", textContent: sub }), el("div", { className: "curve" }, svg));
+}
+
+const weakAndSteps = (a) => [
+  facts(t("weak"), a.weak, { none: t("weakNone") }),
+  facts(t("steps"), a.steps, { none: t("stepsNone") })];
+const damage = (p) => (p.damage ? curve(t("yourDamage"), t("gemLevel", { gem: p.damage.name }), p.damage) : null);
+const weapon = (p, most) => (p.scaling.length
+  ? facts(t("onWeapon"), p.scaling.slice(0, most), { sub: t("onWeaponHint", { weapon: p.weapon }) }) : null);
+const waiting = (key) => el("p", { className: "waiting", textContent: t(key) });
+
+/** Das Fenster im Spiel: nur, was sofort hilft. */
+export function advice(view) {
+  if (view.problem) return [el("p", { textContent: view.problem })];
+  if (!view.advice) return [waiting("advising")];
+  const p = view.profile;
+  return [
+    ...weakAndSteps(view.advice),
+    ...(p ? [weapon(p, 3), damage(p)] : [view.pending ? waiting("more") : null]),
+    el("p", { className: "note", textContent: t("fromBuild") }),
+  ].filter(Boolean);
+}
+
+/** Der Reiter: alles. */
+export function character(view) {
+  if (view.problem) return [el("p", { className: "hint", textContent: view.problem })];
+  if (!view.advice) return [waiting("advising")];
+  const p = view.profile;
+  const column = (...nodes) => el("div", { className: "column" }, ...nodes);
+  if (!p) return [column(...weakAndSteps(view.advice)), column(view.pending ? waiting("more") : null)];
+  const table = el("table", {},
+    el("thead", {}, el("tr", {}, ...["stat", "today", "atStart"].map((k) => el("th", { scope: "col", textContent: t(k) })))),
+    el("tbody", {}, ...p.sheet.map((f) => el("tr", {},
+      el("th", { scope: "row", textContent: f.label }), el("td", { textContent: f.value }), el("td", { textContent: f.rest || "–" })))));
+  return [
+    column(...weakAndSteps(view.advice), weapon(p), p.skills.length ? facts(t("yourSkills"), p.skills, { sub: t("perSecond") }) : null),
+    column(damage(p), p.life ? curve(t("yourLife"), t("lifeLevel"), p.life) : null,
+      el("section", { className: "facts" }, el("h2", { textContent: t("yourStats") }), table)),
+    el("p", { className: "note", textContent: t("fromBuild") })];
+}

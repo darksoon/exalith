@@ -20,6 +20,12 @@ and from real listings on the trade site.
 The **upgrade planner** works the other way round. Say what you are missing (damage, toughness, resistances) and what
 you want to spend. It searches every slot, calculates real listings in your build and ranks them by gain per Divine.
 
+The **advisor** opens with F6 in the game, at the right edge. It shows your biggest weak spots, the three steps that help
+you most, what counts on your weapon, and how your damage grows with the gem level. The app has the longer version under
+“Character”. It is based on the build you loaded, so load it again after changing gear.
+
+![Character in Exalith](site/character-en.webp)
+
 The **trade search** understands German and English: type “ruby ri” or “fire res”, pick the suggestion, search. Next to
 every offer you see what it does for your build. Exalith answers identical searches from its own memory for five
 minutes, and keeps the lists of item names and leagues for four hours. “Reload” asks again right away.

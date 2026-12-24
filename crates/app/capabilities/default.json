@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Die Oberfläche darf nur eigene Befehle rufen und Ereignisse empfangen",
-  "windows": ["main", "card"],
+  "windows": ["main", "card", "advisor"],
   "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
 }

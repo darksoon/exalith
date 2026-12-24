@@ -10,11 +10,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
 use exalith_core::check::{Character, CheckError, Market, check};
 use exalith_core::listing::Offer;
 use exalith_core::planner::{SLOTS, Step, plan};
+use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
 use exalith_core::text;
 use exalith_core::verdict::judge;
@@ -26,7 +28,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, ShortcutState};
 use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
-use crate::view::{CardView, FoundView, RatingView, SuggestionView};
+use crate::view::{AdviceView, AdvisorView, CardView, FoundView, ProfileView, RatingView, SuggestionView};
 
 /// Was der Prüf-Thread tun soll.
 enum Job {
@@ -37,6 +39,15 @@ enum Job {
     Text(String, Arc<AtomicBool>),
     /// Ein gefundenes Angebot im eigenen Build rechnen.
     Rate(Box<Offer>, Arc<AtomicBool>),
+}
+
+/// Was über den geladenen Charakter ausgerechnet ist.
+#[derive(Default)]
+struct Advisor {
+    ideas: Option<Ideas>,
+    profile: Option<Profile>,
+    failed: bool,
+    pending: bool,
 }
 
 struct App {
@@ -51,8 +62,13 @@ struct App {
     /// Bricht die laufende Handelssuche ab.
     searching: Mutex<Arc<AtomicBool>>,
     catalog: Mutex<Arc<Catalog>>,
+    advisor: Mutex<Advisor>,
+    /// Bricht die laufende Rechnung des Beraters ab.
+    advising: Mutex<Arc<AtomicBool>>,
     card_at: Mutex<PhysicalPosition<f64>>,
+    advisor_at: Mutex<PhysicalPosition<f64>>,
     hotkey_error: Mutex<Option<String>>,
+    advisor_key_error: Mutex<Option<String>>,
     /// Path of Building konnte den gespeicherten Build nicht laden.
     build_error: Mutex<Option<String>>,
 }
@@ -104,6 +120,7 @@ struct Overview {
     leagues: Vec<String>,
     categories: Vec<(&'static str, &'static str)>,
     hotkey_error: Option<String>,
+    advisor_key_error: Option<String>,
     build_error: Option<String>,
     version: &'static str,
 }
@@ -125,6 +142,7 @@ fn overview_of(app: &App) -> Overview {
         league: lock(&app.market).league.clone(),
         leagues: lock(&app.catalog).leagues.clone(),
         hotkey_error: lock(&app.hotkey_error).clone(),
+        advisor_key_error: lock(&app.advisor_key_error).clone(),
         build_error: lock(&app.build_error).clone(),
         version: env!("CARGO_PKG_VERSION"),
     }
@@ -145,21 +163,27 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
     }
     settings.league = settings.league.trim().to_owned();
     let old = lock(&app.settings).clone();
-    settings.build = old.build;
-    if settings.hotkey != old.hotkey || lock(&app.hotkey_error).is_some() {
-        *lock(&app.hotkey_error) = register(&handle, &settings.hotkey).err();
+    settings.build.clone_from(&old.build);
+    let keys = |s: &Settings| (s.hotkey.clone(), s.advisor_key.clone());
+    let failed = lock(&app.hotkey_error).is_some() || lock(&app.advisor_key_error).is_some();
+    if keys(&settings) != keys(&old) || failed {
+        let (item, advisor) = register(&handle, &settings);
+        *lock(&app.hotkey_error) = item.err();
+        *lock(&app.advisor_key_error) = advisor.err();
     }
     if settings.league != old.league {
         app.use_league(&settings.league);
     }
     settings.save(&app.path).map_err(|e| e.to_string())?;
     *lock(&app.settings) = settings;
+    // Ziel, Phase und Sprache ordnen die Ratschläge neu.
+    let _ = handle.emit("advisor", ());
     Ok(overview_of(&app))
 }
 
 /// Lädt einen Build aus Code, Link oder XML. Leerer Text entfernt ihn.
 #[tauri::command(async)]
-fn import_build(app: State<'_, App>, source: String) -> Result<Overview, String> {
+fn import_build(handle: AppHandle, app: State<'_, App>, source: String) -> Result<Overview, String> {
     let lang = lock(&app.settings).lang;
     let new = if source.trim().is_empty() {
         None
@@ -172,7 +196,8 @@ fn import_build(app: State<'_, App>, source: String) -> Result<Overview, String>
         s.save(&app.path).map_err(|e| e.to_string())?;
     }
     lock(&app.build).clone_from(&new);
-    let _ = app.jobs.send(Job::Load(new));
+    let _ = app.jobs.send(Job::Load(new.clone()));
+    advise(&handle, new);
     Ok(overview_of(&app))
 }
 
@@ -265,6 +290,111 @@ fn hide_card(handle: AppHandle, app: State<'_, App>) -> tauri::Result<()> {
 }
 
 #[tauri::command]
+fn advisor(app: State<'_, App>) -> AdvisorView {
+    let (lang, rules) = {
+        let s = lock(&app.settings);
+        (s.lang, s.rules())
+    };
+    let who = lock(&app.build).as_ref().map(|b| text::who(&b.class, b.level, lang));
+    let a = lock(&app.advisor);
+    AdvisorView {
+        problem: match who {
+            None => Some(text::problem(&CheckError::NoBuild, lang)),
+            Some(_) => a.failed.then(|| text::build_unusable(lang)),
+        },
+        who,
+        pending: a.pending,
+        advice: a.ideas.as_ref().map(|i| AdviceView::new(i, rules, lang)),
+        profile: a.profile.as_ref().map(|p| ProfileView::new(p, lang)),
+    }
+}
+
+/// Am rechten Rand des Bildschirms, auf dem gespielt wird.
+#[tauri::command]
+fn show_advisor(handle: AppHandle, app: State<'_, App>, width: f64, height: f64) -> tauri::Result<()> {
+    let Some(window) = handle.get_webview_window("advisor") else {
+        return Ok(());
+    };
+    let cursor = *lock(&app.advisor_at);
+    let monitor = handle
+        .monitor_from_point(cursor.x, cursor.y)?
+        .or(handle.primary_monitor()?);
+    if let Some(m) = monitor {
+        let scale = m.scale_factor();
+        let screen = m.size().to_logical::<f64>(scale);
+        let gap = 16.0;
+        let height = height.min(screen.height - 2.0 * gap);
+        window.set_size(LogicalSize::new(width, height))?;
+        window.set_position(PhysicalPosition::new(
+            f64::from(m.position().x) + (screen.width - width - gap) * scale,
+            f64::from(m.position().y) + (screen.height - height) / 2.0 * scale,
+        ))?;
+    }
+    window.show()
+}
+
+#[tauri::command]
+fn hide_advisor(handle: AppHandle) -> tauri::Result<()> {
+    handle.get_webview_window("advisor").map_or(Ok(()), |w| w.hide())
+}
+
+/// Rechnet Ratschläge und Profil im Voraus, damit sie im Spiel sofort da sind. Eigener Thread
+/// mit eigener Rechnung: die Taste für Items soll währenddessen weiter gehen.
+fn advise(handle: &AppHandle, build: Option<Build>) {
+    let app = handle.state::<App>();
+    let cancel = renew(&app.advising);
+    *lock(&app.advisor) = Advisor {
+        pending: build.is_some(),
+        ..Advisor::default()
+    };
+    let _ = handle.emit("advisor", ());
+    let Some(build) = build else { return };
+    let for_thread = handle.clone();
+    let spawned = std::thread::Builder::new()
+        .name("berater".into())
+        .stack_size(exalith_core::STACK_SIZE)
+        .spawn(move || {
+            let handle = for_thread;
+            let app = handle.state::<App>();
+            // Unter der Sperre prüfen: ein abgelöster Build darf nichts mehr eintragen.
+            let update = |change: &dyn Fn(&mut Advisor)| {
+                {
+                    let mut a = lock(&app.advisor);
+                    if cancel.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    change(&mut a);
+                }
+                let _ = handle.emit("advisor", ());
+            };
+            let result = (|| {
+                let mut character = Character::new(build)?;
+                let ideas = character.ideas()?;
+                update(&|a| a.ideas = Some(ideas.clone()));
+                if !cancel.load(Ordering::Relaxed) {
+                    let profile = character.profile()?;
+                    update(&|a| a.profile = Some(profile.clone()));
+                }
+                Ok::<(), CheckError>(())
+            })();
+            if let Err(e) = &result {
+                tracing::error!("Berater: {e}");
+            }
+            return_memory();
+            update(&|a| {
+                a.pending = false;
+                a.failed = result.is_err() && a.ideas.is_none();
+            });
+        });
+    if let Err(e) = spawned {
+        tracing::error!("Berater: {e}");
+        let mut a = lock(&app.advisor);
+        a.pending = false;
+        a.failed = true;
+    }
+}
+
+#[tauri::command]
 fn open_trade(handle: AppHandle, url: String) -> Result<(), String> {
     if !url.starts_with("https://www.pathofexile.com/trade2/") {
         return Err("unbekannte Adresse".into());
@@ -336,6 +466,7 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
                     },
                 )
             });
+            return_memory();
             send(match done {
                 Ok(p) => PlanEvent::Done {
                     problem: p
@@ -463,31 +594,64 @@ fn usable(hotkey: &str) -> bool {
     !special && (function_key || has("Ctrl") || has("Alt")) && !(*key == "C" && has("Ctrl"))
 }
 
-fn register(handle: &AppHandle, hotkey: &str) -> Result<(), String> {
-    if !usable(hotkey) {
-        return Err("nicht erlaubt".into());
-    }
+/// Belegt die Tasten für Item und Berater und meldet für jede, ob es geklappt hat.
+fn register(handle: &AppHandle, settings: &Settings) -> (Result<(), String>, Result<(), String>) {
     let shortcuts = handle.global_shortcut();
     let _ = shortcuts.unregister_all();
-    shortcuts
-        .on_shortcut(hotkey, |handle, _, event| {
-            let app = handle.state::<App>();
-            if event.state() == ShortcutState::Pressed {
-                if let Ok(at) = handle.cursor_position() {
-                    *lock(&app.card_at) = at;
-                }
-                return;
-            }
-            // Erst beim Loslassen kopieren: solange die Taste unten ist, leitet X11 alle Tasten
-            // hierher um, und das Spiel bekäme vom Strg+C nichts mit.
-            let cancel = app.next_check();
-            let _ = app.jobs.send(Job::Hotkey(cancel));
-        })
-        .map_err(|e| {
-            tracing::warn!("Taste {hotkey}: {e}");
-            e.to_string()
-        })
+    let bind = |key: &str, run: fn(&AppHandle, ShortcutState)| {
+        if !usable(key) {
+            return Err("nicht erlaubt".to_owned());
+        }
+        shortcuts
+            .on_shortcut(key, move |handle, _, event| run(handle, event.state()))
+            .map_err(|e| {
+                tracing::warn!("Taste {key}: {e}");
+                e.to_string()
+            })
+    };
+    let item = bind(&settings.hotkey, item_key);
+    let advisor = if settings.advisor_key == settings.hotkey {
+        Err("schon vergeben".to_owned())
+    } else {
+        bind(&settings.advisor_key, advisor_key)
+    };
+    (item, advisor)
 }
+
+fn item_key(handle: &AppHandle, state: ShortcutState) {
+    let app = handle.state::<App>();
+    if state == ShortcutState::Pressed {
+        if let Ok(at) = handle.cursor_position() {
+            *lock(&app.card_at) = at;
+        }
+        return;
+    }
+    // Erst beim Loslassen kopieren: solange die Taste unten ist, leitet X11 alle Tasten
+    // hierher um, und das Spiel bekäme vom Strg+C nichts mit.
+    let cancel = app.next_check();
+    let _ = app.jobs.send(Job::Hotkey(cancel));
+}
+
+/// Beim Loslassen, sonst würde eine gehaltene Taste das Fenster flackern lassen.
+fn advisor_key(handle: &AppHandle, state: ShortcutState) {
+    if state == ShortcutState::Released {
+        if let Ok(at) = handle.cursor_position() {
+            *lock(&handle.state::<App>().advisor_at) = at;
+        }
+        let _ = handle.emit_to("advisor", "toggle", ());
+    }
+}
+
+/// Eine beendete Rechnung hinterlässt mehrere hundert MB freien, aber nicht zurückgegebenen Speicher.
+/// Windows gibt ihn von selbst zurück.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[allow(unsafe_code)]
+fn return_memory() {
+    // SAFETY: hat keine Voraussetzungen und darf von jedem Thread aus laufen.
+    unsafe { libc::malloc_trim(0) };
+}
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+fn return_memory() {}
 
 fn show_main(handle: &AppHandle) {
     if let Some(w) = handle.get_webview_window("main") {
@@ -554,6 +718,9 @@ fn main() {
             import_build,
             check_text,
             show_card,
+            advisor,
+            show_advisor,
+            hide_advisor,
             hide_card,
             suggest_items,
             suggest_stats,
@@ -569,6 +736,8 @@ fn main() {
             let build = settings.build.as_deref().and_then(|xml| build::load(xml).ok());
             let (jobs, inbox) = channel();
             let _ = jobs.send(Job::Load(build.clone()));
+            let for_advisor = build.clone();
+            let (item_key, advisor_key) = register(&handle, &settings);
             app.manage(App {
                 market: Mutex::new(Arc::new(Market::new(&settings.league))),
                 build: Mutex::new(build),
@@ -578,11 +747,16 @@ fn main() {
                 searching: Mutex::default(),
                 catalog: Mutex::default(),
                 build_error: Mutex::default(),
+                advisor: Mutex::default(),
+                advising: Mutex::default(),
                 card_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
-                hotkey_error: Mutex::new(register(&handle, &settings.hotkey).err()),
+                advisor_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
+                hotkey_error: Mutex::new(item_key.err()),
+                advisor_key_error: Mutex::new(advisor_key.err()),
                 settings: Mutex::new(settings),
                 path,
             });
+            advise(&handle, for_advisor);
             let for_worker = handle.clone();
             std::thread::Builder::new()
                 .name("pruefer".into())

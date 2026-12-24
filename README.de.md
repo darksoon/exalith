@@ -20,6 +20,12 @@ echten Angeboten der Handelsseite.
 Der **Upgrade-Planer** geht den umgekehrten Weg. Du sagst, was dir fehlt (Schaden, Überleben, Resistenzen) und was es
 kosten darf. Er sucht für jeden Platz, rechnet echte Angebote in deinem Build durch und sortiert nach Gewinn pro Divine.
 
+Der **Berater** öffnet sich mit F6 im Spiel, am rechten Rand. Er zeigt deine größten Schwachstellen, die drei Schritte, die
+dir am meisten bringen, was auf deiner Waffe zählt und wie dein Schaden mit der Gemmenstufe wächst. In der App steht
+dasselbe ausführlicher unter „Charakter“. Grundlage ist der Build, den du geladen hast: Nach neuer Ausrüstung lädst du ihn neu.
+
+![Charakter in Exalith](site/charakter-de.webp)
+
 Die **Handelssuche** versteht Deutsch und Englisch: „rubinr“ oder „feuerwid“ tippen, Vorschlag nehmen, suchen. Neben
 jedem Angebot steht, was es deinem Build bringt. Gleiche Suchen beantwortet Exalith fünf Minuten lang aus dem eigenen
 Speicher, die Listen mit Itemnamen und Ligen vier Stunden lang. „Neu laden“ fragt sofort neu.

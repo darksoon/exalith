@@ -35,6 +35,23 @@
         "focus": false,
         "focusable": false,
         "visibleOnAllWorkspaces": true
+      },
+      {
+        "label": "advisor",
+        "title": "Exalith Berater",
+        "url": "advisor.html",
+        "width": 400,
+        "height": 640,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false,
+        "visibleOnAllWorkspaces": true
       }
     ]
   },

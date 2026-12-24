@@ -6,6 +6,7 @@ use valtrix_poe_data::l10n;
 use valtrix_poe_data::trade_data::Lang as GameLang;
 use valtrix_pricecheck::market::MarketError;
 
+use crate::advice::{Action, HitKind, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
@@ -70,13 +71,87 @@ pub fn headline(kind: VerdictKind, lang: Lang) -> String {
     }
 }
 
-pub fn reason(r: &Reason, lang: Lang) -> String {
-    let element = |e: Element| match e {
+fn element(e: Element, lang: Lang) -> String {
+    match e {
         Element::Fire => lang.pick("Feuer", "Fire"),
         Element::Cold => lang.pick("Kälte", "Cold"),
         Element::Lightning => lang.pick("Blitz", "Lightning"),
         Element::Chaos => lang.pick("Chaos", "Chaos"),
-    };
+    }
+}
+
+pub fn resistance(e: Element, lang: Lang) -> String {
+    format!("{}{}", element(e, lang), lang.pick("resistenz", " resistance"))
+}
+
+pub fn percent(v: f64, lang: Lang) -> String {
+    format!("{}{}", lang.number(v), lang.pick(" %", "%"))
+}
+
+/// Eine Schwachstelle: was, wie viel, und woran gemessen.
+pub fn weak(w: &Weak, lang: Lang) -> (String, String, String) {
+    match w {
+        Weak::NoDamageSkill => (
+            lang.pick("Kein Schadensskill gewählt", "No damage skill selected"),
+            String::new(),
+            lang.pick("wähle ihn in Path of Building", "pick one in Path of Building"),
+        ),
+        Weak::Resist { element, value } => (
+            resistance(*element, lang),
+            percent(*value, lang),
+            lang.pick("Ziel 75 %", "aim for 75%"),
+        ),
+        Weak::Hit { hit, survives, usual } => {
+            let name = match hit {
+                HitKind::Physical => lang.pick("Physischer Treffer", "Physical hit"),
+                HitKind::Fire => lang.pick("Feuertreffer", "Fire hit"),
+                HitKind::Cold => lang.pick("Kältetreffer", "Cold hit"),
+                HitKind::Lightning => lang.pick("Blitztreffer", "Lightning hit"),
+                HitKind::Chaos => lang.pick("Chaostreffer", "Chaos hit"),
+            };
+            let (survives, usual) = (lang.number(*survives), lang.number(*usual));
+            match lang {
+                Lang::De => (name, format!("bis {survives}"), format!("sonst hältst du {usual} aus")),
+                Lang::En => (
+                    name,
+                    format!("up to {survives}"),
+                    format!("you survive {usual} of other types"),
+                ),
+            }
+        }
+        Weak::Spirit { free } => (
+            lang.pick("Wille ungenutzt", "Unused Spirit"),
+            lang.number(*free),
+            lang.pick("Platz für einen Dauereffekt", "room for a persistent skill"),
+        ),
+    }
+}
+
+pub fn action(a: &Action, lang: Lang) -> String {
+    match (a, lang) {
+        (Action::Passive { name, points: 1 }, Lang::De) => format!("{}, 1 Punkt im Baum", passive(name, lang)),
+        (Action::Passive { name, points }, Lang::De) => format!("{}, {points} Punkte im Baum", passive(name, lang)),
+        (Action::Passive { name, points: 1 }, Lang::En) => format!("{name}, 1 passive point"),
+        (Action::Passive { name, points }, Lang::En) => format!("{name}, {points} passive points"),
+        (Action::GemLevel { gem, level }, Lang::De) => format!("{} auf Stufe {level}", base_name(gem, lang)),
+        (Action::GemLevel { gem, level }, Lang::En) => format!("{gem} to level {level}"),
+        (Action::GemQuality { gem }, Lang::De) => format!("{} auf 20 % Qualität", base_name(gem, lang)),
+        (Action::GemQuality { gem }, Lang::En) => format!("{gem} to 20% quality"),
+        (Action::AddSupport { name }, Lang::De) => {
+            format!("{} dazu, wenn ein Platz frei ist", base_name(name, lang))
+        }
+        (Action::AddSupport { name }, Lang::En) => format!("Add {name} if a socket is free"),
+    }
+}
+
+fn passive(name: &str, lang: Lang) -> String {
+    match lang {
+        Lang::De => l10n::passive_name(name, GameLang::De).to_owned(),
+        Lang::En => name.to_owned(),
+    }
+}
+
+pub fn reason(r: &Reason, lang: Lang) -> String {
     let more_less = |v: f64, de: &str, en: &str| match lang {
         Lang::De => format!("{} % {de}", lang.signed(v)),
         Lang::En => format!("{}% {en}", lang.signed(v)),
@@ -103,11 +178,12 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
         Reason::Speed { change } => more_less(*change, "Lauftempo", "movement speed"),
         Reason::Spirit { change } => format!("{} {}", lang.signed(*change), lang.pick("Wille", "Spirit")),
         Reason::Resist { element: e, from, to } => {
-            let (name, from, to) = (element(*e), lang.number(*from), lang.number(*to));
-            match lang {
-                Lang::De => format!("{name}resistenz {from} → {to} %"),
-                Lang::En => format!("{name} resistance {from} → {to}%"),
-            }
+            format!(
+                "{} {} → {}",
+                resistance(*e, lang),
+                lang.number(*from),
+                percent(*to, lang)
+            )
         }
     }
 }
@@ -239,6 +315,10 @@ pub fn build_unusable(lang: Lang) -> String {
     )
 }
 
+pub fn who(class: &str, level: u32, lang: Lang) -> String {
+    format!("{class}, {} {level}", lang.pick("Stufe", "level"))
+}
+
 /// PoB nennt die Plätze englisch.
 pub fn slot(name: &str, lang: Lang) -> String {
     if lang == Lang::En {
@@ -305,6 +385,28 @@ mod tests {
         assert_eq!(reason(&r, Lang::De), "Feuerresistenz 75 → 52 %");
         assert_eq!(reason(&r, Lang::En), "Fire resistance 75 → 52%");
         assert_eq!(reason(&Reason::Damage { pct: 14.0 }, Lang::De), "+14 % Schaden");
+    }
+
+    #[test]
+    fn advice_reads_naturally() {
+        let w = Weak::Resist {
+            element: Element::Fire,
+            value: 61.0,
+        };
+        let row = |a: &str, b: &str, c: &str| (a.to_owned(), b.to_owned(), c.to_owned());
+        assert_eq!(weak(&w, Lang::De), row("Feuerresistenz", "61 %", "Ziel 75 %"));
+        assert_eq!(weak(&w, Lang::En), row("Fire resistance", "61%", "aim for 75%"));
+        let gem = Action::GemLevel {
+            gem: "Fireball".into(),
+            level: 21,
+        };
+        assert_eq!(action(&gem, Lang::De), "Feuerball auf Stufe 21");
+        let node = Action::Passive {
+            name: "Acceleration".into(),
+            points: 1,
+        };
+        assert_eq!(action(&node, Lang::En), "Acceleration, 1 passive point");
+        assert!(!action(&node, Lang::De).contains("Acceleration"));
     }
 
     #[test]

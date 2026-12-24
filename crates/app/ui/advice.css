@@ -1,0 +1,21 @@
+/* Ratschläge und Kurven: im Spiel und im Reiter „Charakter“ dieselben. */
+.facts h2 { font: 700 20px/1.2 "Cinzel", serif; margin-bottom: 7px; }
+.facts .sub { color: var(--muted); font-size: 14px; margin: -3px 0 7px; }
+.facts ul { list-style: none; padding: 0 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+.facts li { padding: 7px 0; display: flex; gap: 2px 12px; justify-content: space-between; align-items: baseline; flex-wrap: wrap; line-height: 1.3; }
+.facts li + li { border-top: 1px solid var(--line); }
+.facts b { font-weight: 600; color: var(--ember); white-space: nowrap; }
+.facts li > span:first-child { flex: 1 1 140px; }
+.facts small { flex-basis: 100%; font-size: 14px; color: var(--muted); }
+.facts p.none { color: var(--muted); }
+.note { color: var(--muted); font-size: 14px; }
+
+.curve { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px 8px; }
+.curve svg { display: block; width: 100%; height: auto; }
+.curve .grid { stroke: var(--line); stroke-width: 1; }
+.curve .line { fill: none; stroke: var(--ember); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.curve .area { fill: var(--ember); opacity: .1; }
+.curve .dot { fill: var(--ember); stroke: var(--panel); stroke-width: 2; }
+.curve .cross { stroke: var(--muted); stroke-width: 1; }
+.curve text { fill: var(--muted); font-size: 13px; }
+.curve text.value { fill: var(--text); font-size: 15px; font-weight: 600; }
