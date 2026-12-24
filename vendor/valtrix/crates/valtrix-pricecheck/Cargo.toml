@@ -1,0 +1,20 @@
+[package]
+name = "valtrix-pricecheck"
+description = "Price Checker feature: search filters, similarity, valuation, market sources"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT"
+repository = "https://github.com/dvxzr/poe2-valtrix"
+
+[dependencies]
+valtrix-poe-data.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+valtrix-economy.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,46 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "vendor/valtrix/crates/*"]
+default-members = ["crates/core", "crates/cli"]
+exclude = ["vendor/luajit-src"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+authors = ["darksoon"]
+repository = "https://github.com/darksoon/lootwaage"
+
+[workspace.dependencies]
+# Von den übernommenen Crates mitbenutzt: tracing-subscriber, directories, base64, flate2, roxmltree, image
+lootwaage-core = { path = "crates/core" }
+valtrix-poe-data = { path = "vendor/valtrix/crates/valtrix-poe-data" }
+valtrix-pricecheck = { path = "vendor/valtrix/crates/valtrix-pricecheck" }
+valtrix-economy = { path = "vendor/valtrix/crates/valtrix-economy" }
+valtrix-build = { path = "vendor/valtrix/crates/valtrix-build" }
+valtrix-pobcalc = { path = "vendor/valtrix/crates/valtrix-pobcalc" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+directories = "6"
+base64 = "0.22"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+roxmltree = "0.21"
+ureq = "3"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[patch.crates-io]
+# Path of Building braucht neuere LuaJIT-Syntax, siehe vendor/luajit-src/Cargo.toml.
+luajit-src = { path = "vendor/luajit-src" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2

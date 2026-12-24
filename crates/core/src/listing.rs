@@ -1,0 +1,141 @@
+//! Ein Angebot der Handelsseite (JSON) als englischer Item-Text, den Path of Building liest.
+
+use serde_json::Value;
+use valtrix_pricecheck::currency::{Currency, Price};
+use valtrix_pricecheck::trade::strip_markup;
+
+const SEPARATOR: &str = "--------";
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Offer {
+    pub id: String,
+    pub name: String,
+    pub base: String,
+    pub price: Price,
+    pub text: String,
+    /// Mod-Zeilen (Englisch), für die Anzeige.
+    pub lines: Vec<String>,
+}
+
+/// `None` ohne lesbaren Preis in bekannter Währung oder bei unidentifizierten Items.
+pub fn offer(v: &Value) -> Option<Offer> {
+    let item = &v["item"];
+    if item["identified"] == Value::Bool(false) {
+        return None;
+    }
+    let price = &v["listing"]["price"];
+    let price = Price {
+        amount: price["amount"].as_f64().filter(|a| *a > 0.0)?,
+        currency: Currency::from_trade_id(price["currency"].as_str()?)?,
+    };
+    let base = item["baseType"].as_str().or(item["typeLine"].as_str())?.to_owned();
+    let name = item["name"].as_str().unwrap_or_default().to_owned();
+    let rarity = item["rarity"].as_str().unwrap_or("Rare");
+
+    let mut out = vec![format!("Rarity: {}", rarity.to_uppercase())];
+    if name.is_empty() {
+        // Magische Items tragen ihre Affixe im Namen, daraus liest PoB die Basis.
+        out.push(item["typeLine"].as_str().unwrap_or(&base).to_owned());
+    } else {
+        out.push(name.clone());
+        out.push(base.clone());
+    }
+    out.push(SEPARATOR.into());
+    if let Some(q) = quality(item) {
+        out.push(format!("Quality: +{q}%"));
+        out.push(SEPARATOR.into());
+    }
+    if let Some(n) = item["sockets"].as_array().map(Vec::len).filter(|n| *n > 0) {
+        out.push(format!("Sockets: {}", vec!["S"; n].join(" ")));
+        out.push(SEPARATOR.into());
+    }
+    if let Some(level) = item["ilvl"].as_u64() {
+        out.push(format!("Item Level: {level}"));
+        out.push(SEPARATOR.into());
+    }
+
+    let mut lines = Vec::new();
+    for (key, suffix) in [
+        ("enchantMods", " (enchant)"),
+        ("runeMods", " (rune)"),
+        ("implicitMods", " (implicit)"),
+        ("fracturedMods", " (fractured)"),
+        ("explicitMods", ""),
+        ("desecratedMods", " (desecrated)"),
+        ("craftedMods", " (crafted)"),
+    ] {
+        let mut any = false;
+        for m in item[key].as_array().into_iter().flatten() {
+            let Some(text) = m["description"].as_str().or(m.as_str()) else {
+                continue;
+            };
+            for line in strip_markup(text).lines().filter(|l| !l.trim().is_empty()) {
+                out.push(format!("{line}{suffix}"));
+                lines.push(line.to_owned());
+                any = true;
+            }
+        }
+        // Explizite Mods bilden einen gemeinsamen Block.
+        if any && matches!(key, "enchantMods" | "runeMods" | "implicitMods") {
+            out.push(SEPARATOR.into());
+        }
+    }
+    if item["corrupted"] == Value::Bool(true) {
+        out.push(SEPARATOR.into());
+        out.push("Corrupted".into());
+    }
+    Some(Offer {
+        id: v["id"].as_str().unwrap_or_default().to_owned(),
+        name,
+        base,
+        price,
+        text: out.join("\n"),
+        lines,
+    })
+}
+
+fn quality(item: &Value) -> Option<u32> {
+    item["properties"].as_array()?.iter().find_map(|p| {
+        let name = strip_markup(p["name"].as_str()?);
+        (name == "Quality").then(|| {
+            let v = p["values"][0][0].as_str()?;
+            v.trim_matches(|c: char| !c.is_ascii_digit()).parse().ok()
+        })?
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn ring() -> Value {
+        json!({"id": "a", "listing": {"price": {"amount": 3, "currency": "divine"}},
+            "item": {"name": "Hate Grip", "typeLine": "Ruby Ring", "baseType": "Ruby Ring", "rarity": "Rare",
+                "ilvl": 41, "identified": true, "corrupted": true,
+                "properties": [{"name": "[Quality]", "values": [["+12%", 1]]}],
+                "implicitMods": [{"description": "+20% to [Resistances|Fire Resistance]"}],
+                "explicitMods": [{"description": "+98 to maximum Life"}]}})
+    }
+
+    #[test]
+    fn listing_becomes_item_text() {
+        let o = offer(&ring()).unwrap();
+        assert_eq!(o.price.currency, Currency::Divine);
+        assert!(o.text.starts_with("Rarity: RARE\nHate Grip\nRuby Ring\n"), "{}", o.text);
+        assert!(o.text.contains("Quality: +12%"));
+        assert!(o.text.contains("+20% to Fire Resistance (implicit)"));
+        assert!(o.text.ends_with("Corrupted"));
+        assert_eq!(o.lines, ["+20% to Fire Resistance", "+98 to maximum Life"]);
+    }
+
+    #[test]
+    fn unpriced_or_unidentified_items_are_skipped() {
+        let mut v = ring();
+        v["listing"]["price"] = Value::Null;
+        assert!(offer(&v).is_none());
+        let mut v = ring();
+        v["item"]["identified"] = json!(false);
+        assert!(offer(&v).is_none());
+    }
+}

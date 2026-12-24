@@ -1,0 +1,285 @@
+//! Das Urteil in Worten, Deutsch und Englisch.
+
+use serde::{Deserialize, Serialize};
+
+use valtrix_poe_data::l10n;
+use valtrix_poe_data::trade_data::Lang as GameLang;
+use valtrix_pricecheck::market::MarketError;
+
+use crate::build::BuildError;
+use crate::check::CheckError;
+use crate::verdict::{Element, PriceRange, Reason, Trust, Verdict, VerdictKind};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Lang {
+    #[default]
+    De,
+    En,
+}
+
+impl Lang {
+    fn pick(self, de: &str, en: &str) -> String {
+        match self {
+            Self::De => de,
+            Self::En => en,
+        }
+        .to_owned()
+    }
+
+    /// `1234.5` als `1.234,5` oder `1,234.5`; Nachkommastellen nur unter 10.
+    pub fn number(self, v: f64) -> String {
+        let digits = usize::from(v.abs() < 9.95 && (v - v.round()).abs() >= 0.05);
+        let plain = format!("{:.digits$}", v.abs());
+        let (int, frac) = plain.split_once('.').unwrap_or((&plain, ""));
+        let (thousands, point) = match self {
+            Self::De => ('.', ','),
+            Self::En => (',', '.'),
+        };
+        let mut out = String::new();
+        if v < 0.0 && plain.chars().any(|c| c.is_ascii_digit() && c != '0') {
+            out.push('−');
+        }
+        for (i, c) in int.chars().enumerate() {
+            if i > 0 && (int.len() - i) % 3 == 0 {
+                out.push(thousands);
+            }
+            out.push(c);
+        }
+        if !frac.is_empty() {
+            out.push(point);
+            out.push_str(frac);
+        }
+        out
+    }
+
+    fn signed(self, v: f64) -> String {
+        let n = self.number(v);
+        if v > 0.0 { format!("+{n}") } else { n }
+    }
+}
+
+pub fn headline(kind: VerdictKind, lang: Lang) -> String {
+    match kind {
+        VerdictKind::Wear => lang.pick("Anziehen", "Wear it"),
+        VerdictKind::Careful => lang.pick("Vorsicht", "Careful"),
+        VerdictKind::Sell => lang.pick("Verkaufen", "Sell it"),
+        VerdictKind::Leave => lang.pick("Liegen lassen", "Leave it"),
+        VerdictKind::NoUpgrade => lang.pick("Kein Upgrade", "No upgrade"),
+        VerdictKind::Unknown => lang.pick("Keine Aussage", "Can't tell"),
+    }
+}
+
+pub fn reason(r: &Reason, lang: Lang) -> String {
+    let element = |e: Element| match e {
+        Element::Fire => lang.pick("Feuer", "Fire"),
+        Element::Cold => lang.pick("Kälte", "Cold"),
+        Element::Lightning => lang.pick("Blitz", "Lightning"),
+        Element::Chaos => lang.pick("Chaos", "Chaos"),
+    };
+    let more_less = |v: f64, de: &str, en: &str| match lang {
+        Lang::De => format!("{} % {de}", lang.signed(v)),
+        Lang::En => format!("{}% {en}", lang.signed(v)),
+    };
+    match r {
+        Reason::Damage { pct } => more_less(*pct, "Schaden", "damage"),
+        Reason::Survival { pct } => more_less(*pct, "Überleben", "survivability"),
+        Reason::Speed { change } => more_less(*change, "Lauftempo", "movement speed"),
+        Reason::Spirit { change } => format!("{} {}", lang.signed(*change), lang.pick("Wille", "Spirit")),
+        Reason::Resist { element: e, from, to } => {
+            let (name, from, to) = (element(*e), lang.number(*from), lang.number(*to));
+            match lang {
+                Lang::De => format!("{name}resistenz {from} → {to} %"),
+                Lang::En => format!("{name} resistance {from} → {to}%"),
+            }
+        }
+    }
+}
+
+/// Ein Satz, wenn das Urteil keine Gründe nennt.
+pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
+    if !v.reasons.is_empty() {
+        return None;
+    }
+    match (v.kind, v.change) {
+        (VerdictKind::Wear | VerdictKind::Careful | VerdictKind::Unknown, _) => None,
+        (_, Some(_)) => Some(lang.pick("Bringt deinem Build nichts.", "Does nothing for your build.")),
+        (_, None) => Some(lang.pick(
+            "Nur nach Preis beurteilt, nicht nach deinem Build.",
+            "Judged by price only, not by your build.",
+        )),
+    }
+}
+
+/// Betrag in der am besten lesbaren Währung.
+pub fn amount(ex: f64, ex_per_divine: f64, lang: Lang) -> String {
+    if ex_per_divine > 0.0 && ex >= ex_per_divine {
+        format!("{} Divine", lang.number(ex / ex_per_divine))
+    } else {
+        format!("{} Exalted", lang.number(ex.max(0.1)))
+    }
+}
+
+pub fn price(p: &PriceRange, lang: Lang) -> String {
+    let quick = amount(p.low_ex, p.ex_per_divine, lang);
+    let patient = amount(p.high_ex, p.ex_per_divine, lang);
+    let mut s = match lang {
+        Lang::De => format!("Schnell: {quick} · Mit Geduld: {patient}"),
+        Lang::En => format!("Quick: {quick} · Patient: {patient}"),
+    };
+    if p.trust == Trust::Low {
+        s.push_str(&lang.pick(" (grob geschätzt)", " (rough estimate)"));
+    }
+    s
+}
+
+/// Eine englische Mod-Zeile in der Sprache des Spiels.
+pub fn mod_line(line: &str, lang: Lang) -> String {
+    match lang {
+        Lang::De => l10n::stat_line(line, GameLang::De).unwrap_or_else(|| line.to_owned()),
+        Lang::En => line.to_owned(),
+    }
+}
+
+pub fn base_name(name: &str, lang: Lang) -> String {
+    match lang {
+        Lang::De => l10n::name(name, GameLang::De).to_owned(),
+        Lang::En => name.to_owned(),
+    }
+}
+
+/// Was schiefging und was man tun kann.
+pub fn problem(e: &CheckError, lang: Lang) -> String {
+    match e {
+        CheckError::Item(_) => lang.pick(
+            "Das ist kein Item. Maus über ein Item halten und noch einmal drücken.",
+            "That's not an item. Hover an item and press the key again.",
+        ),
+        CheckError::Pob(_) => lang.pick(
+            "Path of Building kann dieses Item nicht berechnen.",
+            "Path of Building can't calculate this item.",
+        ),
+        CheckError::NoBuild => lang.pick("Dafür braucht es deinen Build.", "This needs your build."),
+        CheckError::Market(m) => match m {
+            MarketError::RateLimited { retry_after_secs: s } => match lang {
+                Lang::De => format!("Die Handelsseite bremst. In {s} s geht es weiter."),
+                Lang::En => format!("The trade site is throttling. Try again in {s} s."),
+            },
+            MarketError::NoRates => lang.pick(
+                "Für diese Liga gibt es gerade keine Wechselkurse.",
+                "No exchange rates for this league right now.",
+            ),
+            MarketError::Cancelled => lang.pick("Abgebrochen.", "Cancelled."),
+            _ => lang.pick(
+                "Die Handelsseite antwortet nicht. Bitte später noch einmal.",
+                "The trade site isn't answering. Please try again later.",
+            ),
+        },
+    }
+}
+
+pub fn build_problem(e: &BuildError, lang: Lang) -> String {
+    match e {
+        BuildError::NotABuild => lang.pick(
+            "Das ist kein Build. Bitte einen Path-of-Building-Code oder pobb.in-Link einfügen.",
+            "That's not a build. Paste a Path of Building code or a pobb.in link.",
+        ),
+        BuildError::Pob(_) => lang.pick(
+            "Der Build ist beschädigt oder unvollständig kopiert.",
+            "The build is damaged or was only partly copied.",
+        ),
+        BuildError::Network(_) => lang.pick(
+            "Der Link lässt sich nicht laden. Ist er richtig, und bist du online?",
+            "The link can't be loaded. Is it correct, and are you online?",
+        ),
+    }
+}
+
+/// PoB nennt die Plätze englisch.
+pub fn slot(name: &str, lang: Lang) -> String {
+    if lang == Lang::En {
+        return name.to_owned();
+    }
+    for (en, de) in [
+        ("Weapon 1", "Waffe"),
+        ("Weapon 2", "Nebenhand"),
+        ("Helmet", "Helm"),
+        ("Body Armour", "Rüstung"),
+        ("Gloves", "Handschuhe"),
+        ("Boots", "Stiefel"),
+        ("Amulet", "Amulett"),
+        ("Ring", "Ring"),
+        ("Belt", "Gürtel"),
+        ("Charm", "Talisman"),
+        ("Flask", "Fläschchen"),
+    ] {
+        if let Some(rest) = name.strip_prefix(en) {
+            return format!("{de}{rest}");
+        }
+    }
+    name.to_owned()
+}
+
+/// Mehrzeilige Karte für die Kommandozeile.
+pub fn card(v: &Verdict, lang: Lang) -> String {
+    let mut out = vec![headline(v.kind, lang).to_uppercase()];
+    out.extend(v.reasons.iter().map(|r| format!("  {}", reason(r, lang))));
+    if let (Some(s), VerdictKind::Wear | VerdictKind::Careful) = (&v.slot, v.kind) {
+        let s = slot(s, lang);
+        out.push(match (&v.replaces, lang) {
+            (Some(old), Lang::De) => format!("  {s}, ersetzt {old}"),
+            (Some(old), Lang::En) => format!("  {s}, replaces {old}"),
+            (None, _) => format!("  {s}"),
+        });
+    }
+    out.extend(note(v, lang).map(|n| format!("  {n}")));
+    out.extend(v.price.as_ref().map(|p| format!("  {}", price(p, lang))));
+    out.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_follow_the_language() {
+        assert_eq!(Lang::De.number(1234.4), "1.234");
+        assert_eq!(Lang::En.number(1_234_567.0), "1,234,567");
+        assert_eq!(Lang::De.number(2.46), "2,5");
+        assert_eq!(Lang::En.number(3.0), "3");
+        assert_eq!(Lang::De.number(-0.01), "0");
+        assert_eq!(Lang::De.number(-12.0), "−12");
+    }
+
+    #[test]
+    fn reasons_read_naturally() {
+        let r = Reason::Resist {
+            element: Element::Fire,
+            from: 75.0,
+            to: 52.0,
+        };
+        assert_eq!(reason(&r, Lang::De), "Feuerresistenz 75 → 52 %");
+        assert_eq!(reason(&r, Lang::En), "Fire resistance 75 → 52%");
+        assert_eq!(reason(&Reason::Damage { pct: 14.0 }, Lang::De), "+14 % Schaden");
+    }
+
+    #[test]
+    fn prices_switch_to_divine() {
+        assert_eq!(amount(450.0, 300.0, Lang::De), "1,5 Divine");
+        assert_eq!(amount(45.0, 300.0, Lang::En), "45 Exalted");
+    }
+
+    #[test]
+    fn game_texts_are_translated_and_unknown_ones_kept() {
+        assert_eq!(mod_line("+57 to maximum Life", Lang::De), "+57 zu maximalem Leben");
+        assert_eq!(mod_line("Something new", Lang::De), "Something new");
+        assert_eq!(base_name("Ruby Ring", Lang::De), "Rubinring");
+    }
+
+    #[test]
+    fn slots_keep_their_number() {
+        assert_eq!(slot("Ring 2", Lang::De), "Ring 2");
+        assert_eq!(slot("Body Armour", Lang::De), "Rüstung");
+        assert_eq!(slot("Weapon 1 Swap", Lang::De), "Waffe Swap");
+    }
+}

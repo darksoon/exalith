@@ -1,0 +1,27 @@
+//! Lootwaage: ein Tastendruck, eine Antwort.
+//!
+//! * [`verdict`]: anziehen, verkaufen, liegen lassen oder Vorsicht (reine Logik)
+//! * [`text`]: das Urteil als Satz, Deutsch und Englisch
+//! * [`rates`]: Wechselkurse aus GGGs öffentlicher Währungsbörse
+//! * [`listing`]: Angebote der Handelsseite als Item-Text für Path of Building
+//! * [`planner`]: Upgrades je Ausrüstungsplatz, sortiert nach Gewinn pro Divine
+//! * [`build`]: den eigenen Build laden
+//! * [`check`]: verbindet Item, Build und Markt
+
+pub mod build;
+pub mod check;
+pub mod listing;
+pub mod planner;
+pub mod rates;
+pub mod text;
+pub mod verdict;
+
+pub use valtrix_pobcalc::STACK_SIZE;
+pub use verdict::{Goal, Phase, Verdict, VerdictKind};
+
+/// Kennung gegenüber den Webseiten, ohne persönliche Angaben.
+pub const USER_AGENT: &str = concat!(
+    "lootwaage/",
+    env!("CARGO_PKG_VERSION"),
+    " (+https://github.com/darksoon/lootwaage)"
+);

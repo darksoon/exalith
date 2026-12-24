@@ -1,0 +1,64 @@
+<p align="center"><img src="crates/app/icons/128x128@2x.png" width="128" alt=""></p>
+
+# Lootwaage
+
+**One item, one answer.** A small overlay for Path of Exile 2 on Windows and Linux, in German and English.
+[Deutsche Fassung](README.de.md)
+
+Hover an item, press one key, and Lootwaage tells you what to do with it:
+
+| Answer | Means |
+|---|---|
+| **Wear it** | Better than what you have on, and nothing important gets lost |
+| **Careful** | Better, but for example your fire resistance drops below the cap |
+| **Sell it** | Nothing for your build, but worth money. Two prices: quick, and if you wait |
+| **Leave it** | Neither |
+
+There are never more than three reasons. The numbers come from Path of Building's own calculation of *your* build
+and from real listings on the trade site.
+
+The **upgrade planner** works the other way round. Say what you are missing (damage, toughness, resistances) and what
+you want to spend. It searches every slot, calculates real listings in your build and ranks them by gain per Divine.
+
+## Status
+
+Early. The core and the app run on Linux and Windows builds are made in CI, but there is no release yet and it still
+needs testing in the real game. Expect rough edges.
+
+## Build it
+
+You need Rust 1.95 or newer. On Debian or Ubuntu also:
+
+```sh
+sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev build-essential cmake
+```
+
+```sh
+cargo run --release -p lootwaage-app          # the app
+cargo run --release -- check item.txt --build "https://pobb.in/…" --lang en
+cargo run --release -- plan --build build.txt --budget 2 --goal damage --lang en
+```
+
+On Linux the game runs through Proton as an X11 window, and Lootwaage uses the same path. That works on X11 and on
+Wayland desktops with XWayland. Some Wayland desktops may still keep the card behind a fullscreen game; use
+borderless window mode there.
+
+## What it does not do
+
+- It doesn't read the game's memory, files or network traffic, and it doesn't automate anything. One key press copies
+  one item, the same as pressing Ctrl+C yourself, and only while the game is in front.
+- It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a
+  search, and pobb.in is contacted if you paste such a link.
+- Prices are asking prices, never confirmed sales. The trade search is not an officially documented interface, so it
+  can change or stop working. Lootwaage keeps to its rate limits.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report security problems [privately](SECURITY.md).
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE). Built on the work of others, above all Valtrix and Path of Building Community:
+[THIRD-PARTY.md](THIRD-PARTY.md).
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

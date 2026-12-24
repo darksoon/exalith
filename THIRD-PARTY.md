@@ -1,0 +1,18 @@
+# Third-party notices
+
+Lootwaage itself is licensed under GPL-3.0-or-later. It contains or is built on:
+
+| Part | Where | Copyright | Licence |
+|---|---|---|---|
+| [Valtrix](https://github.com/dvxzr/poe2-valtrix): item parser, trade search, price model, Path of Building bridge | `vendor/valtrix` | © 2026 Artem Stasiuk | MIT, `vendor/valtrix/LICENSE` |
+| [Path of Building Community (PoE 2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), bundled calculation engine | `vendor/valtrix/crates/valtrix-pobcalc/assets/pob.pack` | © 2016 David Gowor | MIT, `LICENSE-PathOfBuilding.md` next to it. Contains `base64.lua` (LGPL), unmodified and in source form |
+| [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2): game text tables, test items | `vendor/valtrix/crates/valtrix-poe-data/data`, `vendor/valtrix/tests/fixtures/items/ee2` | © 2020 Alexander Drozdov | MIT, `LICENSE-EE2` next to the test items |
+| [LuaJIT](https://luajit.org) and [luajit-src](https://github.com/mlua-rs/luajit-src-rs) | `vendor/luajit-src` | © Mike Pall, Aleksandr Orlenko and others | MIT, `LICENSE` and `luajit2/COPYRIGHT` |
+| [Barlow Semi Condensed](https://github.com/jpt/barlow) | `crates/app/ui/fonts`, `site/fonts` | © 2017 The Barlow Project Authors | SIL OFL 1.1, `OFL.txt` next to it |
+
+Rust dependencies are listed in `Cargo.lock`; CI checks their licences with `cargo deny`.
+
+Logo, icons and illustrations were made for this project with an image generator and by hand.
+
+Game texts and item names are © Grinding Gear Games.
+**This product isn't affiliated with or endorsed by Grinding Gear Games in any way.**

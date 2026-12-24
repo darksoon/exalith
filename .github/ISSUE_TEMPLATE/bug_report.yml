@@ -1,0 +1,26 @@
+name: Bug report / Fehler melden
+description: Something doesn't work or an answer is wrong / Etwas geht nicht oder eine Antwort ist falsch
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Was ist passiert?
+      description: And what did you expect? / Und was hättest du erwartet?
+    validations: { required: true }
+  - type: textarea
+    id: item
+    attributes:
+      label: Item text / Item-Text
+      description: For a wrong answer, copy the item in the game with Ctrl+C. / Bei falscher Antwort das Item im Spiel mit Strg+C kopieren.
+      render: text
+  - type: input
+    id: version
+    attributes: { label: Lootwaage version }
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: "Windows 11 · CachyOS, KDE Wayland, Proton 10"
+    validations: { required: true }

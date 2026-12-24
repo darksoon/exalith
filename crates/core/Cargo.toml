@@ -1,0 +1,20 @@
+[package]
+name = "lootwaage-core"
+description = "Urteil, Preise und Upgrade-Planer für Path of Exile 2, ohne Oberfläche"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+valtrix-poe-data.workspace = true
+valtrix-pricecheck.workspace = true
+valtrix-build.workspace = true
+valtrix-pobcalc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ureq.workspace = true

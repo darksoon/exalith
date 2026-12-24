@@ -1,0 +1,13 @@
+name: Idea / Idee
+description: Something that would help you while playing / Etwas, das dir beim Spielen helfen würde
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is annoying right now? / Was nervt gerade?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / Was würde helfen?

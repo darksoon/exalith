@@ -1,0 +1,192 @@
+//! `lootwaage check` und `lootwaage plan`: der Kern ohne Oberfläche.
+
+use std::io::Read as _;
+use std::sync::atomic::AtomicBool;
+
+use lootwaage_core::build;
+use lootwaage_core::check::{Character, Market, check};
+use lootwaage_core::planner::{SLOTS, Step, plan};
+use lootwaage_core::text::{self, Lang};
+use lootwaage_core::verdict::{Goal, Phase, Rules};
+
+const HELP: &str = "\
+Lootwaage: ein Item, eine Antwort. / One item, one answer.
+
+  lootwaage check [ITEM.txt] [--build BUILD] [--offline]
+  lootwaage plan --build BUILD [--budget DIVINE] [--slot \"Ring 1\"]
+
+  BUILD      PoB-Code, pobb.in-Link oder Datei / PoB code, pobb.in link or file
+  ITEM.txt   im Spiel kopierter Text, sonst Standardeingabe / copied item text, else stdin
+
+  --goal damage|survival|resistances|balanced
+  --phase campaign|maps
+  --league NAME   --lang de|en   --offline   --json
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
+
+type Error = Box<dyn std::error::Error + Send + Sync>;
+
+#[derive(Default)]
+struct Args {
+    command: String,
+    file: Option<String>,
+    build: Option<String>,
+    league: String,
+    slot: Option<String>,
+    budget: Option<f64>,
+    rules: Rules,
+    lang: Lang,
+    offline: bool,
+    json: bool,
+}
+
+fn parse(mut raw: impl Iterator<Item = String>) -> Result<Args, Error> {
+    let mut a = Args {
+        command: raw.next().unwrap_or_default(),
+        ..Args::default()
+    };
+    while let Some(arg) = raw.next() {
+        let mut value = || raw.next().ok_or(format!("{arg}: Wert fehlt / missing value"));
+        match arg.as_str() {
+            "--build" => a.build = Some(value()?),
+            "--league" => a.league = value()?,
+            "--slot" => a.slot = Some(value()?),
+            "--budget" => {
+                let b: f64 = value()?.replace(',', ".").parse()?;
+                if !(b.is_finite() && b > 0.0) {
+                    return Err("--budget: größer als 0 / must be above 0".into());
+                }
+                a.budget = Some(b);
+            }
+            "--goal" => {
+                a.rules.goal = match value()?.as_str() {
+                    "damage" => Goal::Damage,
+                    "survival" => Goal::Survival,
+                    "resistances" => Goal::Resistances,
+                    "balanced" => Goal::Balanced,
+                    other => return Err(format!("--goal: {other}?").into()),
+                }
+            }
+            "--phase" => {
+                a.rules.phase = match value()?.as_str() {
+                    "campaign" => Phase::Campaign,
+                    "maps" => Phase::Maps,
+                    other => return Err(format!("--phase: {other}?").into()),
+                }
+            }
+            "--lang" => {
+                a.lang = match value()?.as_str() {
+                    "de" => Lang::De,
+                    "en" => Lang::En,
+                    other => return Err(format!("--lang: {other}?").into()),
+                }
+            }
+            "--offline" => a.offline = true,
+            "--json" => a.json = true,
+            _ if arg.starts_with("--") => return Err(format!("{arg}?\n\n{HELP}").into()),
+            _ => a.file = Some(arg),
+        }
+    }
+    Ok(a)
+}
+
+fn character(source: &str) -> Result<Character, Error> {
+    let text = if std::path::Path::new(source).is_file() {
+        std::fs::read_to_string(source)?
+    } else {
+        source.to_owned()
+    };
+    Ok(Character::new(build::load(&text)?)?)
+}
+
+fn run(a: &Args) -> Result<(), Error> {
+    let cancel = AtomicBool::new(false);
+    match a.command.as_str() {
+        "check" => {
+            let text = match &a.file {
+                Some(path) => std::fs::read_to_string(path)?,
+                None => {
+                    let mut s = String::new();
+                    std::io::stdin().read_to_string(&mut s)?;
+                    s
+                }
+            };
+            let character = a.build.as_deref().map(character).transpose()?;
+            let market = (!a.offline).then(|| Market::new(&a.league));
+            let c = check(&text, character.as_ref(), market.as_ref(), a.rules, &cancel)?;
+            if a.json {
+                println!("{}", serde_json::to_string_pretty(&c.verdict)?);
+            } else {
+                println!("{}\n{}", c.item.display_name(), text::card(&c.verdict, a.lang));
+            }
+            for p in &c.problems {
+                eprintln!("! {}", text::problem(p, a.lang));
+            }
+        }
+        "plan" => {
+            let source = a.build.as_deref().ok_or("--build fehlt / is missing")?;
+            let character = character(source)?;
+            let market = Market::new(&a.league);
+            let slots: Vec<&str> = a.slot.as_deref().map_or_else(|| SLOTS.to_vec(), |s| vec![s]);
+            let p = plan(
+                &character,
+                &market,
+                a.rules,
+                a.budget.unwrap_or(1.0),
+                &slots,
+                &cancel,
+                |step| {
+                    if let Step::Searching(s) = step {
+                        eprintln!("… {}", text::slot(s, a.lang));
+                    }
+                },
+            )?;
+            if a.json {
+                println!("{}", serde_json::to_string_pretty(&p)?);
+                return Ok(());
+            }
+            let ex_per_divine = market.ex_per_divine()?;
+            for (i, s) in p.suggestions.iter().enumerate() {
+                println!(
+                    "\n{}. {}: {} {} · {}",
+                    i + 1,
+                    text::slot(&s.slot, a.lang),
+                    s.name,
+                    text::base_name(&s.base, a.lang),
+                    text::amount(s.price_ex, ex_per_divine, a.lang)
+                );
+                println!("{}\n  {}", text::card(&s.verdict, a.lang), s.url);
+            }
+            for s in &p.skipped {
+                let why = s
+                    .error
+                    .as_ref()
+                    .map_or_else(|| "–".to_owned(), |e| text::problem(e, a.lang));
+                eprintln!("- {}: {why}", text::slot(&s.slot, a.lang));
+            }
+        }
+        "" | "help" | "--help" | "-h" => println!("{HELP}"),
+        "--version" | "-V" => println!("lootwaage {}", env!("CARGO_PKG_VERSION")),
+        other => return Err(format!("{other}?\n\n{HELP}").into()),
+    }
+    Ok(())
+}
+
+fn main() -> std::process::ExitCode {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .with_writer(std::io::stderr)
+        .init();
+    // Path of Building braucht einen großen Stack.
+    let done = std::thread::Builder::new()
+        .stack_size(lootwaage_core::STACK_SIZE)
+        .spawn(|| parse(std::env::args().skip(1)).and_then(|a| run(&a)));
+    match done.map(std::thread::JoinHandle::join) {
+        Ok(Ok(Ok(()))) => std::process::ExitCode::SUCCESS,
+        Ok(Ok(Err(e))) => {
+            eprintln!("{e}");
+            std::process::ExitCode::FAILURE
+        }
+        _ => std::process::ExitCode::FAILURE,
+    }
+}

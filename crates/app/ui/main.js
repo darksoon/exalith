@@ -1,0 +1,177 @@
+import { setLang, t } from "./i18n.js";
+import { card, el, reasons } from "./render.js";
+
+const { core, event } = window.__TAURI__;
+const $ = (id) => document.getElementById(id);
+const tabs = ["upgrades", "test", "settings"];
+let state;
+let planning = false;
+let picks = [];
+
+function draw(next) {
+  state = next;
+  const s = state.settings;
+  setLang(s.lang);
+  $("build-chip").textContent = state.build ? `${state.build.class}, ${t("level")} ${state.build.level}` : t("noBuild");
+  $("build-chip").title = t("changeBuild");
+  $("build-chip").setAttribute("aria-label", `${$("build-chip").textContent}. ${t("changeBuild")}`);
+  if (!state.build) $("build-form").hidden = false;
+  $("build-cancel").hidden = !state.build;
+  document.querySelector(`[name=goal][value=${s.goal}]`).checked = true;
+  document.querySelector(`[name=phase][value=${s.phase}]`).checked = true;
+  $("budget").value = s.budget_divine;
+  $("plan-go").disabled = !state.build;
+  $("lang").value = s.lang;
+  $("hotkey").value = s.hotkey;
+  $("hotkey-error").textContent = state.hotkey_error ? t("hotkeyError") : "";
+  $("league").value = s.league;
+  $("league-hint").textContent = t("leagueHint", { league: state.league });
+  $("worth").value = s.worth_selling_ex;
+  $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
+  $("version").textContent = `Lootwaage ${state.version}`;
+  if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
+}
+
+const save = async (changes) => draw(await core.invoke("save_settings", { settings: { ...state.settings, ...changes } }));
+
+function open(name) {
+  document.body.classList.toggle("home", name === "upgrades");
+  for (const id of tabs) {
+    $(id).hidden = id !== name;
+    $(`tab-${id}`).setAttribute("aria-selected", String(id === name));
+    $(`tab-${id}`).tabIndex = id === name ? 0 : -1;
+  }
+}
+for (const id of tabs) $(`tab-${id}`).onclick = () => open(id);
+document.querySelector("nav").onkeydown = (e) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  const now = tabs.findIndex((id) => !$(id).hidden);
+  const next = tabs[(now + step + tabs.length) % tabs.length];
+  open(next);
+  $(`tab-${next}`).focus();
+};
+
+// Build
+$("build-chip").onclick = () => {
+  $("build-form").hidden = false;
+  $("build-source").focus();
+};
+$("build-cancel").onclick = () => { $("build-form").hidden = true; };
+$("build-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const button = e.submitter ?? $("build-form").querySelector(".primary");
+  button.disabled = true;
+  button.textContent = t("loading");
+  $("build-error").textContent = "";
+  try {
+    const next = await core.invoke("import_build", { source: $("build-source").value });
+    $("build-source").value = "";
+    $("build-form").hidden = true;
+    stopPlan();
+    picks = [];
+    $("plan-list").replaceChildren();
+    draw(next);
+  } catch (message) {
+    $("build-error").textContent = message;
+  } finally {
+    button.disabled = false;
+    button.textContent = t("load");
+  }
+};
+
+// Planer
+function setPlanning(on) {
+  if (on) document.body.classList.add("compact");
+  planning = on;
+  $("plan-go").hidden = on;
+  $("plan-stop").hidden = !on;
+  $("plan-progress").hidden = !on;
+}
+function stopPlan() {
+  if (!planning) return;
+  core.invoke("stop_plan");
+  setPlanning(false);
+  $("plan-status").textContent = t("planStopped");
+}
+$("plan-stop").onclick = stopPlan;
+$("plan-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = new FormData(e.target);
+  await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) });
+  picks = [];
+  $("plan-list").replaceChildren();
+  $("plan-progress").value = 0;
+  $("plan-status").textContent = t("starting");
+  setPlanning(true);
+  try {
+    await core.invoke("start_plan");
+  } catch (message) {
+    setPlanning(false);
+    $("plan-status").textContent = message;
+  }
+};
+$("plan-form").onchange = () => {
+  if (picks.length && !planning) $("plan-status").textContent = t("stale");
+};
+
+function pick(s) {
+  const trade = el("button", { className: "quiet", type: "button", textContent: t("trade"), onclick: () => core.invoke("open_trade", { url: s.url }) });
+  return el("li", { className: "pick" },
+    el("div", {},
+      el("p", { className: "where", textContent: s.slot }),
+      s.kind === "careful" ? el("span", { className: "catch", textContent: t("careful") }) : null),
+    el("div", {},
+      el("p", { className: "title", textContent: s.title === s.base ? s.title : `${s.title}, ${s.base}` }),
+      reasons(s.reasons)),
+    el("div", { className: "cost" }, el("strong", { textContent: s.price }), trade),
+    el("details", {},
+      el("summary", { textContent: t("mods") }),
+      el("ul", {}, ...s.lines.map((l) => el("li", { textContent: l })))));
+}
+
+event.listen("plan", ({ payload: p }) => {
+  if (!planning) return;
+  if (p.step === "searching") {
+    $("plan-status").textContent = t("planSlot", p);
+    $("plan-progress").max = p.total;
+    $("plan-progress").value = p.index;
+  } else if (p.step === "found") {
+    // Einsortieren statt neu zeichnen: aufgeklappte Details bleiben offen.
+    const at = picks.findIndex((x) => x.value < p.suggestion.value);
+    const index = at < 0 ? picks.length : at;
+    $("plan-list").insertBefore(pick(p.suggestion), $("plan-list").children[index] ?? null);
+    picks.splice(index, 0, p.suggestion);
+  } else {
+    setPlanning(false);
+    const parts = [p.problem ?? t(picks.length ? "planDone" : "planNone")];
+    if (picks.length && p.empty.length && !p.problem) parts.push(t("planEmpty", { slots: p.empty.join(", ") }));
+    $("plan-status").textContent = parts.join(" ");
+  }
+});
+
+// Item prüfen
+$("test-form").onsubmit = (e) => {
+  e.preventDefault();
+  core.invoke("check_text", { item: $("test-item").value });
+};
+event.listen("card", ({ payload }) => $("test-result").replaceChildren(card(payload)));
+
+// Einstellungen
+const KEYS = { Control: "", Shift: "", Alt: "", Meta: "", AltGraph: "" };
+$("hotkey").onkeydown = (e) => {
+  if (e.key === "Tab") return;
+  e.preventDefault();
+  if (e.key in KEYS) return;
+  const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
+  $("hotkey").value = [...mods, e.code.replace(/^(Key|Digit)/, "")].join("+");
+};
+$("settings-form").onsubmit = async (e) => {
+  e.preventDefault();
+  await save({ lang: $("lang").value, hotkey: $("hotkey").value, league: $("league").value, worth_selling_ex: Number($("worth").value) });
+  $("settings-status").textContent = state.hotkey_error ? "" : t("saved");
+};
+$("settings-form").oninput = () => { $("settings-status").textContent = ""; };
+
+draw(await core.invoke("overview"));
+open("upgrades");

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lootwaage</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="main.css">
+</head>
+<body class="home">
+<header class="top">
+  <img src="logo.png" alt="" width="40" height="40">
+  <nav role="tablist">
+    <button role="tab" id="tab-upgrades" aria-controls="upgrades" aria-selected="true" data-t="upgrades"></button>
+    <button role="tab" id="tab-test" aria-controls="test" aria-selected="false" data-t="test"></button>
+    <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" data-t="settings"></button>
+  </nav>
+  <button id="build-chip" class="quiet" type="button"></button>
+</header>
+
+<main>
+  <form id="build-form" class="build" hidden>
+    <h1 data-t="buildTitle"></h1>
+    <p class="hint" data-t="buildHint"></p>
+    <label for="build-source" data-t="buildLabel"></label>
+    <textarea id="build-source" rows="4" spellcheck="false" autocomplete="off" required></textarea>
+    <p id="build-error" class="error" role="alert"></p>
+    <div class="row">
+      <button class="primary" data-t="load"></button>
+      <button id="build-cancel" class="quiet" type="button" data-t="cancel" hidden></button>
+    </div>
+  </form>
+
+  <section id="upgrades" role="tabpanel" aria-labelledby="tab-upgrades">
+    <form id="plan-form">
+      <fieldset class="goals">
+        <legend data-t="goal"></legend>
+        <label><input type="radio" name="goal" value="damage"><span><i class="icon damage"></i><b data-t="damage"></b></span></label>
+        <label><input type="radio" name="goal" value="survival"><span><i class="icon survival"></i><b data-t="survival"></b></span></label>
+        <label><input type="radio" name="goal" value="resistances"><span><i class="icon resistances"></i><b data-t="resistances"></b></span></label>
+        <label><input type="radio" name="goal" value="balanced"><span><i class="icon balanced"></i><b data-t="balanced"></b></span></label>
+      </fieldset>
+      <div class="row spread">
+        <fieldset class="phase">
+          <legend data-t="phase"></legend>
+          <label><input type="radio" name="phase" value="campaign"><span data-t="campaign"></span></label>
+          <label><input type="radio" name="phase" value="maps"><span data-t="maps"></span></label>
+        </fieldset>
+        <div class="field">
+          <label for="budget" data-t="budget"></label>
+          <span class="unit"><input id="budget" type="number" min="0.01" step="any" required><span data-t="budgetUnit"></span></span>
+        </div>
+        <button id="plan-go" class="primary big" data-t="search"></button>
+        <button id="plan-stop" class="primary big" type="button" data-t="stop" hidden></button>
+      </div>
+    </form>
+    <p id="plan-status" class="hint" role="status"></p>
+    <progress id="plan-progress" max="10" value="0" hidden></progress>
+    <ol id="plan-list"></ol>
+  </section>
+
+  <section id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
+    <form id="test-form">
+      <p id="test-hint" class="hint"></p>
+      <label for="test-item" data-t="testLabel"></label>
+      <textarea id="test-item" rows="14" spellcheck="false" autocomplete="off" required></textarea>
+      <button class="primary" data-t="check"></button>
+    </form>
+    <div id="test-result" role="status"></div>
+  </section>
+
+  <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <form id="settings-form">
+      <div class="field">
+        <label for="lang" data-t="language"></label>
+        <select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select>
+      </div>
+      <div class="field">
+        <label for="hotkey" data-t="hotkey"></label>
+        <input id="hotkey" required autocomplete="off" spellcheck="false">
+        <p class="hint" data-t="hotkeyHint"></p>
+        <p id="hotkey-error" class="error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="league" data-t="league"></label>
+        <input id="league" autocomplete="off" spellcheck="false">
+        <p id="league-hint" class="hint"></p>
+      </div>
+      <div class="field">
+        <label for="worth" data-t="worth"></label>
+        <span class="unit"><input id="worth" type="number" min="0" step="any" required><span>Exalted</span></span>
+        <p class="hint" data-t="worthHint"></p>
+      </div>
+      <div class="row"><button class="primary" data-t="save"></button><span id="settings-status" role="status"></span></div>
+    </form>
+  </section>
+</main>
+<footer>This product isn't affiliated with or endorsed by Grinding Gear Games in any way. <span id="version"></span></footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>

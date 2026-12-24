@@ -1,0 +1,60 @@
+<p align="center"><img src="crates/app/icons/128x128@2x.png" width="128" alt=""></p>
+
+# Lootwaage
+
+**Ein Item, eine Antwort.** Ein kleines Overlay für Path of Exile 2 unter Windows und Linux, auf Deutsch und Englisch.
+[English version](README.md)
+
+Maus über ein Item, eine Taste drücken, und Lootwaage sagt dir, was du damit machst:
+
+| Antwort | Heißt |
+|---|---|
+| **Anziehen** | Besser als das, was du trägst, und nichts Wichtiges geht verloren |
+| **Vorsicht** | Besser, aber zum Beispiel fällt deine Feuerresistenz unter das Limit |
+| **Verkaufen** | Nichts für deinen Build, aber Geld wert. Zwei Preise: schnell weg oder mit Geduld |
+| **Liegen lassen** | Weder noch |
+
+Mehr als drei Gründe gibt es nie. Die Zahlen kommen aus der Rechnung von Path of Building für *deinen* Build und aus
+echten Angeboten der Handelsseite.
+
+Der **Upgrade-Planer** geht den umgekehrten Weg. Du sagst, was dir fehlt (Schaden, Überleben, Resistenzen) und was es
+kosten darf. Er sucht für jeden Platz, rechnet echte Angebote in deinem Build durch und sortiert nach Gewinn pro Divine.
+
+## Stand
+
+Früh. Kern und App laufen unter Linux, Windows-Versionen baut die CI. Es gibt noch keine Veröffentlichung, und der
+Test im echten Spiel steht noch aus.
+
+## Selbst bauen
+
+Du brauchst Rust 1.95 oder neuer. Unter Debian oder Ubuntu außerdem:
+
+```sh
+sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev build-essential cmake
+```
+
+```sh
+cargo run --release -p lootwaage-app          # die App
+cargo run --release -- check item.txt --build "https://pobb.in/…"
+cargo run --release -- plan --build build.txt --budget 2 --goal damage
+```
+
+Unter Linux läuft das Spiel über Proton als X11-Fenster, und Lootwaage nimmt denselben Weg. Das klappt unter X11 und
+auf Wayland-Desktops mit XWayland. Manche Wayland-Desktops halten die Karte trotzdem hinter einem Vollbildspiel, dort
+hilft der randlose Fenstermodus.
+
+## Was es nicht tut
+
+- Es liest weder Speicher noch Dateien oder Netzverkehr des Spiels und automatisiert nichts. Ein Tastendruck kopiert
+  ein Item, genau wie Strg+C von Hand, und nur, solange das Spiel vorne ist.
+- Es schickt nichts über dich weg. Build und Einstellungen bleiben auf deinem Rechner. Die Handelsseite bekommt eine
+  Suche, und pobb.in wird gefragt, wenn du so einen Link einfügst.
+- Preise sind Angebotspreise, nie bestätigte Verkäufe. Die Handelssuche ist keine offiziell dokumentierte
+  Schnittstelle, sie kann sich ändern oder ausfallen. Lootwaage hält ihre Anfragelimits ein.
+
+## Lizenz
+
+[GPL-3.0-or-later](LICENSE). Gebaut auf der Arbeit anderer, vor allem Valtrix und Path of Building Community:
+[THIRD-PARTY.md](THIRD-PARTY.md).
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

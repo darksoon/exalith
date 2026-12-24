@@ -1,0 +1,82 @@
+//! Ein deutsch kopiertes Item muss dasselbe Urteil bekommen wie das englische.
+
+use std::sync::atomic::AtomicBool;
+
+use lootwaage_core::build;
+use lootwaage_core::check::{Character, check};
+use lootwaage_core::verdict::{Rules, VerdictKind};
+
+const DE: &str = "Gegenstandsklasse: Ringe
+Seltenheit: Selten
+Runenschleife
+Rubinring
+--------
+Erfordert: Stufe 51
+--------
+Gegenstandsstufe: 79
+--------
++25% zu Feuerwiderstand (implicit)
+--------
++57 zu maximalem Leben
++66 zu maximalem Mana
+";
+
+const EN: &str = "Item Class: Rings
+Rarity: Rare
+Rune Loop
+Ruby Ring
+--------
+Requires: Level 51
+--------
+Item Level: 79
+--------
++25% to Fire Resistance (implicit)
+--------
++57 to maximum Life
++66 to maximum Mana
+";
+
+/// Path of Building braucht einen großen Stack.
+fn on_big_stack(f: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new()
+        .stack_size(lootwaage_core::STACK_SIZE)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+#[test]
+fn german_and_english_items_get_the_same_verdict() {
+    on_big_stack(|| {
+        let xml = include_str!("../../../vendor/valtrix/tests/fixtures/build/pob-build.xml");
+        let character = Character::new(build::load(xml).unwrap()).unwrap();
+        let cancel = AtomicBool::new(false);
+        let run = |text: &str| check(text, Some(&character), None, Rules::default(), &cancel).unwrap();
+        let (de, en) = (run(DE), run(EN));
+
+        assert_eq!(de.item.base_type.as_deref(), Some("Ruby Ring"));
+        assert!(de.problems.is_empty(), "{:?}", de.problems);
+        assert_eq!(de.verdict, en.verdict);
+        assert!(de.verdict.slot.as_deref().unwrap().starts_with("Ring"));
+        // Leben und Mana müssen wirklich in der Rechnung ankommen.
+        let without = run(&DE.replace("+57 zu maximalem Leben\n", ""));
+        assert!(de.verdict.change.unwrap().survival_pct > without.verdict.change.unwrap().survival_pct);
+    });
+}
+
+#[test]
+fn an_unidentified_item_is_not_judged() {
+    on_big_stack(|| {
+        let xml = include_str!("../../../vendor/valtrix/tests/fixtures/build/pob-build.xml");
+        let item = include_str!("../../../vendor/valtrix/tests/fixtures/items/ee2/UnidentifiedBase.txt");
+        let character = Character::new(build::load(xml).unwrap()).unwrap();
+        let c = check(item, Some(&character), None, Rules::default(), &AtomicBool::new(false)).unwrap();
+        assert_eq!(c.verdict.kind, VerdictKind::Unknown);
+    });
+}
+
+#[test]
+fn other_clipboard_text_is_an_error() {
+    assert!(check("hallo", None, None, Rules::default(), &AtomicBool::new(false)).is_err());
+}

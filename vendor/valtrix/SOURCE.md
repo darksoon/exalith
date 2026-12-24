@@ -1,0 +1,11 @@
+# Valtrix
+
+Kopie einzelner Crates aus <https://github.com/dvxzr/poe2-valtrix>,
+Commit 5e2c0155dceda8049c469174ba1b90f28c5cc994 (Version 0.2.32), MIT-Lizenz, © 2026 Artem Stasiuk.
+Der Quellcode ist unverändert. In den Cargo.toml-Dateien stehen Lizenz, Autor und Repository jetzt fest,
+weil sie vorher aus dem Workspace kamen.
+
+Lizenztext: [LICENSE](LICENSE). Übernommen: poe-data, pricecheck, economy (nur für Tests),
+build, pobcalc und die Testdaten.
+
+Lizenzen der darin enthaltenen Fremddaten stehen in den SOURCE.txt- und LICENSE-Dateien der Crates.
