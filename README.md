@@ -40,7 +40,8 @@ game, copy the code or paste the link into Exalith. Creators can add a profile w
 
 The pages live in `web/` (Cloudflare Worker with D1) and `site/`. Run them locally with `npx wrangler d1 migrations apply exalith
 --local` and `npx wrangler dev`; `.dev.vars` needs `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` (Cloudflare's test keys work),
-`ADMIN_KEY` and an empty `JURISDICTION`. `python3 web/tools/data.py <Path of Building folder>` rebuilds `site/data/`.
+`ADMIN_KEY` and an empty `JURISDICTION`. `web/tools/repoe.sh <folder>` fetches the game texts and
+`python3 web/tools/data.py <tree export folder> <text folder>` (needs Pillow) rebuilds `site/data/` and `site/tree/`.
 
 ## Status
 

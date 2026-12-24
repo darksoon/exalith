@@ -22,6 +22,7 @@ const TEXT = {
   shield: ["Energieschild", "Energy shield"],
   resists: ["Feuer / Kälte / Blitz", "Fire / cold / lightning"],
   chaos: ["Chaosresistenz", "Chaos resistance"],
+  artCredit: ["Bilder und Spieltexte: © Grinding Gear Games.", "Art and game texts: © Grinding Gear Games."],
   statsNote: ["Werte aus Path of Building, wie eingestellt vom Autor.", "Values from Path of Building, as set up by the author."],
   tree: ["Passivbaum", "Passive tree"],
   gems: ["Gemmen", "Gems"],
@@ -104,13 +105,13 @@ export const TAGS = {
 };
 // Wie in crates/core/src/text.rs.
 const CLASSES = {
-  Witch: "Hexe", Ranger: "Waldläuferin", Warrior: "Krieger", Sorceress: "Zauberin", Huntress: "Jägerin", Mercenary: "Söldner", Monk: "Mönch", Druid: "Druide",
-  "Abyssal Lich": "Abgründiger Lich", "Acolyte of Chayula": "Akolyth von Chayula", Amazon: "Amazone", "Blood Mage": "Blutmagierin", Chronomancer: "Chronomantin",
-  Deadeye: "Scharfschützin", "Disciple of Varashta": "Jüngerin von Varashta", "Gemling Legionnaire": "Gemmling-Legionär", Infernalist: "Infernalistin", Invoker: "Heraufbeschwörer",
-  Lich: "Lich", "Martial Artist": "Meister der Kampfkunst", Oracle: "Orakel", Pathfinder: "Pfadfinderin", Ritualist: "Ritualistin", Shaman: "Schamane",
+  Witch: "Hexe", Ranger: "Waldläuferin", Duelist: "Duellant", Shadow: "Schatten", Warrior: "Krieger", Sorceress: "Zauberin", Huntress: "Jägerin", Mercenary: "Söldner", Monk: "Mönch", Druid: "Druide",
+  "Abyssal Lich": "Abgründiger Lich", "Acolyte of Chayula": "Akolyth von Chayula", Amazon: "Amazone", Assassin: "Assassine", "Blood Mage": "Blutmagierin", Chronomancer: "Chronomantin",
+  Deadeye: "Scharfschützin", "Disciple of Varashta": "Jüngerin von Varashta", "Gemling Legionnaire": "Gemmling-Legionär", Infernalist: "Infernalistin", Infiltrator: "Spion", Invoker: "Heraufbeschwörer",
+  Knight: "Ritter", Lich: "Lich", "Master at Arms": "Waffenmeister", "Martial Artist": "Meister der Kampfkunst", Oracle: "Orakel", Pathfinder: "Pfadfinderin", Ritualist: "Ritualistin", Shaman: "Schamane",
   "Smith of Kitava": "Schmied von Kitava", "Spirit Walker": "Geistläuferin", Stormweaver: "Sturmweberin", Tactician: "Taktiker", Titan: "Titan", Warbringer: "Kriegsbringer", Witchhunter: "Hexenjäger",
 };
-export const BASE_CLASSES = Object.keys(CLASSES).slice(0, 8);
+export const BASE_CLASSES = Object.keys(CLASSES).slice(0, 10);
 
 const pick = (pair, lang) => pair[lang === "de" ? 0 : 1];
 export const t = (key, lang) => pick(TEXT[key], lang);

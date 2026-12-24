@@ -89,7 +89,9 @@ const line = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f\u
 const prose = (value, max) => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 
 async function slow(request, env) {
-  const { success } = await env.WRITES.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" });
+  const ip = request.headers.get("cf-connecting-ip") ?? "local";
+  // Bei IPv6 hat jeder Anschluss Milliarden Adressen, gezählt wird deshalb das /64-Netz.
+  const { success } = await env.WRITES.limit({ key: ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip });
   if (!success) throw new Refused("slow", 429);
 }
 
@@ -135,8 +137,8 @@ function fields(value) {
 
 function facts(made) {
   const { data } = made;
-  const groups = data.skills[data.active.skills]?.groups ?? [];
-  const gems = groups[data.main] ?? groups[0] ?? [];
+  const set = data.skills[data.active.skills];
+  const gems = set?.groups[set.main] ?? [];
   return [data.class, data.ascendancy, data.level, (gems.find((gem) => !gem.support) ?? gems[0])?.name ?? "", JSON.stringify(data), made.pob];
 }
 
@@ -230,6 +232,9 @@ async function report(request, env) {
   const table = { build: ["builds", "id"], creator: ["creators", "handle"] }[value.kind];
   if (!table || !Object.hasOwn(REASONS, value.reason)) throw new Refused("input");
   const target = line(value.target, 30);
+  // Zehn offene Meldungen zum selben Ziel reichen, um es anzusehen.
+  const { open } = await env.DB.prepare("SELECT count(*) AS open FROM reports WHERE done = 0 AND kind = ? AND target = ?").bind(value.kind, target).first();
+  if (open >= 10) return json({}, 201);
   if (!(await env.DB.prepare(`SELECT 1 FROM ${table[0]} WHERE ${table[1]} = ?`).bind(target).first())) throw new Refused("missing", 404);
   await env.DB.prepare("INSERT INTO reports (kind, target, reason, note, created) VALUES (?, ?, ?, ?, ?)").bind(value.kind, target, value.reason, prose(value.note, 1000), Date.now()).run();
   return json({}, 201);

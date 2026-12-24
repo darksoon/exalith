@@ -132,7 +132,7 @@ ${row.state === "pending" ? html`<p class="notice">${t("waiting", lang)}</p>` : 
 <p class="status" id="status" role="status"></p></section>
 <section class="in"><dl class="values">${values.map(([key, value]) => html`<div><dt>${t(key, lang)}</dt><dd>${value}</dd></div>`)}</dl><p class="small">${t("statsNote", lang)}</p></section>
 <noscript><p class="in">${t("needScript", lang)}</p></noscript>
-<section class="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div></div><div id="stage"></div></section>
+<section class="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
 <section class="in cols2"><div><h2>${t("gems", lang)}</h2><div id="gems"></div></div><div><h2>${t("gear", lang)}</h2><div id="gear"></div></div></section>
 ${row.about || video ? html`<section class="in words" lang="${row.lang}"><h2>${t("about", lang)}</h2>${paragraphs(row.about)}${video ? html`<p>${outside(video.url, `${t("video", lang)} (${video.name})`)}</p>` : ""}</section>` : ""}
 ${changes.length ? html`<section class="in words"><h2>${t("changes", lang)}</h2><dl class="changes">${changes.map((c) => html`<dt>${date(c.at, lang)}</dt><dd>${c.note}</dd>`)}</dl></section>` : ""}

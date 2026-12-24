@@ -1,73 +1,114 @@
 import { createTree } from "./tree.js";
-import { el, gemText, gemTexts, german, line, magic, name, ready, tree } from "./words.js";
+import { el, explainTerms, gem, gemInfo, german, line, loadGems, magic, name, plain, ready, tree as loadTree } from "./words.js";
 
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("data").textContent);
 const say = german
-  ? { points: (n) => `${n} Punkte`, all: "Wichtige Punkte als Liste", level: "Stufe", quality: "Qualität", copied: "Code kopiert.", linked: "Link kopiert.", failed: "Das hat nicht geklappt. Bitte lade die Seite neu.", saved: "Datei geladen.", corrupted: "Verderbt", runes: "Runen", none: "Nichts eingetragen.",
+  ? { points: ({ points, ascendancy, sets, lost }) => [`${points} Punkte`, sets.some(Boolean) && `davon je Waffensatz ${sets.join(" und ")}`, ascendancy && `${ascendancy} Aszendenz`, lost && `${lost} gibt es im heutigen Baum nicht mehr`].filter(Boolean).join(", "), all: "Wichtige Punkte als Liste", totals: "Was der Baum zusammen bringt", level: "Stufe", quality: "Qualität", copied: "Code kopiert.", linked: "Link kopiert.", failed: "Das hat nicht geklappt. Bitte lade die Seite neu.", saved: "Datei geladen.", corrupted: "Verderbt", sanctified: "Geheiligt", mirrored: "Gespiegelt", desecrated: "Entweiht", off: "abgeschaltet", set: "Zusammenstellung", runes: "Runen", none: "Nichts eingetragen.",
       slots: { "Weapon 1": "Waffe", "Weapon 2": "Nebenhand", "Weapon 1 Swap": "Waffe, Satz 2", "Weapon 2 Swap": "Nebenhand, Satz 2", Helmet: "Helm", "Body Armour": "Rüstung", Gloves: "Handschuhe", Boots: "Stiefel", Amulet: "Amulett", Belt: "Gürtel", Ring: "Ring", Charm: "Talisman", Flask: "Fläschchen" } }
-  : { points: (n) => `${n} points`, all: "Key points as a list", level: "Level", quality: "quality", copied: "Code copied.", linked: "Link copied.", failed: "That didn't work. Please reload the page.", saved: "File downloaded.", corrupted: "Corrupted", runes: "Runes", none: "Nothing set.",
+  : { points: ({ points, ascendancy, sets, lost }) => [`${points} points`, sets.some(Boolean) && `${sets.join(" and ")} of them per weapon set`, ascendancy && `${ascendancy} ascendancy`, lost && `${lost} no longer exist in today's tree`].filter(Boolean).join(", "), all: "Key points as a list", totals: "What the tree adds up to", level: "Level", quality: "quality", copied: "Code copied.", linked: "Link copied.", failed: "That didn't work. Please reload the page.", saved: "File downloaded.", corrupted: "Corrupted", sanctified: "Sanctified", mirrored: "Mirrored", desecrated: "Desecrated", off: "disabled", set: "Set", runes: "Runes", none: "Nothing set.",
       slots: { "Weapon 1": "Weapon", "Weapon 2": "Off hand", "Weapon 1 Swap": "Weapon, set 2", "Weapon 2 Swap": "Off hand, set 2" } };
 const slot = (text) => say.slots[text] ?? text.replace(/^(Ring|Charm|Flask) /, (_, kind) => `${say.slots[kind] ?? kind} `);
 const status = (text) => ($("status").textContent = text);
 
 let view;
-let texts = {};
 let current = data.active.spec;
 let gearAt = data.active.gear;
 let skillsAt = data.active.skills;
 
 // Phasen kommen aus Path of Building. Baum, Gemmen und Ausrüstung gehören über den Namen zusammen, sonst über die Reihenfolge.
 function match(list, index, before) {
-  const same = list.findIndex((part) => part.title === data.specs[index].title);
+  const { title, links = [] } = data.specs[index];
+  const linked = list.findIndex((part) => part.links?.some((link) => links.includes(link)));
+  if (linked >= 0) return linked;
+  const same = list.findIndex((part) => part.title === title);
   return same >= 0 ? same : list.length === data.specs.length ? index : before;
 }
 
+// Passt keine Phase, wählt man Gemmen und Ausrüstung selbst.
+function sets() {
+  for (const [id, list, at, change] of [["gems", data.skills, skillsAt, (i) => ((skillsAt = i), gems())], ["gear", data.gear, gearAt, (i) => ((gearAt = i), gear(), tree())]]) {
+    document.querySelector(`[data-sets=${id}]`)?.remove();
+    if (list.length < 2) continue;
+    const pick = el("select", { "data-sets": id, "aria-label": say.set, onchange: (event) => change(Number(event.target.value)) }, ...list.map((part, i) => el("option", { value: i, selected: i === at }, part.title)));
+    $(id).before(pick);
+  }
+}
+
 function gems() {
-  const groups = data.skills[skillsAt]?.groups ?? [];
-  const main = groups[data.main];
+  const { groups = [], main: first } = data.skills[skillsAt] ?? {};
+  const main = groups[first ?? data.main];
   const sorted = main ? [main, ...groups.filter((group) => group !== main)] : groups;
   $("gems").replaceChildren(...(sorted.length ? sorted : [[]]).map((group) => {
     if (!group.length) return el("p", { class: "small" }, say.none);
-    return el("ul", { class: "group" }, ...[...group].sort((a, b) => a.support - b.support).map((gem) => {
-      const detail = [gem.support ? "" : `${say.level} ${gem.level}`, gem.quality ? `${gem.quality} % ${say.quality}` : ""].filter(Boolean).join(", ");
-      const label = [el("span", {}, name(gem.name)), detail && el("small", {}, detail)];
-      const about = texts[gem.name];
-      return el("li", { class: gem.support ? "support" : "skill" }, about ? el("details", {}, el("summary", {}, ...label), el("p", {}, gemText(about))) : el("div", {}, ...label));
+    return el("ul", { class: "group" }, ...[...group].sort((a, b) => a.support - b.support).map((one) => {
+      const info = gem(one.id, one.name);
+      const detail = [one.off && say.off, one.support ? "" : `${say.level} ${one.level}`, one.quality ? `${one.quality} % ${say.quality}` : ""].filter(Boolean).join(", ");
+      const label = [el("i", { class: `dot ${info?.c ?? "w"}` }), el("span", {}, info?.n ?? name(one.name)), detail && el("small", {}, detail)];
+      return el("li", { class: `${one.support ? "support" : "skill"}${one.off ? " off" : ""}` }, info ? el("details", {}, el("summary", {}, ...label), el("div", { class: "gem" }, ...gemInfo(info, one.level, one.quality))) : el("div", {}, ...label));
     }));
   }));
 }
 
+const ORDER = ["Weapon", "", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring", "Belt", "Flask", "Charm"].map((start) => start || "\0");
 function gear() {
-  const slots = (data.gear[gearAt]?.slots ?? []).filter(([, at]) => data.items[at]);
+  // Vom Kopf bis zu den Fläschchen, egal wie PoB sie abgelegt hat.
+  const order = (where) => ORDER.findIndex((start) => where.startsWith(start)) + (where.includes("Swap") ? 1.5 : 0) + Number(/\d/.exec(where)?.[0] ?? 0) / 10;
+  const slots = (data.gear[gearAt]?.slots ?? []).filter(([, at]) => data.items[at]).sort(([a], [b]) => order(a) - order(b));
   if (!slots.length) return $("gear").replaceChildren(el("p", { class: "small" }, say.none));
   $("gear").replaceChildren(...slots.map(([where, at], i) => {
     const item = data.items[at];
     const base = item.base ? name(item.base) : "";
     const title = item.rarity === "unique" ? name(item.name) : item.rarity === "rare" ? base : item.rarity === "magic" ? magic(item.name) : name(item.name);
-    const lines = (list, kind) => list.length > 0 && el("ul", { class: kind }, ...list.map((mod) => el("li", {}, line(mod))));
+    const lines = (list, kind) => list.length > 0 && el("ul", { class: kind }, ...translated(list).map((mod) => el("li", {}, mod)));
     return el("details", { class: `item ${item.rarity}`, open: i === 0 },
       el("summary", {}, el("small", {}, slot(where)), el("span", {}, title)),
       item.rarity === "unique" && base && el("p", { class: "base" }, base),
       lines(item.implicits, "implicits"), lines(item.mods, "mods"),
       item.runes.length > 0 && el("p", { class: "base" }, `${say.runes}: ${item.runes.map(name).join(", ")}`),
-      item.corrupted && el("p", { class: "corrupted" }, say.corrupted));
+      item.quality > 0 && el("p", { class: "base" }, `${say.quality[0].toUpperCase()}${say.quality.slice(1)}: ${item.quality} %`),
+      ["corrupted", "sanctified", "mirrored", "desecrated"].filter((key) => item[key]).map((key) => el("p", { class: "corrupted" }, say[key]))[0]);
   }));
 }
 
-function show(index) {
+// Zeilen übersetzen. PoB bricht lange Mods um, dann gehören zwei Zeilen zusammen.
+function translated(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const one = line(list[i]);
+    const both = one === list[i] && i + 1 < list.length ? [`${list[i]}\n${list[i + 1]}`, `${list[i]} ${list[i + 1]}`].find((text) => line(text) !== text && line(list[i + 1]) === list[i + 1]) : undefined;
+    out.push(both ? line(both) : one);
+    if (both) i++;
+  }
+  return out;
+}
+
+function show(index, first = false) {
   current = index;
-  gearAt = match(data.gear, index, gearAt);
-  skillsAt = match(data.skills, index, skillsAt);
+  // Beim Öffnen gilt, was in PoB eingestellt war.
+  if (!first) {
+    gearAt = match(data.gear, index, gearAt);
+    skillsAt = match(data.skills, index, skillsAt);
+  }
+  sets();
   for (const button of $("phases").children) button.setAttribute("aria-pressed", String(Number(button.dataset.i) === index));
   gems();
   gear();
+  tree();
+}
+
+function tree() {
   if (!view) return;
-  $("points").textContent = say.points(view.show(data.specs[index], data.items));
+  const worn = (data.gear[gearAt]?.slots ?? []).map(([, at]) => at).filter((at) => data.items[at]);
+  $("points").textContent = say.points(view.show(data.specs[current], data.items, { className: data.class, gear: worn }));
   const open = $("list")?.open;
+  const openTotals = $("totals")?.open;
   $("list")?.remove();
+  $("totals")?.remove();
   $("stage").after(el("details", { id: "list", class: "in points", open }, el("summary", {}, say.all),
-    el("ul", {}, ...view.points().map((point) => el("li", {}, el("b", {}, point.title), ` ${point.lines.join(". ")}`)))));
+    el("ul", {}, ...view.points().map((point) => el("li", {}, el("b", {}, point.title), ` ${point.lines.map(plain).join(". ")}`)))),
+    el("details", { id: "totals", class: "in points", open: openTotals }, el("summary", {}, say.totals),
+      el("ul", {}, ...view.totals().map(({ text, times }) => el("li", {}, plain(text), times > 1 && el("small", {}, ` ×${times}`))))));
 }
 
 // GGGs eigenes Format: Punkte und Gemmen der gezeigten Phase.
@@ -79,8 +120,8 @@ function gameFile() {
     name: data.title, author: data.author || undefined, link: `${location.origin}/b/${data.id}`, description: data.about || undefined, ascendancy: spec.ascendancy || undefined,
     passives: [...names].map(([id, text]) => ({ id: text, weapon_set: set(id) })),
     skills: (data.skills[skillsAt]?.groups ?? []).flatMap((group) => {
-      const support = group.filter((gem) => gem.support && gem.id).map((gem) => ({ id: gem.id }));
-      return group.filter((gem) => !gem.support && gem.id).map((gem) => ({ id: gem.id, support_skills: support.length ? support : undefined }));
+      const support = group.filter((gem) => gem.support && gem.id && !gem.off).map((gem) => ({ id: gem.id }));
+      return group.filter((gem) => !gem.support && gem.id && !gem.off).map((gem) => ({ id: gem.id, support_skills: support.length ? support : undefined }));
     }),
   };
 }
@@ -112,11 +153,11 @@ try {
 
 if (data.specs.length > 1) $("phases").append(...data.specs.map((spec, i) => el("button", { type: "button", "data-i": i, onclick: () => show(i) }, spec.title)));
 try {
-  const [shape, about] = await Promise.all([tree(), gemTexts(), ready()]);
-  texts = about;
+  const [shape] = await Promise.all([loadTree(), loadGems(), ready()]);
+  explainTerms();
   view = createTree($("stage"), shape);
   $("download").disabled = false;
 } catch {
   status(say.failed);
 }
-show(current);
+show(current, true);

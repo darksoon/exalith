@@ -59,3 +59,48 @@ test("Itemtext: Varianten, Runen, verderbt", () => {
   const made = item("Rarity: UNIQUE\nName\nBasis\nSelected Variant: 2\nRune: Eisenrune\nQuality: 20\nImplicits: 1\n{rune}10% mehr\n{variant:1}alt\n{variant:2}neu\n{range:1}+(1.5-2.5) Leben\nCorrupted");
   assert.deepEqual(made, { rarity: "unique", name: "Name", base: "Basis", implicits: ["10% mehr"], mods: ["neu", "+2.5 Leben"], runes: ["Eisenrune"], quality: 20, corrupted: true });
 });
+
+test("Notizen an Punkten, Plätzen und Gemmen verschwinden", async () => {
+  const secret = xml
+    .replace(/<Spec ([^>]*)>/, '<Spec $1><Notes><Note nodeId="1200">GEHEIM1</Note></Notes>')
+    .replace("<Slot ", '<Slot note="GEHEIM2" ')
+    .replace("<Gem ", '<Gem note="GEHEIM3" ');
+  assert.equal(secret.match(/GEHEIM/g).length, 3);
+  const { pob, data } = await read(await pack(secret));
+  assert.doesNotMatch((await unpack(pob)) + JSON.stringify(data), /GEHEIM/);
+});
+
+test("Hauptfertigkeit zählt leere und abgeschaltete Gruppen mit", async () => {
+  const gem = (name, more = "") => `<Skill enabled="true"${more}><Gem nameSpec="${name}" level="1" enabled="true"/></Skill>`;
+  const made = await read(await pack(xml.replace(/<Skills[\s\S]*<\/Skills>/, `<Skills activeSkillSet="1"><SkillSet id="1" title="Karten {2,3}"><Skill enabled="true"/>${gem("Weg", ' removed="true"')}${gem("Erste")}${gem("Zweite")}</SkillSet></Skills>`).replace(/mainSocketGroup="\d+"/, 'mainSocketGroup="3"')));
+  const [set] = made.data.skills;
+  assert.deepEqual([set.title, set.links, set.groups.length], ["Karten", ["2", "3"], 2]);
+  assert.equal(set.groups[set.main][0].name, "Zweite");
+});
+
+test("Itemtext: mehrere Varianten, Radius, doppelt verderbt", () => {
+  const made = item("Rarity: UNIQUE\nHerz\nDiamond\nSelected Variant: 1\nSelected Alt Variant: 3\nRadius: Large\nImplicits: 0\n{variant:1}eins\n{variant:2}zwei\n{variant:3}drei\n{disabled}aus\nTwice Corrupted");
+  assert.deepEqual(made.mods, ["eins", "drei"]);
+  assert.equal(made.radius, 1092);
+  assert.equal(made.corrupted, true);
+});
+
+// Angriffe: Was klein ankommt, darf weder lange rechnen noch riesig werden.
+test("Bomben kosten keine Zeit", () => {
+  const n = 40_000;
+  for (const attack of ["<!--".repeat(n), "<?".repeat(n), `<a${" ".repeat(n)}`, `<a${' b="1"'.repeat(n)}`, "<a>".repeat(n), "&".repeat(n)]) {
+    const start = performance.now();
+    assert.throws(() => parse(attack), BadBuild);
+    assert.ok(performance.now() - start < 1000, attack.slice(0, 8));
+  }
+  const start = performance.now();
+  item(`Rarity: RARE\nA\nB\nImplicits: 0\n${"(1".repeat(n)}`);
+  item(`Rarity: RARE\nA\nB\nImplicits: 0\n(${"1".repeat(n)}`);
+  assert.ok(performance.now() - start < 1000);
+});
+
+test("kleiner Code, riesige Seite wird abgelehnt", async () => {
+  const items = Array.from({ length: 300 }, (_, i) => `<Item id="${i + 1}">Rarity: RARE\nN${i}\nB\nImplicits: 0\n${Array.from({ length: 24 }, (_, k) => "x".repeat(196) + k).join("\n")}</Item>`).join("");
+  const sets = Array.from({ length: 20 }, (_, s) => `<ItemSet id="${s + 1}">${Array.from({ length: 40 }, (_, i) => `<Slot name="S${i}" itemId="${((s * 40 + i) % 300) + 1}"/>`).join("")}</ItemSet>`).join("");
+  await fails(await pack(`<PathOfBuilding2><Build level="1" className="Witch"/><Tree><Spec nodes="1"/></Tree><Items>${items}${sets}</Items></PathOfBuilding2>`), "big");
+});
