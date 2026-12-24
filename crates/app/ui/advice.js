@@ -98,6 +98,19 @@ export function advice(view) {
   ].filter(Boolean);
 }
 
+const table = (heads, rows) => el("table", {},
+  el("thead", {}, el("tr", {}, ...heads.map((k) => el("th", { scope: "col", textContent: t(k) })))),
+  el("tbody", {}, ...rows.map((f) => el("tr", {},
+    el("th", { scope: "row", textContent: f.label }), el("td", { textContent: f.value }), el("td", { textContent: f.rest || "–" })))));
+
+/** Der eigene Build neben einem fremden. */
+export function comparison(view) {
+  const notes = [view.same_class ? "" : t("otherClass"), view.more ? t("compareMore", { n: view.more }) : ""].filter(Boolean);
+  return [
+    el("div", { className: "column" }, facts(t("compareSteps"), view.steps, { sub: view.who, none: t("compareSame") }), ...notes.map((n) => el("p", { className: "note", textContent: n }))),
+    el("div", { className: "column" }, el("section", { className: "facts" }, el("h2", { textContent: t("compareNumbers") }), table(["stat", "mine", "theirs"], view.numbers)))];
+}
+
 /** Der Reiter: alles. */
 export function character(view) {
   if (view.problem) return [el("p", { className: "hint", textContent: view.problem })];
@@ -105,13 +118,9 @@ export function character(view) {
   const p = view.profile;
   const column = (...nodes) => el("div", { className: "column" }, ...nodes);
   if (!p) return [column(...weakAndSteps(view.advice)), column(view.pending ? waiting("more") : null)];
-  const table = el("table", {},
-    el("thead", {}, el("tr", {}, ...["stat", "today", "atStart"].map((k) => el("th", { scope: "col", textContent: t(k) })))),
-    el("tbody", {}, ...p.sheet.map((f) => el("tr", {},
-      el("th", { scope: "row", textContent: f.label }), el("td", { textContent: f.value }), el("td", { textContent: f.rest || "–" })))));
   return [
     column(...weakAndSteps(view.advice), weapon(p), p.skills.length ? facts(t("yourSkills"), p.skills, { sub: t("perSecond") }) : null),
     column(damage(p), p.life ? curve(t("yourLife"), t("lifeLevel"), p.life) : null,
-      el("section", { className: "facts" }, el("h2", { textContent: t("yourStats") }), table)),
+      el("section", { className: "facts" }, el("h2", { textContent: t("yourStats") }), table(["stat", "today", "atStart"], p.sheet))),
     el("p", { className: "note", textContent: t("fromBuild") })];
 }

@@ -1,6 +1,6 @@
 import { setLang, t } from "./i18n.js";
 import { drawMarket, resetRatings } from "./market.js";
-import { character } from "./advice.js";
+import { character, comparison } from "./advice.js";
 import { card, el, reasons } from "./render.js";
 
 const { core, event } = window.__TAURI__;
@@ -24,6 +24,7 @@ function draw(next) {
   document.querySelector(`[name=phase][value=${s.phase}]`).checked = true;
   $("budget").value = s.budget_divine;
   $("plan-go").disabled = !state.build;
+  $("compare-form").hidden = !state.build || !!state.build_error;
   $("lang").value = s.lang;
   $("hotkey").value = s.hotkey;
   $("advisor-key").value = s.advisor_key;
@@ -87,6 +88,7 @@ $("build-form").onsubmit = async (e) => {
     picks = [];
     $("plan-list").replaceChildren();
     resetRatings();
+    $("compare-result").replaceChildren();
     draw(next);
     $("build-chip").focus();
   } catch (message) {
@@ -202,7 +204,21 @@ $("settings-form").onsubmit = async (e) => {
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };
 
-const drawCharacter = async () => $("character").replaceChildren(...character(await core.invoke("advisor")));
+$("compare-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const button = $("compare-form").querySelector(".primary");
+  button.disabled = true;
+  $("compare-error").textContent = "";
+  $("compare-result").replaceChildren();
+  try {
+    $("compare-result").replaceChildren(...comparison(await core.invoke("compare_build", { source: $("compare-source").value })));
+  } catch (message) {
+    $("compare-error").textContent = message;
+  } finally {
+    button.disabled = false;
+  }
+};
+const drawCharacter = async () => $("character-view").replaceChildren(...character(await core.invoke("advisor")));
 event.listen("advisor", drawCharacter);
 event.listen("settings", async () => draw(await core.invoke("overview")));
 

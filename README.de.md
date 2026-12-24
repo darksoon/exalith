@@ -29,6 +29,9 @@ Der **Berater** öffnet sich mit F6 im Spiel, am rechten Rand. Er zeigt deine gr
 dir am meisten bringen (Passive, Gemmen, Runen, Salbung) samt dem, was sie tun, was auf deiner Waffe zählt und wie dein Schaden mit der Gemmenstufe wächst. In der App steht
 dasselbe ausführlicher unter „Charakter“. Grundlage ist der Build, den du geladen hast: Nach neuer Ausrüstung lädst du ihn neu.
 
+Du folgst einem Guide? Füge seinen Build unter „Charakter“ ein, und Exalith zeigt dir, was noch fehlt, das Wichtigste zuerst:
+Gemmen, Passive, Resistenzen und die Eigenschaften, die deiner Ausrüstung fehlen.
+
 ![Charakter in Exalith](site/charakter-de.webp)
 
 Die **Handelssuche** versteht Deutsch und Englisch: „rubinr“ oder „feuerwid“ tippen, Vorschlag nehmen, suchen. Neben

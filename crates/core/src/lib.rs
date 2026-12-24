@@ -12,6 +12,7 @@
 //! * [`search`]: freie Handelssuche
 //! * [`cache`]: kurzlebiger Zwischenspeicher
 //! * [`waystone`]: was eine Karte mit dem Build macht
+//! * [`compare`]: der eigene Build neben einem fremden
 //! * [`check`]: verbindet Item, Build und Markt
 
 pub mod advice;
@@ -19,6 +20,7 @@ pub mod build;
 pub mod cache;
 pub mod catalog;
 pub mod check;
+pub mod compare;
 pub mod listing;
 pub mod log;
 pub mod planner;

@@ -61,7 +61,17 @@
     <ol id="plan-list" class="picks"></ol>
   </section>
 
-  <section id="character" role="tabpanel" aria-labelledby="tab-character" hidden></section>
+  <section id="character" role="tabpanel" aria-labelledby="tab-character" hidden>
+    <div id="character-view" class="sheet"></div>
+    <form id="compare-form">
+      <h2 data-t="compareTitle"></h2>
+      <label for="compare-source" class="hint" data-t="compareHint"></label>
+      <textarea id="compare-source" rows="2" spellcheck="false" autocomplete="off" required></textarea>
+      <p id="compare-error" class="error" role="alert"></p>
+      <button class="primary" data-t="compareGo"></button>
+    </form>
+    <div id="compare-result" class="sheet" role="status"></div>
+  </section>
 
   <section id="market" role="tabpanel" aria-labelledby="tab-market" hidden>
     <form id="market-form">

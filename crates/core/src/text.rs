@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use valtrix_build::compare::{StatDelta, StatKey, Step as Move};
 use valtrix_poe_data::l10n;
 use valtrix_poe_data::trade_data::Lang as GameLang;
 use valtrix_pricecheck::market::MarketError;
@@ -9,6 +10,7 @@ use valtrix_pricecheck::market::MarketError;
 use crate::advice::{Action, HitKind, Step, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
+use crate::compare::Todo;
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
 use crate::waystone::Waystone;
 
@@ -404,11 +406,14 @@ pub fn build_unusable(lang: Lang) -> String {
 }
 
 pub fn who(class: &str, level: u32, lang: Lang) -> String {
-    let class = match lang {
+    format!("{}, {} {level}", class_name(class, lang), lang.pick("Stufe", "level"))
+}
+
+fn class_name(class: &str, lang: Lang) -> &str {
+    match lang {
         Lang::De => CLASSES.iter().find(|(en, _)| *en == class).map_or(class, |(_, de)| de),
         Lang::En => class,
-    };
-    format!("{class}, {} {level}", lang.pick("Stufe", "level"))
+    }
 }
 
 /// Klassen und Aszendenzen, wie der deutsche Client sie nennt.
@@ -469,6 +474,184 @@ pub fn slot(name: &str, lang: Lang) -> String {
         }
     }
     name.to_owned()
+}
+
+/// Ein Wert beider Builds: Name, deiner, der des anderen.
+pub fn number_pair(d: &StatDelta, lang: Lang) -> (String, String, String) {
+    let label = match d.key {
+        StatKey::Life => lang.pick("Leben", "Life"),
+        StatKey::EnergyShield => lang.pick("Energieschild", "Energy shield"),
+        StatKey::Mana => lang.pick("Mana", "Mana"),
+        StatKey::Spirit => lang.pick("Wille", "Spirit"),
+        StatKey::Ehp => lang.pick("Effektives Leben", "Effective life"),
+        StatKey::Armour => lang.pick("Rüstung", "Armour"),
+        StatKey::Evasion => lang.pick("Ausweichen", "Evasion"),
+        StatKey::FireRes => resistance(Element::Fire, lang),
+        StatKey::ColdRes => resistance(Element::Cold, lang),
+        StatKey::LightningRes => resistance(Element::Lightning, lang),
+        StatKey::ChaosRes => resistance(Element::Chaos, lang),
+        StatKey::Dps => lang.pick("Schaden pro Sekunde", "Damage per second"),
+        StatKey::Str => lang.pick("Stärke", "Strength"),
+        StatKey::Dex => lang.pick("Geschick", "Dexterity"),
+        StatKey::Int => lang.pick("Intelligenz", "Intelligence"),
+    };
+    let show = |v: Option<f64>| match v {
+        Some(v) if d.key.is_resist() => percent(v, lang),
+        Some(v) => lang.number(v.round()),
+        None => "–".to_owned(),
+    };
+    (label, show(d.mine), show(d.target))
+}
+
+/// Ein Schritt zum fremden Build: was tun, von wo nach wo, und was dahintersteckt.
+pub fn todo(t: &Todo, lang: Lang) -> (String, String, String) {
+    let gem = |name: &str| base_name(name, lang);
+    let from_to = |a: String, b: String| format!("{a} → {b}");
+    let lines = || t.lines.iter().map(|l| mod_line(l, lang)).collect::<Vec<_>>().join(", ");
+    let de = lang == Lang::De;
+    let plain = |label: String| (label, String::new(), String::new());
+    match &t.step {
+        Move::Ascendancy { target } => plain(if de {
+            format!("Aszendenz wechseln: {}", class_name(target, lang))
+        } else {
+            format!("Switch ascendancy: {target}")
+        }),
+        Move::Resist { key, mine, target } | Move::Stat { key, mine, target } => {
+            let (label, mine, target) = number_pair(
+                &StatDelta {
+                    key: *key,
+                    mine: Some(*mine),
+                    target: Some(*target),
+                },
+                lang,
+            );
+            let label = if de {
+                format!("Mehr {label}")
+            } else {
+                format!("More {}", label.to_lowercase())
+            };
+            (label, from_to(mine, target), String::new())
+        }
+        Move::AddSkill { skill, main } => (
+            if de {
+                format!("{} dazunehmen", gem(skill))
+            } else {
+                format!("Add {skill}")
+            },
+            String::new(),
+            if *main {
+                lang.pick("Der Hauptskill dieses Builds.", "The main skill of that build.")
+            } else {
+                String::new()
+            },
+        ),
+        Move::AddSupport { skill, support, .. } => plain(if de {
+            format!("{} an {}", gem(support), gem(skill))
+        } else {
+            format!("Link {support} to {skill}")
+        }),
+        Move::RemoveSupport { skill, support } => plain(if de {
+            format!("{} von {} lösen", gem(support), gem(skill))
+        } else {
+            format!("Unlink {support} from {skill}")
+        }),
+        Move::GemLevel {
+            gem: name,
+            mine,
+            target,
+        } => (
+            if de {
+                format!("Stufe von {}", gem(name))
+            } else {
+                format!("Level of {name}")
+            },
+            from_to(mine.to_string(), target.to_string()),
+            String::new(),
+        ),
+        Move::GemQuality {
+            gem: name,
+            mine,
+            target,
+        } => (
+            if de {
+                format!("Qualität von {}", gem(name))
+            } else {
+                format!("Quality of {name}")
+            },
+            from_to(percent(f64::from(*mine), lang), percent(f64::from(*target), lang)),
+            String::new(),
+        ),
+        Move::WeaponSets { skill, sets } => {
+            let sets = sets.iter().map(ToString::to_string).collect::<Vec<_>>().join(" + ");
+            plain(if de {
+                format!("{} auf Waffensatz {sets} legen", gem(skill))
+            } else {
+                format!("Use {skill} on weapon set {sets}")
+            })
+        }
+        Move::Keystone { take, .. } | Move::Notable { take, .. } => {
+            let name = passive(&t.node, lang);
+            let label = match (*take, de) {
+                (true, true) => format!("{name} nehmen"),
+                (true, false) => format!("Take {name}"),
+                (false, true) => format!("{name} zurückgeben"),
+                (false, false) => format!("Refund {name}"),
+            };
+            (label, String::new(), lines())
+        }
+        Move::Passives { take, refund } => plain(if de {
+            format!("Kleine Knoten: {take} nehmen, {refund} zurückgeben")
+        } else {
+            format!("Small passives: take {take}, refund {refund}")
+        }),
+        Move::Unique { slot, name } => (
+            gem(name),
+            String::new(),
+            if de {
+                format!("Einzigartig, {}", gear(slot, lang))
+            } else {
+                format!("Unique, {}", gear(slot, lang))
+            },
+        ),
+        Move::Gear { slot, .. } => (
+            if de {
+                format!("{} verbessern", gear(slot, lang))
+            } else {
+                format!("Improve: {}", gear(slot, lang))
+            },
+            String::new(),
+            match lines() {
+                l if l.is_empty() => l,
+                l if de => format!("Dir fehlt: {l}"),
+                l => format!("You are missing: {l}"),
+            },
+        ),
+        Move::Level { mine, target } => (
+            lang.pick("Charakterstufe", "Character level"),
+            from_to(mine.to_string(), target.to_string()),
+            String::new(),
+        ),
+    }
+}
+
+/// Die Platznamen aus der Spieldatei als die von Path of Building.
+fn gear(id: &str, lang: Lang) -> String {
+    let (name, second) = match id {
+        "Weapon" => ("Weapon 1", false),
+        "Offhand" => ("Weapon 2", false),
+        "Weapon2" => ("Weapon 1", true),
+        "Offhand2" => ("Weapon 2", true),
+        "Helm" => ("Helmet", false),
+        "BodyArmour" => ("Body Armour", false),
+        "Ring2" => ("Ring 2", false),
+        other => (other, false),
+    };
+    let name = slot(name, lang);
+    if second {
+        format!("{name} ({})", lang.pick("zweiter Satz", "second set"))
+    } else {
+        name
+    }
 }
 
 /// Das Gebiet liegt zu weit über der eigenen Stufe.

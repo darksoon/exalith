@@ -1,7 +1,9 @@
 //! Fertige Texte für die Oberfläche. Das JavaScript rechnet und übersetzt nichts.
 
 use exalith_core::advice::Ideas;
+use exalith_core::build::Build;
 use exalith_core::check::{CheckError, Checked};
+use exalith_core::compare::Compared;
 use exalith_core::planner::Suggestion;
 use exalith_core::profile::{Profile, Sheet};
 use exalith_core::search::Found;
@@ -394,4 +396,28 @@ fn sheet(p: &Profile, lang: Lang) -> Vec<Fact> {
         out.push(row(text::resistance(e, lang), true, &|s| s.resistances[i]));
     }
     out
+}
+
+/// Zwei Builds nebeneinander.
+#[derive(Debug, Clone, Serialize)]
+pub struct CompareView {
+    who: String,
+    same_class: bool,
+    steps: Vec<Fact>,
+    more: usize,
+    /// `value` ist dein Wert, `rest` der des anderen.
+    numbers: Vec<Fact>,
+}
+
+impl CompareView {
+    pub fn new(c: &Compared, target: &Build, lang: Lang) -> Self {
+        let fact = |(label, value, rest)| Fact { label, value, rest };
+        Self {
+            who: text::who(&target.class, target.level, lang),
+            same_class: c.same_class,
+            steps: c.todo.iter().map(|t| fact(text::todo(t, lang))).collect(),
+            more: c.more,
+            numbers: c.numbers.iter().map(|d| fact(text::number_pair(d, lang))).collect(),
+        }
+    }
 }

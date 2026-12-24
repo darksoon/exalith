@@ -17,6 +17,7 @@ use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
 use exalith_core::check::{Character, CheckError, Market, check};
+use exalith_core::compare::compare;
 use exalith_core::listing::Offer;
 use exalith_core::log::{self, Log, Place};
 use exalith_core::planner::{SLOTS, Step, plan};
@@ -32,7 +33,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, ShortcutState};
 use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
-use crate::view::{AdviceView, AdvisorView, CardView, FoundView, ProfileView, RatingView, SuggestionView};
+use crate::view::{AdviceView, AdvisorView, CardView, CompareView, FoundView, ProfileView, RatingView, SuggestionView};
 
 /// Was der Prüf-Thread tun soll.
 enum Job {
@@ -228,6 +229,19 @@ fn import_build(handle: AppHandle, app: State<'_, App>, source: String) -> Resul
     let _ = app.jobs.send(Job::Load(new.clone()));
     advise(&handle, new);
     Ok(overview_of(&app))
+}
+
+/// Der geladene Build neben einem fremden. Der fremde wird nicht gespeichert.
+#[tauri::command(async)]
+fn compare_build(app: State<'_, App>, source: &str) -> Result<CompareView, String> {
+    let lang = lock(&app.settings).lang;
+    let mine = lock(&app.build)
+        .clone()
+        .ok_or_else(|| text::problem(&CheckError::NoBuild, lang))?;
+    let problem = |e| text::build_problem(&e, lang);
+    let target = build::load(source).map_err(problem)?;
+    let compared = compare(&mine, &target).map_err(problem)?;
+    Ok(CompareView::new(&compared, &target, lang))
 }
 
 #[tauri::command]
@@ -819,6 +833,7 @@ fn main() {
             overview,
             save_settings,
             import_build,
+            compare_build,
             check_text,
             show_card,
             advisor,

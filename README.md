@@ -29,6 +29,9 @@ The **advisor** opens with F6 in the game, at the right edge. It shows your bigg
 you most (passives, gems, runes, anoints) and what they do, what counts on your weapon, and how your damage grows with the gem level. The app has the longer version under
 “Character”. It is based on the build you loaded, so load it again after changing gear.
 
+Following a guide? Paste its build under “Character” and Exalith lists what you are still missing, most important first:
+gems, passives, resistances and the modifiers your gear lacks.
+
 ![Character in Exalith](site/character-en.webp)
 
 The **trade search** understands German and English: type “ruby ri” or “fire res”, pick the suggestion, search. Next to
