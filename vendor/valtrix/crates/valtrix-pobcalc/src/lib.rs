@@ -448,16 +448,31 @@ pub struct MapMod {
 
 impl MapMod {
     pub fn player(name: &'static str, kind: &'static str, value: f64) -> Self {
-        Self { on: "player", name, kind, value }
+        Self {
+            on: "player",
+            name,
+            kind,
+            value,
+        }
     }
 
     pub fn enemy(name: &'static str, kind: &'static str, value: f64) -> Self {
-        Self { on: "enemy", name, kind, value }
+        Self {
+            on: "enemy",
+            name,
+            kind,
+            value,
+        }
     }
 
     /// Added to a number in the configuration.
     pub fn input(name: &'static str, value: f64) -> Self {
-        Self { on: "input", name, kind: "", value }
+        Self {
+            on: "input",
+            name,
+            kind: "",
+            value,
+        }
     }
 }
 
