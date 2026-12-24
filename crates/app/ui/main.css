@@ -40,6 +40,7 @@ legend { margin-bottom: 8px; padding: 0; }
 .goals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 /* float macht aus der Legende ein normales Rasterfeld. */
 .goals legend { float: left; grid-column: 1 / -1; padding: 78px 0 76px; margin: 0; font-size: 50px; line-height: 1; letter-spacing: -0.02em; font-weight: 700; }
+.home.compact::before { width: 390px; height: 246px; }
 .compact .goals legend { padding: 34px 0 26px; font-size: 38px; }
 .phase { display: flex; }
 fieldset label { cursor: pointer; }

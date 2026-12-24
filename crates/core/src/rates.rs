@@ -59,16 +59,20 @@ pub fn fetch(league: &str) -> Result<Rates, RatesError> {
         .user_agent(crate::USER_AGENT)
         .build()
         .into();
-    let mut last = RatesError::League(league.to_owned());
-    // Die jüngste Stunde fehlt manchmal noch.
-    for back in 1..=3 {
-        let url = format!("{URL}/{}", (now / 3600 - back) * 3600);
-        let text = agent
-            .get(&url)
+    newest(league, |back| {
+        agent
+            .get(format!("{URL}/{}", (now / 3600 - back) * 3600))
             .call()
             .and_then(|mut r| r.body_mut().with_config().limit(32 << 20).read_to_string())
-            .map_err(|e| RatesError::Network(e.to_string()))?;
-        match parse(&text, league) {
+            .map_err(|e| RatesError::Network(e.to_string()))
+    })
+}
+
+/// Die jüngste Stunde fehlt manchmal noch, dann tut es auch eine ältere.
+fn newest(league: &str, mut load: impl FnMut(u64) -> Result<String, RatesError>) -> Result<Rates, RatesError> {
+    let mut last = RatesError::League(league.to_owned());
+    for back in 1..=3 {
+        match load(back).and_then(|text| parse(&text, league)) {
             Ok(rates) => return Ok(rates),
             Err(e) => last = e,
         }
@@ -147,6 +151,19 @@ mod tests {
         assert_eq!(r.rate(Currency::Chaos), 12.5);
         assert_eq!(r.rate(Currency::Mirror), 0.0);
         assert!(!r.is_demo);
+    }
+
+    #[test]
+    fn a_missing_hour_falls_back_to_an_older_one() {
+        let json = serde_json::json!({"markets": [market(EX, 300.0, DIV, 1.0)]}).to_string();
+        let load = |back| {
+            if back < 3 {
+                Err(RatesError::Network("404".into()))
+            } else {
+                Ok(json.clone())
+            }
+        };
+        assert_eq!(newest("L", load).unwrap().rate(Currency::Divine), 300.0);
     }
 
     #[test]

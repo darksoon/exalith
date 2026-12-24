@@ -9,6 +9,12 @@ updates:
     groups:
       rust-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      # Belong to the vendored crates and only change together with them.
+      - dependency-name: "mlua"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "base64"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "deps"
   - package-ecosystem: "github-actions"

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lootwaage: one item, one answer</title>
+<meta name="description" content="A small Path of Exile 2 overlay with price check and upgrade planner. For Windows and Linux, in German and English, open source.">
+<link rel="canonical" href="https://lootwaage.sven-neurath.de/en/">
+<link rel="alternate" hreflang="de" href="https://lootwaage.sven-neurath.de/">
+<link rel="alternate" hreflang="en" href="https://lootwaage.sven-neurath.de/en/">
+<meta property="og:title" content="Lootwaage: one item, one answer">
+<meta property="og:description" content="A small Path of Exile 2 overlay with price check and upgrade planner. For Windows and Linux, in German and English, open source.">
+<meta property="og:image" content="https://lootwaage.sven-neurath.de/teilen-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#04171c">
+<link rel="icon" href="../favicon.png">
+<link rel="preload" href="../fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="../logo.png" alt="" width="38" height="38">Lootwaage</a>
+  <nav><a href="https://github.com/darksoon/lootwaage">GitHub</a><a href="../" lang="de">Deutsch</a></nav>
+</header>
+<main>
+<section class="hero">
+  <div class="in">
+    <h1>One item.<br>One answer.</h1>
+    <p class="lead">Press one key in Path of Exile 2 and Lootwaage tells you whether to wear an item, sell it or leave it. Calculated for your build.</p>
+    <p class="actions"><a class="primary" href="https://github.com/darksoon/lootwaage">View on GitHub<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="#probe">Try it here</a></p>
+  </div>
+</section>
+<section class="demo in" id="probe">
+  <div>
+    <h2>Four items on the ground</h2>
+    <p>Click one. You never get more than one answer and three reasons, and that goes for the game too.</p>
+    <div class="loot"><button type="button" aria-pressed="true" aria-controls="answer" data-i="0">Storm Loop, Topaz Ring</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="1">Ember Fist, Sirenscale Gloves</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="2">Owl Call, Chiming Staff</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="3">Rust Visor, Iron Helmet</button></div>
+    <p class="small">Example values.</p>
+  </div>
+  <div id="answer" aria-live="polite"><div class="answer" data-i="0"><article class="card" data-kind="wear"><header><h3>Wear it</h3><p class="item">Storm Loop</p></header><div class="body"><ul class="reasons"><li class="good">+30% damage</li><li class="good">Lightning resistance 66 → 75%</li><li class="good">+4% survivability</li></ul><p class="slot">Ring 2, replaces Pearl Ring</p><dl class="prices"><dt>Quick sale</dt><dt>If you wait</dt><dd>9 Exalted</dd><dd>15 Exalted</dd></dl></div></article></div><div class="answer" data-i="1" hidden><article class="card" data-kind="careful"><header><h3>Careful</h3><p class="item">Ember Fist</p></header><div class="body"><ul class="reasons"><li class="">Fire resistance 75 → 52%</li><li class="good">+18% damage</li></ul><p class="slot">Gloves, replaces Grim Grip</p><dl class="prices"><dt>Quick sale</dt><dt>If you wait</dt><dd>20 Exalted</dd><dd>40 Exalted</dd></dl></div></article></div><div class="answer" data-i="2" hidden><article class="card" data-kind="sell"><header><h3>Sell it</h3><p class="item">Owl Call</p></header><div class="body"><p class="problem">Does nothing for your build.</p><dl class="prices"><dt>Quick sale</dt><dt>If you wait</dt><dd>1.2 Divine</dd><dd>1.8 Divine</dd></dl></div></article></div><div class="answer" data-i="3" hidden><article class="card" data-kind="leave"><header><h3>Leave it</h3><p class="item">Rust Visor</p></header><div class="body"><p class="problem">Does nothing for your build.</p><dl class="prices"><dt>Quick sale</dt><dt>If you wait</dt><dd>0.4 Exalted</dd><dd>1 Exalted</dd></dl></div></article></div></div>
+</section>
+<section class="plan">
+  <div class="in">
+    <h2>And when nothing good drops?</h2>
+    <p>Tell the planner what you are missing and what it may cost. It searches real listings for every slot, calculates them in your build and puts the most gain per Divine at the top.</p>
+    <img src="../planer-en.webp" alt="The upgrade planner with four goals, a budget and the first suggestions" width="940" height="878" loading="lazy">
+  </div>
+</section>
+<section class="facts in">
+  <h2>Simple doesn’t mean sloppy</h2>
+  <div class="cols"><div><h3>Calculates like Path of Building</h3><p>The numbers come from the Path of Building Community engine. Paste your code or pobb.in link once and you are set.</p></div><div><h3>Leaves the game alone</h3><p>No memory reading, no automation. One key press copies one item, the same as pressing Ctrl+C yourself.</p></div><div><h3>Stays with you</h3><p>No account, no ads, no statistics. Your build and settings stay on your computer.</p></div></div>
+</section>
+<section class="get">
+  <div class="in">
+    <h2>Still in the works</h2>
+    <p>Lootwaage is brand new and still has to prove itself in the real game. There is no finished version to download yet. If you like, build it yourself already or send in ideas.</p>
+    <p class="actions"><a class="primary" href="https://github.com/darksoon/lootwaage">View on GitHub<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="https://github.com/darksoon/lootwaage/issues/new/choose">Report an idea or a bug</a></p>
+    <p class="small">Windows and Linux. German and English. Free and open source.</p>
+  </div>
+</section>
+</main>
+<footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
+<p><a href="https://sven-neurath.de/impressum/">Imprint</a><a href="https://sven-neurath.de/datenschutz/">Privacy</a></p></div></footer>
+<script src="../site.js" defer></script>
+</body>
+</html>
