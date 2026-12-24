@@ -46,6 +46,13 @@
     "license": "GPL-3.0-or-later",
     "licenseFile": "../../LICENSE",
     "shortDescription": "Ein Item, eine Antwort. Für Path of Exile 2.",
-    "resources": { "../../THIRD-PARTY.md": "THIRD-PARTY.md" }
+    "resources": {
+      "../../THIRD-PARTY.md": "THIRD-PARTY.md",
+      "../../vendor/valtrix/LICENSE": "licenses/Valtrix.txt",
+      "../../vendor/valtrix/crates/valtrix-pobcalc/assets/LICENSE-PathOfBuilding.md": "licenses/PathOfBuilding.md",
+      "../../vendor/luajit-src/LICENSE": "licenses/luajit-src.txt",
+      "../../vendor/luajit-src/luajit2/COPYRIGHT": "licenses/LuaJIT.txt",
+      "ui/fonts/OFL.txt": "licenses/Barlow-OFL.txt"
+    }
   }
 }

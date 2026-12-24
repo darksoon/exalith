@@ -51,7 +51,11 @@ pub struct Change {
 impl Change {
     pub fn between(old: &Stats, new: &Stats) -> Self {
         Self {
-            damage_pct: pct(old.dps, new.dps),
+            damage_pct: if old.dps > 0.0 {
+                pct(old.dps, new.dps)
+            } else {
+                pct(old.full_dps, new.full_dps)
+            },
             survival_pct: pct(old.ehp, new.ehp),
             resist: [
                 (old.fire, new.fire),
@@ -151,6 +155,9 @@ impl Change {
                 ));
             }
         }
+        if self.spirit >= 1.0 {
+            out.push((self.spirit * 0.2, Reason::Spirit { change: self.spirit }));
+        }
         if self.speed >= 1.0 {
             out.push((self.speed, Reason::Speed { change: self.speed }));
         }
@@ -185,19 +192,49 @@ pub struct PriceRange {
     pub ex_per_divine: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Attribute {
+    Strength,
+    Dexterity,
+    Intelligence,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Reason {
-    Damage { pct: f64 },
-    Survival { pct: f64 },
-    Resist { element: Element, from: f64, to: f64 },
-    Spirit { change: f64 },
-    Speed { change: f64 },
+    /// Der Charakter ist noch nicht auf dieser Stufe.
+    NeedsLevel {
+        level: u32,
+    },
+    /// So viel fehlt nach dem Tausch.
+    NeedsAttribute {
+        attribute: Attribute,
+        missing: f64,
+    },
+    Damage {
+        pct: f64,
+    },
+    Survival {
+        pct: f64,
+    },
+    Resist {
+        element: Element,
+        from: f64,
+        to: f64,
+    },
+    Spirit {
+        change: f64,
+    },
+    Speed {
+        change: f64,
+    },
 }
 
 impl Reason {
     pub fn is_good(&self) -> bool {
         match *self {
+            Self::NeedsLevel { .. } | Self::NeedsAttribute { .. } => false,
             Self::Damage { pct } | Self::Survival { pct } => pct > 0.0,
             Self::Resist { from, to, .. } => to > from,
             Self::Spirit { change } | Self::Speed { change } => change > 0.0,
@@ -222,9 +259,24 @@ pub enum VerdictKind {
     Unknown,
 }
 
+/// Warum die Antwort eingeschränkt ist.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hint {
+    /// Die Werte sind noch verborgen.
+    Unidentified,
+    /// Der Build hat keinen Schadensskill gewählt, Waffen lassen sich nicht vergleichen.
+    NoDamageSkill,
+    /// Fläschchen und Talismane ändern an den Zahlen von Path of Building nichts.
+    NotCalculable,
+    /// Passt an keinen Platz des Builds.
+    NoSlot,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Verdict {
     pub kind: VerdictKind,
+    pub hint: Option<Hint>,
     pub score: Option<f64>,
     /// PoB-Name des Platzes, für den das Item am besten passt.
     pub slot: Option<String>,
@@ -241,6 +293,8 @@ pub struct Fit {
     pub slot: String,
     pub replaces: Option<String>,
     pub change: Change,
+    /// Was zum Tragen fehlt: Stufe oder Attribute.
+    pub missing: Vec<Reason>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -269,7 +323,9 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
     });
     let score = best.map(|f| f.change.score(rules.goal, rules.phase));
     let upgrade = score.is_some_and(|s| s >= UPGRADE_FROM);
-    let warnings = best.map(|f| f.change.warnings()).unwrap_or_default();
+    let warnings: Vec<Reason> = best
+        .map(|f| [f.missing.clone(), f.change.warnings()].concat())
+        .unwrap_or_default();
 
     let kind = match (upgrade, price) {
         (true, _) if warnings.is_empty() => VerdictKind::Wear,
@@ -296,6 +352,7 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
 
     Verdict {
         kind,
+        hint: None,
         score,
         slot: best.map(|f| f.slot.clone()),
         replaces: best.and_then(|f| f.replaces.clone()),
@@ -331,6 +388,7 @@ mod tests {
             slot: "Ring 1".into(),
             replaces: Some("Alt".into()),
             change: Change::between(&old, &new),
+            missing: Vec::new(),
         }
     }
 
@@ -348,6 +406,16 @@ mod tests {
         let v = judge(Some(&[fit(|s| s.dps = 1140.0)]), None, Rules::default());
         assert_eq!(v.kind, VerdictKind::Wear);
         assert!(matches!(v.reasons[0], Reason::Damage { pct } if (pct - 14.0).abs() < 1e-6));
+    }
+
+    #[test]
+    fn an_upgrade_you_cannot_equip_yet_is_never_a_plain_yes() {
+        let mut f = fit(|s| s.dps = 1400.0);
+        f.missing = vec![Reason::NeedsLevel { level: 75 }];
+        let v = judge(Some(&[f]), None, Rules::default());
+        assert_eq!(v.kind, VerdictKind::Careful);
+        assert_eq!(v.reasons[0], Reason::NeedsLevel { level: 75 });
+        assert!(v.reasons[1].is_good());
     }
 
     #[test]
@@ -381,6 +449,7 @@ mod tests {
             slot: "Ring 1".into(),
             replaces: None,
             change: Change::between(&old, &new),
+            missing: Vec::new(),
         };
         assert_eq!(judge(Some(&[f]), None, Rules::default()).kind, VerdictKind::Wear);
     }

@@ -1,6 +1,7 @@
 //! Ein Angebot der Handelsseite (JSON) als englischer Item-Text, den Path of Building liest.
 
 use serde_json::Value;
+use valtrix_poe_data::item::Requirements;
 use valtrix_pricecheck::currency::{Currency, Price};
 use valtrix_pricecheck::trade::strip_markup;
 
@@ -15,6 +16,7 @@ pub struct Offer {
     pub text: String,
     /// Mod-Zeilen (Englisch), für die Anzeige.
     pub lines: Vec<String>,
+    pub needs: Requirements,
 }
 
 /// `None` ohne lesbaren Preis in bekannter Währung oder bei unidentifizierten Items.
@@ -91,7 +93,23 @@ pub fn offer(v: &Value) -> Option<Offer> {
         price,
         text: out.join("\n"),
         lines,
+        needs: requirements(item),
     })
+}
+
+fn requirements(item: &Value) -> Requirements {
+    let mut out = Requirements::default();
+    for r in item["requirements"].as_array().into_iter().flatten() {
+        let value = r["values"][0][0].as_str().and_then(|v| v.parse().ok());
+        match strip_markup(r["name"].as_str().unwrap_or_default()).as_str() {
+            "Level" => out.level = value,
+            "Str" | "Strength" => out.str = value,
+            "Dex" | "Dexterity" => out.dex = value,
+            "Int" | "Intelligence" => out.int = value,
+            _ => {}
+        }
+    }
+    out
 }
 
 fn quality(item: &Value) -> Option<u32> {
@@ -113,6 +131,8 @@ mod tests {
         json!({"id": "a", "listing": {"price": {"amount": 3, "currency": "divine"}},
             "item": {"name": "Hate Grip", "typeLine": "Ruby Ring", "baseType": "Ruby Ring", "rarity": "Rare",
                 "ilvl": 41, "identified": true, "corrupted": true,
+                "requirements": [{"name": "Level", "values": [["36", 0]]},
+                    {"name": "[Intelligence|Int]", "values": [["64", 0]]}],
                 "properties": [{"name": "[Quality]", "values": [["+12%", 1]]}],
                 "implicitMods": [{"description": "+20% to [Resistances|Fire Resistance]"}],
                 "explicitMods": [{"description": "+98 to maximum Life"}]}})
@@ -126,6 +146,7 @@ mod tests {
         assert!(o.text.contains("Quality: +12%"));
         assert!(o.text.contains("+20% to Fire Resistance (implicit)"));
         assert!(o.text.ends_with("Corrupted"));
+        assert_eq!((o.needs.level, o.needs.int, o.needs.str), (Some(36), Some(64), None));
         assert_eq!(o.lines, ["+20% to Fire Resistance", "+98 to maximum Life"]);
     }
 

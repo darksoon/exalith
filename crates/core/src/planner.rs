@@ -1,6 +1,7 @@
 //! Upgrade-Planer: je Ausrüstungsplatz Angebote suchen, jedes durch Path of Building
 //! rechnen und nach Gewinn pro Divine sortieren.
 
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
@@ -27,6 +28,9 @@ pub const SLOTS: [&str; 10] = [
 
 /// So viele Angebote holt die Handelsseite mit einer Anfrage.
 const OFFERS: usize = 10;
+/// Gibt es mehr Treffer, als die Handelsseite nennt, sind das nur die billigsten. Dann kommt eine
+/// zweite Suche ab diesem Anteil am Budget dazu.
+const UPPER_BAND: f64 = 0.4;
 /// Mehr Bedingungen lehnt die Handelsseite ohne Anmeldung oft als zu komplex ab.
 const MAX_STATS: usize = 6;
 /// Anteil am mittleren Wurf, den ein Angebot mindestens haben soll.
@@ -72,7 +76,8 @@ pub enum Step<'a> {
     Found(&'a Suggestion),
 }
 
-/// Für jeden Platz höchstens zwei Suchen und ein Abruf. `progress` bekommt jeden Zwischenstand.
+/// Für jeden Platz höchstens drei Suchen und zwei Abrufe. Jedes Angebot kommt nur einmal vor, die
+/// Gewinne gelten einzeln. `progress` bekommt jeden Zwischenstand.
 pub fn plan(
     character: &Character,
     market: &Market,
@@ -84,6 +89,7 @@ pub fn plan(
 ) -> Result<Plan, CheckError> {
     let rates = market.rates()?;
     let mut out = Plan::default();
+    let mut taken = HashSet::new();
     for slot in slots {
         if cancel.load(Ordering::Relaxed) {
             break;
@@ -95,7 +101,16 @@ pub fn plan(
                 error,
             });
         };
-        match best_for_slot(character, market, rules, budget_divine, slot, &rates, cancel) {
+        match best_for_slot(
+            character,
+            market,
+            rules,
+            budget_divine,
+            slot,
+            &rates,
+            &mut taken,
+            cancel,
+        ) {
             Ok(Some(s)) => {
                 progress(Step::Found(&s));
                 out.suggestions.push(s);
@@ -115,6 +130,7 @@ pub fn plan(
     Ok(out)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn best_for_slot(
     character: &Character,
     market: &Market,
@@ -122,6 +138,7 @@ fn best_for_slot(
     budget_divine: f64,
     slot: &str,
     rates: &Rates,
+    taken: &mut HashSet<String>,
     cancel: &AtomicBool,
 ) -> Result<Option<Suggestion>, CheckError> {
     let mode = match rules.goal {
@@ -136,37 +153,46 @@ fn best_for_slot(
         return Ok(None);
     }
 
-    let mut found = None;
-    for need in [3, 2] {
-        let body = query(
-            &weights.category,
-            &stats,
-            need.min(stats.len()),
-            budget_divine * ex_per_divine,
-            character.build.level,
-        );
-        let (id, _, ids) = market.trade.search_ids(&body, cancel)?;
-        if !ids.is_empty() {
-            found = Some((id, ids));
-            break;
-        }
-    }
-    let Some((query_id, ids)) = found else {
-        return Ok(None);
+    let max_ex = budget_divine * ex_per_divine;
+    let search = |need: usize, min_ex: f64| {
+        let need = need.min(stats.len());
+        let body = query(&weights.category, &stats, need, (min_ex, max_ex), character.build.level);
+        market.trade.search_ids(&body, cancel)
     };
+    // (Suche, Angebote daraus)
+    let mut offers: Vec<(String, Value)> = Vec::new();
+    for need in [3, 2] {
+        let (id, total, ids) = search(need, 0.0)?;
+        if ids.is_empty() {
+            continue;
+        }
+        let upper = if total > ids.len() {
+            Some(search(need, max_ex * UPPER_BAND)?).filter(|(_, _, ids)| !ids.is_empty())
+        } else {
+            None
+        };
+        let n = if upper.is_some() { OFFERS / 2 } else { OFFERS };
+        for (id, ids) in std::iter::once((id, ids)).chain(upper.map(|(id, _, ids)| (id, ids))) {
+            let raw = market.trade.fetch_raw(&spread(&ids, n), &id, cancel)?;
+            offers.extend(raw.into_iter().map(|r| (id.clone(), r)));
+        }
+        break;
+    }
 
-    let mut best: Option<(f64, Offer, Verdict, f64)> = None;
-    for raw in market.trade.fetch_raw(&spread(&ids, OFFERS), &query_id, cancel)? {
-        let Some(o) = offer(&raw) else { continue };
+    let mut best: Option<(f64, Offer, Verdict, f64, String)> = None;
+    for (query_id, raw) in offers {
+        let Some(o) = offer(&raw).filter(|o| !taken.contains(&o.id)) else {
+            continue;
+        };
         let price_ex = rates.to_exalted(o.price);
-        if price_ex <= 0.0 || price_ex > budget_divine * ex_per_divine * 1.001 {
+        if price_ex <= 0.0 || price_ex > max_ex * 1.001 {
             continue;
         }
         // Ein Angebot, das PoB nicht versteht, darf den Platz nicht verderben.
-        let Ok(mut fits) = character.fits(&o.text) else {
+        let Ok(mut fits) = character.fits(&o.text, &o.needs) else {
             continue;
         };
-        fits.retain(|f| f.slot == slot && f.change.speed > -MAX_SPEED_LOSS);
+        fits.retain(|f| f.slot == slot && f.missing.is_empty() && f.change.speed > -MAX_SPEED_LOSS);
         let verdict = judge(Some(&fits), None, rules);
         if !matches!(verdict.kind, VerdictKind::Wear | VerdictKind::Careful) {
             continue;
@@ -179,10 +205,11 @@ fn best_for_slot(
             score * 0.5
         };
         if best.as_ref().is_none_or(|(k, ..)| key > *k) {
-            best = Some((key, o, verdict, price_ex));
+            best = Some((key, o, verdict, price_ex, query_id));
         }
     }
-    Ok(best.map(|(key, o, verdict, price_ex)| {
+    Ok(best.map(|(key, o, verdict, price_ex, query_id)| {
+        taken.insert(o.id.clone());
         let price_divine = price_ex / ex_per_divine;
         Suggestion {
             slot: slot.to_owned(),
@@ -220,7 +247,7 @@ fn wanted(weights: &TradeWeights, goal: Goal) -> Vec<(String, f64)> {
     out
 }
 
-fn query(category: &str, stats: &[(String, f64)], need: usize, max_ex: f64, level: u32) -> Value {
+fn query(category: &str, stats: &[(String, f64)], need: usize, price_ex: (f64, f64), level: u32) -> Value {
     let filters: Vec<Value> = stats
         .iter()
         .map(|(id, min)| json!({"id": id, "value": {"min": min}}))
@@ -236,7 +263,7 @@ fn query(category: &str, stats: &[(String, f64)], need: usize, max_ex: f64, leve
                 }},
                 "req_filters": {"filters": {"lvl": {"max": level.max(1)}}},
                 // Ohne Währung rechnet die Handelsseite in Exalted um.
-                "trade_filters": {"filters": {"price": {"max": max_ex.ceil()}}}
+                "trade_filters": {"filters": {"price": {"min": price_ex.0.floor(), "max": price_ex.1.ceil()}}}
             }
         },
         "sort": {"price": "asc"}
@@ -267,9 +294,18 @@ mod tests {
 
     #[test]
     fn query_respects_budget_and_level() {
-        let q = query("accessory.ring", &[("explicit.stat_1".into(), 12.0)], 1, 599.2, 64);
+        let q = query(
+            "accessory.ring",
+            &[("explicit.stat_1".into(), 12.0)],
+            1,
+            (239.7, 599.2),
+            64,
+        );
         let f = &q["query"]["filters"];
-        assert_eq!(f["trade_filters"]["filters"]["price"]["max"], 600.0);
+        assert_eq!(
+            f["trade_filters"]["filters"]["price"],
+            json!({"min": 239.0, "max": 600.0})
+        );
         assert_eq!(f["req_filters"]["filters"]["lvl"]["max"], 64);
         assert_eq!(q["query"]["stats"][0]["type"], "count");
     }

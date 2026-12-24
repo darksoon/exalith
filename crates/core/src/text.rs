@@ -8,7 +8,7 @@ use valtrix_pricecheck::market::MarketError;
 
 use crate::build::BuildError;
 use crate::check::CheckError;
-use crate::verdict::{Element, PriceRange, Reason, Trust, Verdict, VerdictKind};
+use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -82,6 +82,22 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
         Lang::En => format!("{}% {en}", lang.signed(v)),
     };
     match r {
+        Reason::NeedsLevel { level } => match lang {
+            Lang::De => format!("Braucht Stufe {level}"),
+            Lang::En => format!("Requires level {level}"),
+        },
+        Reason::NeedsAttribute { attribute, missing } => {
+            let name = match attribute {
+                Attribute::Strength => lang.pick("Stärke", "Strength"),
+                Attribute::Dexterity => lang.pick("Geschick", "Dexterity"),
+                Attribute::Intelligence => lang.pick("Intelligenz", "Intelligence"),
+            };
+            let missing = lang.number(missing.ceil());
+            match lang {
+                Lang::De => format!("Dir fehlen {missing} {name}"),
+                Lang::En => format!("You lack {missing} {name}"),
+            }
+        }
         Reason::Damage { pct } => more_less(*pct, "Schaden", "damage"),
         Reason::Survival { pct } => more_less(*pct, "Überleben", "survivability"),
         Reason::Speed { change } => more_less(*change, "Lauftempo", "movement speed"),
@@ -98,6 +114,27 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
 
 /// Ein Satz, wenn das Urteil keine Gründe nennt.
 pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
+    if let Some(hint) = v.hint {
+        let (de, en) = match hint {
+            Hint::Unidentified => (
+                "Erst identifizieren, dann noch einmal drücken.",
+                "Identify it first, then press the key again.",
+            ),
+            Hint::NoDamageSkill => (
+                "In deinem Build ist kein Schadensskill gewählt. Schaden kann ich so nicht vergleichen.",
+                "Your build has no damage skill selected, so damage can't be compared.",
+            ),
+            Hint::NotCalculable => (
+                "Fläschchen und Talismane lassen sich nicht im Build durchrechnen.",
+                "Flasks and charms can't be calculated in your build.",
+            ),
+            Hint::NoSlot => (
+                "Passt an keinen Platz in deinem Build.",
+                "Doesn't fit any slot in your build.",
+            ),
+        };
+        return Some(lang.pick(de, en));
+    }
     if !v.reasons.is_empty() {
         return None;
     }
@@ -193,6 +230,13 @@ pub fn build_problem(e: &BuildError, lang: Lang) -> String {
             "The link can't be loaded. Is it correct, and are you online?",
         ),
     }
+}
+
+pub fn build_unusable(lang: Lang) -> String {
+    lang.pick(
+        "Path of Building kann deinen Build nicht rechnen. Bitte neu exportieren und laden.",
+        "Path of Building can't calculate your build. Please export and load it again.",
+    )
 }
 
 /// PoB nennt die Plätze englisch.

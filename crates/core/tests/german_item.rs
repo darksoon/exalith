@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 
 use lootwaage_core::build;
 use lootwaage_core::check::{Character, check};
-use lootwaage_core::verdict::{Rules, VerdictKind};
+use lootwaage_core::verdict::{Hint, Reason, Rules, VerdictKind};
 
 const DE: &str = "Gegenstandsklasse: Ringe
 Seltenheit: Selten
@@ -79,4 +79,27 @@ fn an_unidentified_item_is_not_judged() {
 #[test]
 fn other_clipboard_text_is_an_error() {
     assert!(check("hallo", None, None, Rules::default(), &AtomicBool::new(false)).is_err());
+}
+
+/// Ein zu hohes Item darf nie glatt "Anziehen" heißen, und Verborgenes wird nicht geschätzt.
+#[test]
+fn unmet_requirements_and_flasks_are_named() {
+    on_big_stack(|| {
+        let xml = include_str!("../../../vendor/valtrix/tests/fixtures/build/pob-build.xml");
+        let low = xml.replacen("level=\"91\"", "level=\"20\"", 1);
+        let character = Character::new(build::load(&low).unwrap()).unwrap();
+        let cancel = AtomicBool::new(false);
+        let run = |text: &str| {
+            check(text, Some(&character), None, Rules::default(), &cancel)
+                .unwrap()
+                .verdict
+        };
+        let v = run(&EN.replace("+57 to maximum Life", "+190 to maximum Life"));
+        assert_eq!(v.kind, VerdictKind::Careful);
+        assert_eq!(v.reasons[0], Reason::NeedsLevel { level: 51 });
+
+        let flask = "Item Class: Life Flasks\nRarity: Normal\nUltimate Life Flask\n--------\nItem Level: 79\n";
+        let v = run(flask);
+        assert_eq!((v.kind, v.hint), (VerdictKind::Unknown, Some(Hint::NotCalculable)));
+    });
 }

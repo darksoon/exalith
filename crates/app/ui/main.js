@@ -15,7 +15,8 @@ function draw(next) {
   $("build-chip").textContent = state.build ? `${state.build.class}, ${t("level")} ${state.build.level}` : t("noBuild");
   $("build-chip").title = t("changeBuild");
   $("build-chip").setAttribute("aria-label", `${$("build-chip").textContent}. ${t("changeBuild")}`);
-  if (!state.build) $("build-form").hidden = false;
+  if (!state.build || state.build_error) $("build-form").hidden = false;
+  if (state.build_error) $("build-error").textContent = state.build_error;
   $("build-cancel").hidden = !state.build;
   document.querySelector(`[name=goal][value=${s.goal}]`).checked = true;
   document.querySelector(`[name=phase][value=${s.phase}]`).checked = true;
@@ -72,6 +73,7 @@ $("build-form").onsubmit = async (e) => {
     picks = [];
     $("plan-list").replaceChildren();
     draw(next);
+    $("build-chip").focus();
   } catch (message) {
     $("build-error").textContent = message;
   } finally {
@@ -92,6 +94,7 @@ function stopPlan() {
   if (!planning) return;
   core.invoke("stop_plan");
   setPlanning(false);
+  $("plan-go").focus();
   $("plan-status").textContent = t("planStopped");
 }
 $("plan-stop").onclick = stopPlan;
@@ -104,6 +107,7 @@ $("plan-form").onsubmit = async (e) => {
   $("plan-progress").value = 0;
   $("plan-status").textContent = t("starting");
   setPlanning(true);
+  $("plan-stop").focus();
   try {
     await core.invoke("start_plan");
   } catch (message) {
@@ -111,7 +115,10 @@ $("plan-form").onsubmit = async (e) => {
     $("plan-status").textContent = message;
   }
 };
-$("plan-form").onchange = () => {
+$("plan-form").onchange = async (e) => {
+  // Gleich merken: die Taste im Spiel urteilt nach demselben Ziel.
+  const form = new FormData(e.currentTarget);
+  await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) });
   if (picks.length && !planning) $("plan-status").textContent = t("stale");
 };
 
@@ -143,7 +150,9 @@ event.listen("plan", ({ payload: p }) => {
     $("plan-list").insertBefore(pick(p.suggestion), $("plan-list").children[index] ?? null);
     picks.splice(index, 0, p.suggestion);
   } else {
+    const focused = document.activeElement === $("plan-stop");
     setPlanning(false);
+    if (focused) $("plan-go").focus();
     const parts = [p.problem ?? t(picks.length ? "planDone" : "planNone")];
     if (picks.length && p.empty.length && !p.problem) parts.push(t("planEmpty", { slots: p.empty.join(", ") }));
     $("plan-status").textContent = parts.join(" ");
@@ -153,6 +162,7 @@ event.listen("plan", ({ payload: p }) => {
 // Item prüfen
 $("test-form").onsubmit = (e) => {
   e.preventDefault();
+  $("test-result").replaceChildren(el("p", { className: "status", textContent: t("checking") }));
   core.invoke("check_text", { item: $("test-item").value });
 };
 event.listen("card", ({ payload }) => $("test-result").replaceChildren(card(payload)));
@@ -163,6 +173,10 @@ $("hotkey").onkeydown = (e) => {
   if (e.key === "Tab") return;
   e.preventDefault();
   if (e.key in KEYS) return;
+  if (e.key === "Escape") {
+    $("hotkey").value = state.settings.hotkey;
+    return;
+  }
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
   $("hotkey").value = [...mods, e.code.replace(/^(Key|Digit)/, "")].join("+");
 };
@@ -173,5 +187,6 @@ $("settings-form").onsubmit = async (e) => {
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };
 
+event.listen("ready", async () => draw(await core.invoke("overview")));
 draw(await core.invoke("overview"));
 open("upgrades");

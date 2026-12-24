@@ -44,6 +44,8 @@ struct App {
     planning: Mutex<Option<Arc<AtomicBool>>>,
     card_at: Mutex<PhysicalPosition<f64>>,
     hotkey_error: Mutex<Option<String>>,
+    /// Path of Building konnte den gespeicherten Build nicht laden.
+    build_error: Mutex<Option<String>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -71,6 +73,7 @@ struct Overview {
     build: Option<BuildInfo>,
     league: String,
     hotkey_error: Option<String>,
+    build_error: Option<String>,
     version: &'static str,
 }
 
@@ -87,6 +90,7 @@ fn overview_of(app: &App) -> Overview {
         }),
         league: lock(&app.market).league.clone(),
         hotkey_error: lock(&app.hotkey_error).clone(),
+        build_error: lock(&app.build_error).clone(),
         version: env!("CARGO_PKG_VERSION"),
     }
 }
@@ -111,7 +115,10 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         *lock(&app.hotkey_error) = register(&handle, &settings.hotkey).err();
     }
     if settings.league != old.league {
-        *lock(&app.market) = Arc::new(Market::new(&settings.league));
+        app.next_check();
+        cancel_plan(&app);
+        let mut market = lock(&app.market);
+        *market = Arc::new(market.with_league(&settings.league));
     }
     settings.save(&app.path).map_err(|e| e.to_string())?;
     *lock(&app.settings) = settings;
@@ -272,6 +279,10 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
 
 #[tauri::command]
 fn stop_plan(app: State<'_, App>) {
+    cancel_plan(&app);
+}
+
+fn cancel_plan(app: &App) {
     if let Some(c) = lock(&app.planning).take() {
         c.store(true, Ordering::Relaxed);
     }
@@ -283,7 +294,13 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
     while let Ok(job) = jobs.recv() {
         let (window, item, cancel) = match job {
             Job::Load(build) => {
-                character = build.and_then(|b| Character::new(b).inspect_err(|e| tracing::error!("Build: {e}")).ok());
+                let app = handle.state::<App>();
+                let loaded = build.map(Character::new).transpose();
+                *lock(&app.build_error) = loaded.as_ref().err().map(|e| {
+                    tracing::error!("Build: {e}");
+                    text::build_unusable(lock(&app.settings).lang)
+                });
+                character = loaded.ok().flatten();
                 let _ = handle.emit_to("main", "ready", ());
                 continue;
             }
@@ -322,18 +339,35 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
     }
 }
 
+/// Eine Taste ohne Strg oder Alt wäre in allen Programmen weg, und Strg+C braucht das Kopieren selbst.
+fn usable(hotkey: &str) -> bool {
+    let parts: Vec<&str> = hotkey.split('+').collect();
+    let Some((key, mods)) = parts.split_last() else {
+        return false;
+    };
+    let function_key = key.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
+    let special = matches!(*key, "Escape" | "Backspace" | "Enter" | "Space");
+    let has = |m: &str| mods.contains(&m);
+    !special && (function_key || has("Ctrl") || has("Alt")) && !(*key == "C" && has("Ctrl"))
+}
+
 fn register(handle: &AppHandle, hotkey: &str) -> Result<(), String> {
+    if !usable(hotkey) {
+        return Err("nicht erlaubt".into());
+    }
     let shortcuts = handle.global_shortcut();
     let _ = shortcuts.unregister_all();
     shortcuts
         .on_shortcut(hotkey, |handle, _, event| {
-            if event.state() != ShortcutState::Pressed {
+            let app = handle.state::<App>();
+            if event.state() == ShortcutState::Pressed {
+                if let Ok(at) = handle.cursor_position() {
+                    *lock(&app.card_at) = at;
+                }
                 return;
             }
-            let app = handle.state::<App>();
-            if let Ok(at) = handle.cursor_position() {
-                *lock(&app.card_at) = at;
-            }
+            // Erst beim Loslassen kopieren: solange die Taste unten ist, leitet X11 alle Tasten
+            // hierher um, und das Spiel bekäme vom Strg+C nichts mit.
             let cancel = app.next_check();
             let _ = app.jobs.send(Job::Hotkey(cancel));
         })
@@ -426,6 +460,7 @@ fn main() {
                 jobs,
                 checking: Mutex::default(),
                 planning: Mutex::default(),
+                build_error: Mutex::default(),
                 card_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 hotkey_error: Mutex::new(register(&handle, &settings.hotkey).err()),
                 settings: Mutex::new(settings),
@@ -452,5 +487,20 @@ fn main() {
     if let Err(e) = result {
         tracing::error!("{e}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::usable;
+
+    #[test]
+    fn keys_that_would_break_typing_or_copying_are_refused() {
+        for ok in ["F4", "F12", "Ctrl+D", "Alt+Q", "Ctrl+Shift+C2"] {
+            assert!(usable(ok), "{ok}");
+        }
+        for bad in ["A", "Shift+A", "Ctrl+C", "Escape", "Ctrl+Enter", ""] {
+            assert!(!usable(bad), "{bad}");
+        }
     }
 }
