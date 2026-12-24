@@ -67,11 +67,13 @@ borderless window mode there.
 
 ## What it does not do
 
-- It doesn't read the game's memory, files or network traffic, and it doesn't automate anything. One key press copies
+- It doesn't read the game's memory or network traffic, and it doesn't automate anything. One key press copies
   one item, the same as pressing Ctrl+C yourself, and only while the game is in front.
+- Game files stay closed until you turn on “Follow where I play” in the settings. Exalith then reads the log `Client.txt`,
+  but only area and level. Chat and everything else is dropped at once, nothing is stored or sent.
 - It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a
   search and supplies the lists of item names and leagues. Exchange rates come from web.poecdn.com (GGG). A build link
-  you paste is loaded from that site, for example pobb.in.
+  you paste is loaded from that site, for example pobb.in. Only you can publish a build, on the website.
 - Prices are asking prices, never confirmed sales. The trade search is not an officially documented interface, so it
   can change or stop working. Exalith keeps to its rate limits.
 

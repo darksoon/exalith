@@ -19,3 +19,5 @@
 .curve .cross { stroke: var(--muted); stroke-width: 1; }
 .curve text { fill: var(--muted); font-size: 13px; }
 .curve text.value { fill: var(--text); font-size: 15px; font-weight: 600; }
+/* Warnung zum Gebiet: steht über allem, gilt gerade jetzt. */
+.place { background: var(--warn); color: var(--ink); border-radius: 8px; padding: 9px 13px; font-weight: 600; line-height: 1.35; }

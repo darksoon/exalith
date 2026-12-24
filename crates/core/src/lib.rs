@@ -19,6 +19,7 @@ pub mod cache;
 pub mod catalog;
 pub mod check;
 pub mod listing;
+pub mod log;
 pub mod planner;
 pub mod profile;
 pub mod rates;

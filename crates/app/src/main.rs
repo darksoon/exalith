@@ -9,12 +9,14 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
 use exalith_core::check::{Character, CheckError, Market, check};
 use exalith_core::listing::Offer;
+use exalith_core::log::{self, Log, Place};
 use exalith_core::planner::{SLOTS, Step, plan};
 use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
@@ -50,6 +52,16 @@ struct Advisor {
     pending: bool,
 }
 
+/// Was der Leser des Spiel-Logs gerade tut.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum LogState {
+    #[default]
+    Off,
+    Missing,
+    Reading,
+}
+
 struct App {
     path: PathBuf,
     settings: Mutex<Settings>,
@@ -71,6 +83,10 @@ struct App {
     advisor_at: Mutex<PhysicalPosition<f64>>,
     hotkey_error: Mutex<Option<String>>,
     advisor_key_error: Mutex<Option<String>>,
+    place: Mutex<Place>,
+    log: Mutex<LogState>,
+    /// Beendet den Leser des Spiel-Logs.
+    logging: Mutex<Arc<AtomicBool>>,
     /// Path of Building konnte den gespeicherten Build nicht laden.
     build_error: Mutex<Option<String>>,
 }
@@ -123,6 +139,7 @@ struct Overview {
     hotkey_error: Option<String>,
     advisor_key_error: Option<String>,
     build_error: Option<String>,
+    log: LogState,
     version: &'static str,
 }
 
@@ -145,6 +162,7 @@ fn overview_of(app: &App) -> Overview {
         hotkey_error: lock(&app.hotkey_error).clone(),
         advisor_key_error: lock(&app.advisor_key_error).clone(),
         build_error: lock(&app.build_error).clone(),
+        log: *lock(&app.log),
         version: env!("CARGO_PKG_VERSION"),
     }
 }
@@ -175,8 +193,14 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
     if settings.league != old.league {
         app.use_league(&settings.league);
     }
+    settings.log_path = settings.log_path.trim().to_owned();
     settings.save(&app.path).map_err(|e| e.to_string())?;
+    let log = |s: &Settings| (s.read_log, s.log_path.clone());
+    let restart = log(&settings) != log(&old) || *lock(&app.log) == LogState::Missing;
     *lock(&app.settings) = settings;
+    if restart {
+        follow_log(&handle);
+    }
     // Ziel, Phase und Sprache ordnen die Ratschläge neu.
     let _ = handle.emit("advisor", ());
     Ok(overview_of(&app))
@@ -299,7 +323,9 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
     };
     let who = lock(&app.build).as_ref().map(|b| text::who(&b.class, b.level, lang));
     let a = lock(&app.advisor);
+    let place = lock(&app.place).too_high().map(|p| text::too_high(p, lang));
     AdvisorView {
+        place,
         problem: match who {
             None => Some(text::problem(&CheckError::NoBuild, lang)),
             Some(_) => a.failed.then(|| text::build_unusable(lang)),
@@ -338,6 +364,70 @@ fn show_advisor(handle: AppHandle, app: State<'_, App>, width: f64, height: f64)
 #[tauri::command]
 fn hide_advisor(handle: AppHandle) -> tauri::Result<()> {
     handle.get_webview_window("advisor").map_or(Ok(()), |w| w.hide())
+}
+
+/// Verfolgt das Log des Spiels, wenn der Spieler es eingeschaltet hat, sonst endet hier alles.
+fn follow_log(handle: &AppHandle) {
+    let app = handle.state::<App>();
+    let stop = renew(&app.logging);
+    *lock(&app.place) = Place::default();
+    *lock(&app.log) = LogState::Off;
+    let (on, path) = {
+        let s = lock(&app.settings);
+        (s.read_log, s.log_path.clone())
+    };
+    if !on {
+        return;
+    }
+    let path = if path.is_empty() {
+        log::find()
+    } else {
+        Some(path.into())
+    };
+    let Some(mut log) = path.and_then(|p| Log::open(&p).ok()) else {
+        *lock(&app.log) = LogState::Missing;
+        return;
+    };
+    *lock(&app.log) = LogState::Reading;
+    let for_thread = handle.clone();
+    let spawned = std::thread::Builder::new().name("spiel-log".into()).spawn(move || {
+        let mut changed = true;
+        while !stop.load(Ordering::Relaxed) {
+            if changed {
+                moved(&for_thread, log.place(), &stop);
+            }
+            std::thread::sleep(Duration::from_secs(1));
+            // Beim Neustart des Spiels fehlt die Datei kurz.
+            changed = log.read().unwrap_or(false);
+        }
+    });
+    if let Err(e) = spawned {
+        tracing::error!("Spiel-Log: {e}");
+        *lock(&app.log) = LogState::Off;
+    }
+}
+
+/// Neues Gebiet oder neue Stufe: Akte oder Maps umstellen und die Fenster auffrischen.
+fn moved(handle: &AppHandle, place: &Place, stop: &AtomicBool) {
+    let app = handle.state::<App>();
+    {
+        let mut now = lock(&app.place);
+        // Unter der Sperre prüfen: ein abgelöster Leser darf nichts mehr eintragen.
+        if stop.load(Ordering::Relaxed) {
+            return;
+        }
+        now.clone_from(place);
+    }
+    let switched = place.phase().is_some_and(|phase| {
+        let mut s = lock(&app.settings);
+        let new = s.phase != phase;
+        s.phase = phase;
+        new && s.save(&app.path).is_ok()
+    });
+    if switched {
+        let _ = handle.emit_to("main", "settings", ());
+    }
+    let _ = handle.emit("advisor", ());
 }
 
 /// Rechnet Ratschläge und Profil im Voraus, damit sie im Spiel sofort da sind. Eigener Thread
@@ -754,12 +844,16 @@ fn main() {
                 advising: Mutex::default(),
                 card_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 advisor_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
+                place: Mutex::default(),
+                log: Mutex::default(),
+                logging: Mutex::default(),
                 hotkey_error: Mutex::new(item_key.err()),
                 advisor_key_error: Mutex::new(advisor_key.err()),
                 settings: Mutex::new(settings),
                 path,
             });
             advise(&handle, for_advisor);
+            follow_log(&handle);
             let for_worker = handle.clone();
             std::thread::Builder::new()
                 .name("pruefer".into())

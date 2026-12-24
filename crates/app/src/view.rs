@@ -235,6 +235,8 @@ pub struct ProfileView {
 #[derive(Debug, Clone, Serialize)]
 pub struct AdvisorView {
     pub who: Option<String>,
+    /// Warnung zum Gebiet, aus dem Log des Spiels.
+    pub place: Option<String>,
     pub problem: Option<String>,
     /// Es wird noch gerechnet.
     pub pending: bool,

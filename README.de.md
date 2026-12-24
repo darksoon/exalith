@@ -63,11 +63,13 @@ hilft der randlose Fenstermodus.
 
 ## Was es nicht tut
 
-- Es liest weder Speicher noch Dateien oder Netzverkehr des Spiels und automatisiert nichts. Ein Tastendruck kopiert
+- Es liest weder Speicher noch Netzverkehr des Spiels und automatisiert nichts. Ein Tastendruck kopiert
   ein Item, genau wie Strg+C von Hand, und nur, solange das Spiel vorne ist.
+- Spieldateien bleiben zu, bis du in den Einstellungen „Mitlesen, wo ich spiele“ einschaltest. Dann liest Exalith das Log
+  `Client.txt`, aber nur Gebiet und Stufe. Chat und alles andere wird sofort verworfen, nichts gespeichert oder verschickt.
 - Es schickt nichts über dich weg. Build und Einstellungen bleiben auf deinem Rechner. Die Handelsseite bekommt eine
   Suche und liefert die Listen der Itemnamen und Ligen. Wechselkurse kommen von web.poecdn.com (GGG). Ein eingefügter
-  Build-Link wird bei der jeweiligen Seite geladen, zum Beispiel pobb.in.
+  Build-Link wird bei der jeweiligen Seite geladen, zum Beispiel pobb.in. Einen Build veröffentlichst nur du selbst, auf der Website.
 - Preise sind Angebotspreise, nie bestätigte Verkäufe. Die Handelssuche ist keine offiziell dokumentierte
   Schnittstelle, sie kann sich ändern oder ausfallen. Exalith hält ihre Anfragelimits ein.
 

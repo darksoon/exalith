@@ -410,6 +410,18 @@ pub fn slot(name: &str, lang: Lang) -> String {
     name.to_owned()
 }
 
+/// Das Gebiet liegt zu weit über der eigenen Stufe.
+pub fn too_high((area, level): (u32, u32), lang: Lang) -> String {
+    match lang {
+        Lang::De => format!(
+            "Dieses Gebiet ist Stufe {area}, du bist Stufe {level}. Du bekommst weniger Erfahrung, und die Gegner sind stark für dich."
+        ),
+        Lang::En => format!(
+            "This area is level {area}, you are level {level}. You earn less experience, and the enemies are strong for you."
+        ),
+    }
+}
+
 /// Mehrzeilige Karte für die Kommandozeile.
 pub fn card(v: &Verdict, lang: Lang) -> String {
     let mut out = vec![headline(v.kind, lang).to_uppercase()];

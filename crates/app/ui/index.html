@@ -137,6 +137,15 @@
         <span class="unit"><input id="worth" type="number" min="0" step="any" required><span>Exalted</span></span>
         <p class="hint" data-t="worthHint"></p>
       </div>
+      <div class="field">
+        <label class="switch"><input id="read-log" type="checkbox"> <span data-t="readLog"></span></label>
+        <p class="hint" data-t="readLogHint"></p>
+        <p id="log-state" class="hint" role="status"></p>
+        <div id="log-path-field" hidden>
+          <label for="log-path" data-t="logPath"></label>
+          <input id="log-path" autocomplete="off" spellcheck="false" placeholder="…/Path of Exile 2/logs/Client.txt">
+        </div>
+      </div>
       <div class="row"><button class="primary" data-t="save"></button><span id="settings-status" role="status"></span></div>
     </form>
   </section>

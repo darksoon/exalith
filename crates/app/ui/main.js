@@ -36,6 +36,11 @@ function draw(next) {
   $("league").value = s.league;
   drawMarket(state);
   $("worth").value = s.worth_selling_ex;
+  $("read-log").checked = s.read_log;
+  $("log-path").value = s.log_path;
+  $("log-path-field").hidden = !s.log_path && state.log !== "missing";
+  $("log-state").textContent = state.log === "off" ? "" : t(state.log === "missing" ? "logMissing" : "logReading");
+  $("log-state").classList.toggle("error", state.log === "missing");
   $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
   $("version").textContent = `Exalith ${state.version}`;
   if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
@@ -191,13 +196,14 @@ for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"]]
 };
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value) });
-  $("settings-status").textContent = state.hotkey_error || state.advisor_key_error ? "" : t("saved");
+  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), read_log: $("read-log").checked, log_path: $("log-path").value });
+  $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.log === "missing" ? "" : t("saved");
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };
 
 const drawCharacter = async () => $("character").replaceChildren(...character(await core.invoke("advisor")));
 event.listen("advisor", drawCharacter);
+event.listen("settings", async () => draw(await core.invoke("overview")));
 
 event.listen("ready", async () => draw(await core.invoke("overview")));
 draw(await core.invoke("overview"));

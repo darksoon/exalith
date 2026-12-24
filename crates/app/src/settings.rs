@@ -19,6 +19,10 @@ pub struct Settings {
     pub advisor_key: String,
     pub budget_divine: f64,
     pub worth_selling_ex: f64,
+    /// Das Log des Spiels lesen. Nur auf ausdrücklichen Wunsch.
+    pub read_log: bool,
+    /// Leer: selbst suchen.
+    pub log_path: String,
     /// Der geladene Build als PoB-XML.
     pub build: Option<String>,
 }
@@ -34,6 +38,8 @@ impl Default for Settings {
             advisor_key: "F6".into(),
             budget_divine: 1.0,
             worth_selling_ex: Rules::default().worth_selling_ex,
+            read_log: false,
+            log_path: String::new(),
             build: None,
         }
     }
@@ -98,5 +104,6 @@ mod tests {
     fn unknown_or_missing_fields_are_fine() {
         let s: Settings = serde_json::from_str(r#"{"lang":"en","neu":1}"#).unwrap();
         assert_eq!((s.lang, s.hotkey.as_str()), (Lang::En, "F4"));
+        assert!(!s.read_log, "das Log bleibt zu, bis jemand es einschaltet");
     }
 }
