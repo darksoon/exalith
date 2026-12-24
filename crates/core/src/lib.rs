@@ -5,6 +5,7 @@
 //! * [`rates`]: Wechselkurse aus GGGs öffentlicher Währungsbörse
 //! * [`listing`]: Angebote der Handelsseite als Item-Text für Path of Building
 //! * [`planner`]: Upgrades je Ausrüstungsplatz, sortiert nach Gewinn pro Divine
+//! * [`profile`]: Charakterwerte, Waffenskalierung und Schadensverlauf
 //! * [`build`]: den eigenen Build laden
 //! * [`check`]: verbindet Item, Build und Markt
 
@@ -12,6 +13,7 @@ pub mod build;
 pub mod check;
 pub mod listing;
 pub mod planner;
+pub mod profile;
 pub mod rates;
 pub mod text;
 pub mod verdict;

@@ -14,6 +14,7 @@ Lootwaage: ein Item, eine Antwort. / One item, one answer.
 
   lootwaage check [ITEM.txt] [--build BUILD] [--offline]
   lootwaage plan --build BUILD [--budget DIVINE] [--slot \"Ring 1\"]
+  lootwaage profile --build BUILD      Charakterwerte als JSON / character sheet as JSON
 
   BUILD      PoB-Code, pobb.in-Link oder Datei / PoB code, pobb.in link or file
   ITEM.txt   im Spiel kopierter Text, sonst Standardeingabe / copied item text, else stdin
@@ -164,6 +165,10 @@ fn run(a: &Args) -> Result<(), Error> {
                     .map_or_else(|| "–".to_owned(), |e| text::problem(e, a.lang));
                 eprintln!("- {}: {why}", text::slot(&s.slot, a.lang));
             }
+        }
+        "profile" => {
+            let source = a.build.as_deref().ok_or("--build fehlt / is missing")?;
+            println!("{}", serde_json::to_string_pretty(&character(source)?.profile()?)?);
         }
         "" | "help" | "--help" | "-h" => println!("{HELP}"),
         "--version" | "-V" => println!("lootwaage {}", env!("CARGO_PKG_VERSION")),
