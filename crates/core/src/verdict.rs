@@ -268,6 +268,8 @@ pub enum VerdictKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Hint {
+    /// Keine Ausrüstung: für Karten zählt [`crate::waystone`].
+    Waystone,
     /// Die Werte sind noch verborgen.
     Unidentified,
     /// Der Build hat keinen Schadensskill gewählt, Waffen lassen sich nicht vergleichen.

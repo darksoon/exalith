@@ -20,6 +20,7 @@ use valtrix_pricecheck::valuation::{Confidence, ValuationConfig, run_valuation};
 use crate::build::Build;
 use crate::cache::Cache;
 use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, judge};
+use crate::waystone::Waystone;
 
 const RATES_FRESH: Duration = Duration::from_secs(3600);
 /// Nach einem Fehlschlag nicht bei jedem Tastendruck neu fragen.
@@ -289,6 +290,8 @@ pub(crate) fn pob(e: impl std::fmt::Display) -> CheckError {
 pub struct Checked {
     pub item: ItemData,
     pub verdict: Verdict,
+    /// Nur bei Wegsteinen mit Build: was die Karte mit ihm macht.
+    pub waystone: Option<Waystone>,
     /// Was nicht geklappt hat. Das Urteil gilt dann nur für den Rest.
     pub problems: Vec<CheckError>,
 }
@@ -308,12 +311,17 @@ pub fn check(
     let item = parse_item(text)?.item;
     let mut problems = Vec::new();
 
+    let map = item.item_class.as_deref().is_some_and(|c| c.starts_with("Waystone"));
+    let waystone = character
+        .filter(|_| map)
+        .and_then(|c| c.waystone(text).map_err(|e| problems.push(e)).ok()?);
     // Unidentifizierte Items haben keine Werte: PoB würde sie als leer und damit schlecht einstufen.
     let fits = character
-        .filter(|_| !item.flags.unidentified)
+        .filter(|_| !item.flags.unidentified && !map)
         .and_then(|c| c.fits(&english, &item.requirements).map_err(|e| problems.push(e)).ok());
     let hint = match (&fits, character) {
         _ if item.flags.unidentified => Some(Hint::Unidentified),
+        _ if map => Some(Hint::Waystone),
         (Some(f), _) if f.is_empty() => Some(Hint::NoSlot),
         (Some(f), _) if !f.iter().any(|f| calculable(&f.slot)) => Some(Hint::NotCalculable),
         (Some(_), Some(c)) if !c.has_damage => Some(Hint::NoDamageSkill),
@@ -339,6 +347,7 @@ pub fn check(
             ..judge(fits.as_deref(), price, rules)
         },
         item,
+        waystone,
         problems,
     })
 }

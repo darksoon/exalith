@@ -11,6 +11,7 @@
 //! * [`catalog`]: Itemnamen, Eigenschaften und Ligen zum Suchen
 //! * [`search`]: freie Handelssuche
 //! * [`cache`]: kurzlebiger Zwischenspeicher
+//! * [`waystone`]: was eine Karte mit dem Build macht
 //! * [`check`]: verbindet Item, Build und Markt
 
 pub mod advice;
@@ -26,6 +27,7 @@ pub mod rates;
 pub mod search;
 pub mod text;
 pub mod verdict;
+pub mod waystone;
 
 pub use valtrix_pobcalc::STACK_SIZE;
 pub use verdict::{Goal, Phase, Verdict, VerdictKind};

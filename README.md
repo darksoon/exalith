@@ -17,6 +17,11 @@ Hover an item, press one key, and Exalith tells you what to do with it:
 There are never more than three reasons. The numbers come from Path of Building's own calculation of *your* build
 and from real listings on the trade site.
 
+The same key works on **waystones**: Exalith calculates every dangerous line in your build and says how much less you can
+take, how much longer fights last and which line is to blame. Effects without a number (curses, ground effects) are listed separately.
+
+You can [click through all of this in your browser](https://exalith.sven-neurath.de/en/try/), with recorded answers and without installing anything.
+
 The **upgrade planner** works the other way round. Say what you are missing (damage, toughness, resistances) and what
 you want to spend. It searches every slot, calculates real listings in your build and ranks them by gain per Divine.
 

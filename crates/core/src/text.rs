@@ -10,6 +10,7 @@ use crate::advice::{Action, HitKind, Step, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
+use crate::waystone::Waystone;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -20,7 +21,7 @@ pub enum Lang {
 }
 
 impl Lang {
-    fn pick(self, de: &str, en: &str) -> String {
+    pub(crate) fn pick(self, de: &str, en: &str) -> String {
         match self {
             Self::De => de,
             Self::En => en,
@@ -86,6 +87,54 @@ pub fn resistance(e: Element, lang: Lang) -> String {
 
 pub fn percent(v: f64, lang: Lang) -> String {
     format!("{}{}", lang.number(v), lang.pick(" %", "%"))
+}
+
+/// Das Urteil über eine Karte.
+pub fn waystone_headline(w: &Waystone, lang: Lang) -> String {
+    if w.dangerous() {
+        lang.pick("Gefährlich", "Dangerous")
+    } else {
+        lang.pick("Machbar", "Doable")
+    }
+}
+
+/// Zuerst die Summe, dann die schlimmsten Zeilen. Jeweils mit der Angabe, ob sie gut ist.
+pub fn waystone_lines(w: &Waystone, lang: Lang) -> Vec<(String, bool)> {
+    let loss = |survival: f64, damage: f64| {
+        [Reason::Survival { pct: survival }, Reason::Damage { pct: damage }]
+            .iter()
+            .zip([survival, damage])
+            .filter(|(_, v)| *v <= -1.0)
+            .map(|(r, _)| reason(r, lang))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let all = loss(w.survival, w.damage);
+    if all.is_empty() {
+        return vec![(
+            lang.pick("Kostet deinen Build kaum etwas", "Costs your build next to nothing"),
+            true,
+        )];
+    }
+    let mut out = vec![(format!("{}: {all}", lang.pick("Zusammen", "In total")), false)];
+    out.extend(
+        w.hits
+            .iter()
+            .take(4)
+            .map(|h| (format!("{}: {}", h.text(lang), loss(h.survival, h.damage)), false)),
+    );
+    out
+}
+
+pub fn waystone_note(w: &Waystone, lang: Lang) -> Option<String> {
+    let felt = w.felt(lang);
+    (!felt.is_empty()).then(|| {
+        format!(
+            "{}: {}.",
+            lang.pick("Nicht eingerechnet", "Not included in the numbers"),
+            felt.join("; ")
+        )
+    })
 }
 
 /// Eine Schwachstelle: was, wie viel, und woran gemessen.
@@ -222,6 +271,10 @@ pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
             Hint::Unidentified => (
                 "Erst identifizieren, dann noch einmal drücken.",
                 "Identify it first, then press the key again.",
+            ),
+            Hint::Waystone => (
+                "Für eine Warnung zur Karte braucht es deinen Build, und auf dem Stein muss etwas Gefährliches stehen.",
+                "A map warning needs your build and at least one dangerous modifier on the waystone.",
             ),
             Hint::NoDamageSkill => (
                 "In deinem Build ist kein Schadensskill gewählt. Schaden kann ich so nicht vergleichen.",

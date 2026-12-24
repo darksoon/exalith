@@ -176,3 +176,51 @@ fn run() {
         std::fs::write(format!("{to}/{name}.json"), serde_json::to_string(&out).unwrap()).unwrap();
     }
 }
+
+/// Zwei Wegsteine zum Ausprobieren: erdachte Steine mit Zeilen aus dem Spiel, echt gerechnet.
+const STONES: [[&str; 2]; 2] = [
+    [
+        "Gegenstandsklasse: Wegsteine\nSeltenheit: Selten\nPfad der Asche\nWegstein (Level 15)\n--------\nGegenstandsstufe: 80\n--------\n24% erhöhter Monsterschaden\nMonsterschaden durchdringt 15% Elementarwiderstände\n-9% maximale Spielerwiderstände\n30% mehr Monsterleben\nSpieler werden periodisch verflucht mit Schwächen\n",
+        "Item Class: Waystones\nRarity: Rare\nAshen Path\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\n24% increased Monster Damage\nMonster Damage Penetrates 15% Elemental Resistances\n-9% maximum Player Resistances\n30% more Monster Life\nPlayers are periodically Cursed with Enfeeble\n",
+    ],
+    [
+        "Gegenstandsklasse: Wegsteine\nSeltenheit: Selten\nStille Senke\nWegstein (Level 15)\n--------\nGegenstandsstufe: 80\n--------\nMonster haben 90% erhöhte kritische Trefferchance\nMonster verursachen 6% des Schadens als extra Feuerschaden\nMonster haben 20% erhöhte Treffgenauigkeit\nGebiet hat stellenweise unterkühlenden Boden\n",
+        "Item Class: Waystones\nRarity: Rare\nSilent Hollow\nWaystone (Tier 15)\n--------\nItem Level: 80\n--------\nMonsters have 90% increased Critical Hit Chance\nMonsters deal 6% of Damage as Extra Fire\nMonsters have 20% increased Accuracy Rating\nArea has patches of Chilled Ground\n",
+    ],
+];
+
+#[test]
+#[ignore = "schreibt Dateien für die Website und fragt nach zwei Preisen"]
+fn record_stones() {
+    let run = || {
+        let cancel = AtomicBool::new(false);
+        let source = std::fs::read_to_string(std::env::var("DEMO_BUILD").unwrap()).unwrap();
+        let character = Character::new(build::load(&source).unwrap()).unwrap();
+        let market = Market::new("");
+        let rules = Rules::default();
+        for (i, (lang, name)) in [(Lang::De, "de"), (Lang::En, "en")].into_iter().enumerate() {
+            let stones = STONES.map(|stone| {
+                let text = stone[i];
+                let look = |market| patient(|| check(text, Some(&character), market, rules, &cancel));
+                let (first, last) = (look(None), look(Some(&market)));
+                let lines: Vec<&str> = text.lines().skip(7).collect();
+                json!({
+                    "base": text.lines().nth(3), "lines": lines, "text": text,
+                    "first": CardView::new(&first, lang, true), "last": CardView::new(&last, lang, false),
+                })
+            });
+            let to = std::env::var("DEMO_OUT").unwrap();
+            std::fs::write(
+                format!("{to}/stones-{name}.json"),
+                serde_json::to_string(&stones).unwrap(),
+            )
+            .unwrap();
+        }
+    };
+    std::thread::Builder::new()
+        .stack_size(exalith_core::STACK_SIZE)
+        .spawn(run)
+        .unwrap()
+        .join()
+        .unwrap();
+}

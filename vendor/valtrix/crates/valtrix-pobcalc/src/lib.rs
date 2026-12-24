@@ -437,6 +437,30 @@ pub enum ConfigValue {
     List(String),
 }
 
+/// One modifier of a map, by Path of Building's internal name.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct MapMod {
+    on: &'static str,
+    name: &'static str,
+    kind: &'static str,
+    value: f64,
+}
+
+impl MapMod {
+    pub fn player(name: &'static str, kind: &'static str, value: f64) -> Self {
+        Self { on: "player", name, kind, value }
+    }
+
+    pub fn enemy(name: &'static str, kind: &'static str, value: f64) -> Self {
+        Self { on: "enemy", name, kind, value }
+    }
+
+    /// Added to a number in the configuration.
+    pub fn input(name: &'static str, value: f64) -> Self {
+        Self { on: "input", name, kind: "", value }
+    }
+}
+
 /// A started Path of Building. Not `Send`: create it on the thread that uses it.
 pub struct Engine {
     lua: Lua,
@@ -544,6 +568,11 @@ impl Engine {
         let out = self.ask("anoints", ());
         let _ = self.lua.gc_collect();
         out
+    }
+
+    /// The build's numbers with a map's modifiers.
+    pub fn map(&self, mods: &[MapMod]) -> Result<Stats, Error> {
+        self.ask("map", self.lua.to_value(mods)?)
     }
 
     /// Every plain rune in the sockets of the worn items.

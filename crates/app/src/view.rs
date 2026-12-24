@@ -57,12 +57,33 @@ impl CardView {
     pub fn new(c: &Checked, lang: Lang, pending: bool) -> Self {
         let v = &c.verdict;
         let slot = slot(v, lang);
+        let (kind, headline, reasons, note) = match &c.waystone {
+            Some(w) => (
+                if w.dangerous() {
+                    VerdictKind::Careful
+                } else {
+                    VerdictKind::Wear
+                },
+                text::waystone_headline(w, lang),
+                text::waystone_lines(w, lang)
+                    .into_iter()
+                    .map(|(text, good)| Line { text, good })
+                    .collect(),
+                text::waystone_note(w, lang),
+            ),
+            None => (
+                v.kind,
+                text::headline(v.kind, lang),
+                lines(&v.reasons, lang),
+                text::note(v, lang),
+            ),
+        };
         Self {
-            kind: v.kind,
-            headline: text::headline(v.kind, lang),
+            kind,
+            headline,
             item: c.item.display_name().to_owned(),
-            reasons: lines(&v.reasons, lang),
-            note: text::note(v, lang),
+            reasons,
+            note,
             replaces: v.replaces.clone().filter(|_| slot.is_some()),
             slot,
             price: v.price.map(|p| PriceView {

@@ -17,6 +17,11 @@ Maus über ein Item, eine Taste drücken, und Exalith sagt dir, was du damit mac
 Mehr als drei Gründe gibt es nie. Die Zahlen kommen aus der Rechnung von Path of Building für *deinen* Build und aus
 echten Angeboten der Handelsseite.
 
+Dieselbe Taste geht auch auf **Wegsteinen**: Exalith rechnet jede gefährliche Zeile in deinem Build durch und sagt, wie viel
+weniger du aushältst, wie viel länger Kämpfe dauern und welche Zeile schuld ist. Was keine Zahl hat (Flüche, Bodeneffekte), steht extra da.
+
+Das alles kannst du [im Browser durchklicken](https://exalith.sven-neurath.de/try/), mit aufgezeichneten Antworten und ohne Installation.
+
 Der **Upgrade-Planer** geht den umgekehrten Weg. Du sagst, was dir fehlt (Schaden, Überleben, Resistenzen) und was es
 kosten darf. Er sucht für jeden Platz, rechnet echte Angebote in deinem Build durch und sortiert nach Gewinn pro Divine.
 
@@ -37,6 +42,10 @@ Speicher, die Listen mit Itemnamen und Ligen vier Stunden lang. „Neu laden“ 
 Auf [exalith.sven-neurath.de/builds](https://exalith.sven-neurath.de/builds/) wird aus einem Path-of-Building-Code ein Link mit
 Passivbaum, Gemmen und Ausrüstung, auf Deutsch und Englisch, ohne Konto. Wer ihn öffnet, lädt den Build als `.build`-Datei für das
 Spiel herunter, kopiert den Code oder fügt den Link in Exalith ein. Creator können ein Profil mit ihren Kanälen anlegen.
+Der [Planer](https://exalith.sven-neurath.de/planner/) setzt Punkte auf dem kürzesten Weg, zählt alle Werte zusammen und gibt den Baum an Path of Building und das Spiel weiter.
+Aus jedem Build kann ein Guide werden: eigene Texte je Abschnitt und Phase, YouTube und Twitch, und was man in welchem Akt wählt.
+Die [Akte-Liste](https://exalith.sven-neurath.de/acts/) zeigt alle dauerhaften Boni der Kampagne.
+Mit einem freiwilligen Konto (Steam) hast du eigene und gemerkte Builds auf jedem Gerät.
 
 ## Stand
 
