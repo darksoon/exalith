@@ -11,7 +11,7 @@ repository = "https://github.com/dvxzr/poe2-valtrix"
 [dependencies]
 # LuaJIT built from the vendored `luajit-src` (see vendor/luajit-src/Cargo.toml):
 # Path of Building's Lua code needs LuaJIT's newer syntax (`+=`, `?.`, `continue`).
-mlua = { version = "0.11", features = ["luajit", "vendored", "serialize"] }
+mlua = { version = "0.12", features = ["luajit", "vendored", "serialize"] }
 serde.workspace = true
 flate2.workspace = true
 thiserror.workspace = true
