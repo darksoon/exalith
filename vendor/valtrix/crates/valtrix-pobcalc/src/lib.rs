@@ -227,6 +227,8 @@ pub struct NodeGain {
     /// Passive skill id (the tree's node id).
     pub id: u32,
     pub name: String,
+    /// What it does, in the game's English words.
+    pub lines: Vec<String>,
     /// `Normal`, `Notable`, `Keystone`, `Socket`…
     pub kind: String,
     /// Points needed to reach it.
@@ -252,6 +254,8 @@ pub struct NodePower {
 #[serde(default)]
 pub struct SupportGain {
     pub name: String,
+    /// What it does, in the game's English words.
+    pub lines: Vec<String>,
     /// A rare lineage support, limited to one per character.
     pub lineage: bool,
     pub stats: Stats,
@@ -292,6 +296,8 @@ pub struct GemUp {
 pub struct Anoint {
     pub id: u32,
     pub name: String,
+    /// What it does, in the game's English words.
+    pub lines: Vec<String>,
     pub stats: Stats,
 }
 
@@ -308,6 +314,27 @@ pub struct Anoints {
     /// An amulet is worn.
     pub amulet: bool,
     pub nodes: Vec<Anoint>,
+}
+
+/// A rune in one socket of a worn item.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct RuneGain {
+    pub slot: String,
+    pub name: String,
+    /// What it does, in the game's English words.
+    pub lines: Vec<String>,
+    /// The rune that would be lost.
+    pub replaced: Option<String>,
+    pub stats: Stats,
+}
+
+/// Every plain rune in every different socket of the worn items.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Runes {
+    pub base: Stats,
+    pub options: Vec<RuneGain>,
 }
 
 /// A passive to allocate (with the path to it) or refund (with what depends on it).
@@ -515,6 +542,13 @@ impl Engine {
     /// Every notable that can be anointed on the amulet.
     pub fn anoints(&self) -> Result<Anoints, Error> {
         let out = self.ask("anoints", ());
+        let _ = self.lua.gc_collect();
+        out
+    }
+
+    /// Every plain rune in the sockets of the worn items.
+    pub fn runes(&self) -> Result<Runes, Error> {
+        let out = self.ask("runes", ());
         let _ = self.lua.gc_collect();
         out
     }

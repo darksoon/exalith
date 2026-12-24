@@ -21,7 +21,7 @@ The **upgrade planner** works the other way round. Say what you are missing (dam
 you want to spend. It searches every slot, calculates real listings in your build and ranks them by gain per Divine.
 
 The **advisor** opens with F6 in the game, at the right edge. It shows your biggest weak spots, the three steps that help
-you most, what counts on your weapon, and how your damage grows with the gem level. The app has the longer version under
+you most (passives, gems, runes, anoints) and what they do, what counts on your weapon, and how your damage grows with the gem level. The app has the longer version under
 “Character”. It is based on the build you loaded, so load it again after changing gear.
 
 ![Character in Exalith](site/character-en.webp)

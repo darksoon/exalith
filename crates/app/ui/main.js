@@ -14,7 +14,7 @@ function draw(next) {
   state = next;
   const s = state.settings;
   setLang(s.lang);
-  $("build-chip").textContent = state.build ? `${state.build.class}, ${t("level")} ${state.build.level}` : t("noBuild");
+  $("build-chip").textContent = state.build?.who ?? t("noBuild");
   $("build-chip").title = t("changeBuild");
   $("build-chip").setAttribute("aria-label", `${$("build-chip").textContent}. ${t("changeBuild")}`);
   if (!state.build || state.build_error) $("build-form").hidden = false;

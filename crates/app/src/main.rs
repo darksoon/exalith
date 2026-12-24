@@ -55,6 +55,8 @@ struct App {
     settings: Mutex<Settings>,
     market: Mutex<Arc<Market>>,
     build: Mutex<Option<Build>>,
+    /// Nur ein Buildwechsel zur Zeit, sonst rechnen Prüfer und Berater mit verschiedenen.
+    importing: Mutex<()>,
     jobs: Sender<Job>,
     /// Bricht die laufende Prüfung ab, wenn eine neue kommt.
     checking: Mutex<Arc<AtomicBool>>,
@@ -108,8 +110,7 @@ fn renew(switch: &Mutex<Arc<AtomicBool>>) -> Arc<AtomicBool> {
 
 #[derive(Serialize)]
 struct BuildInfo {
-    class: String,
-    level: u32,
+    who: String,
 }
 
 #[derive(Serialize)]
@@ -132,12 +133,12 @@ fn overview_of(app: &App) -> Overview {
         build: None,
         ..lock(&app.settings).clone()
     };
+    let lang = settings.lang;
     Overview {
-        categories: search::categories(settings.lang),
+        categories: search::categories(lang),
         settings,
         build: lock(&app.build).as_ref().map(|b| BuildInfo {
-            class: b.class.clone(),
-            level: b.level,
+            who: text::who(&b.class, b.level, lang),
         }),
         league: lock(&app.market).league.clone(),
         leagues: lock(&app.catalog).leagues.clone(),
@@ -190,6 +191,7 @@ fn import_build(handle: AppHandle, app: State<'_, App>, source: String) -> Resul
     } else {
         Some(build::load(&source).map_err(|e| text::build_problem(&e, lang))?)
     };
+    let _one = lock(&app.importing);
     {
         let mut s = lock(&app.settings);
         s.build = new.as_ref().map(|b| b.xml.clone());
@@ -741,6 +743,7 @@ fn main() {
             app.manage(App {
                 market: Mutex::new(Arc::new(Market::new(&settings.league))),
                 build: Mutex::new(build),
+                importing: Mutex::default(),
                 jobs,
                 checking: Mutex::default(),
                 planning: Mutex::default(),

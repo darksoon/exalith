@@ -91,7 +91,7 @@ export function advice(view) {
   const p = view.profile;
   return [
     ...weakAndSteps(view.advice),
-    ...(p ? [weapon(p, 3), damage(p)] : [view.pending ? waiting("more") : null]),
+    ...(p ? [weapon(p, 2), damage(p)] : [view.pending ? waiting("more") : null]),
     el("p", { className: "note", textContent: t("fromBuild") }),
   ].filter(Boolean);
 }

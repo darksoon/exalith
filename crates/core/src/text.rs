@@ -6,7 +6,7 @@ use valtrix_poe_data::l10n;
 use valtrix_poe_data::trade_data::Lang as GameLang;
 use valtrix_pricecheck::market::MarketError;
 
-use crate::advice::{Action, HitKind, Weak};
+use crate::advice::{Action, HitKind, Step, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
@@ -141,7 +141,34 @@ pub fn action(a: &Action, lang: Lang) -> String {
             format!("{} dazu, wenn ein Platz frei ist", base_name(name, lang))
         }
         (Action::AddSupport { name }, Lang::En) => format!("Add {name} if a socket is free"),
+        (Action::Anoint { name }, Lang::De) => format!("Amulett salben: {}", passive(name, lang)),
+        (Action::Anoint { name }, Lang::En) => format!("Anoint your amulet: {name}"),
+        (
+            Action::Rune {
+                name,
+                slot: at,
+                replaced,
+            },
+            _,
+        ) => {
+            let rune = format!("{}: {}", slot(at, lang), base_name(name, lang));
+            match (replaced, lang) {
+                (None, _) => rune,
+                (Some(old), Lang::De) => format!("{rune} statt {}", base_name(old, lang)),
+                (Some(old), Lang::En) => format!("{rune} instead of {old}"),
+            }
+        }
     }
+}
+
+/// Was ein Schritt tut. Gemmen haben eine Beschreibung, alles andere Mod-Zeilen.
+pub fn does(step: &Step, lang: Lang) -> String {
+    let lines = step.does.iter().map(|l| match (lang, &step.action) {
+        (Lang::En, _) => l.clone(),
+        (Lang::De, Action::AddSupport { .. }) => l10n::gem_description(l, GameLang::De).to_owned(),
+        (Lang::De, _) => mod_line(l, lang),
+    });
+    lines.collect::<Vec<_>>().join(", ")
 }
 
 fn passive(name: &str, lang: Lang) -> String {
@@ -316,8 +343,47 @@ pub fn build_unusable(lang: Lang) -> String {
 }
 
 pub fn who(class: &str, level: u32, lang: Lang) -> String {
+    let class = match lang {
+        Lang::De => CLASSES.iter().find(|(en, _)| *en == class).map_or(class, |(_, de)| de),
+        Lang::En => class,
+    };
     format!("{class}, {} {level}", lang.pick("Stufe", "level"))
 }
+
+/// Klassen und Aszendenzen, wie der deutsche Client sie nennt.
+const CLASSES: [(&str, &str); 31] = [
+    ("Witch", "Hexe"),
+    ("Ranger", "Waldläuferin"),
+    ("Warrior", "Krieger"),
+    ("Sorceress", "Zauberin"),
+    ("Huntress", "Jägerin"),
+    ("Mercenary", "Söldner"),
+    ("Monk", "Mönch"),
+    ("Druid", "Druide"),
+    ("Abyssal Lich", "Abgründiger Lich"),
+    ("Acolyte of Chayula", "Akolyth von Chayula"),
+    ("Amazon", "Amazone"),
+    ("Blood Mage", "Blutmagierin"),
+    ("Chronomancer", "Chronomantin"),
+    ("Deadeye", "Scharfschützin"),
+    ("Disciple of Varashta", "Jüngerin von Varashta"),
+    ("Gemling Legionnaire", "Gemmling-Legionär"),
+    ("Infernalist", "Infernalistin"),
+    ("Invoker", "Heraufbeschwörer"),
+    ("Lich", "Lich"),
+    ("Martial Artist", "Meister der Kampfkunst"),
+    ("Oracle", "Orakel"),
+    ("Pathfinder", "Pfadfinderin"),
+    ("Ritualist", "Ritualistin"),
+    ("Shaman", "Schamane"),
+    ("Smith of Kitava", "Schmied von Kitava"),
+    ("Spirit Walker", "Geistläuferin"),
+    ("Stormweaver", "Sturmweberin"),
+    ("Tactician", "Taktiker"),
+    ("Titan", "Titan"),
+    ("Warbringer", "Kriegsbringer"),
+    ("Witchhunter", "Hexenjäger"),
+];
 
 /// PoB nennt die Plätze englisch.
 pub fn slot(name: &str, lang: Lang) -> String {
@@ -406,6 +472,8 @@ mod tests {
             points: 1,
         };
         assert_eq!(action(&node, Lang::En), "Acceleration, 1 passive point");
+        assert_eq!(who("Infernalist", 91, Lang::De), "Infernalistin, Stufe 91");
+        assert_eq!(who("Neu", 1, Lang::De), "Neu, Stufe 1");
         assert!(!action(&node, Lang::De).contains("Acceleration"));
     }
 

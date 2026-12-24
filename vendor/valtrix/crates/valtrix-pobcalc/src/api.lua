@@ -242,6 +242,13 @@ function VX.item(text)
 	return out
 end
 
+-- Added for Exalith: what a passive, gem or rune does, as plain text.
+local function lines_of(list)
+	local out = {}
+	for _, l in ipairs(list or {}) do out[#out + 1] = plain(l) end
+	return out
+end
+
 -- Allocating each passive one at a time (single-node power, for a heat map) and whole
 -- paths of up to `path_depth` points (for "best next points").
 function VX.nodes(max_depth, path_depth)
@@ -270,10 +277,10 @@ function VX.nodes(max_depth, path_depth)
 					if ok then
 						local ids = {}
 						for _, p in pairs(node.path) do ids[#ids + 1] = p.id end
-						paths[#paths + 1] = { id = id, name = plain(node.dn), kind = tostring(node.type), dist = dist, nodes = ids, stats = snap(r) }
+						paths[#paths + 1] = { id = id, name = plain(node.dn), lines = lines_of(node.sd), kind = tostring(node.type), dist = dist, nodes = ids, stats = snap(r) }
 					end
 				elseif dist == 1 then
-					paths[#paths + 1] = { id = id, name = plain(node.dn), kind = tostring(node.type), dist = 1, nodes = { id }, stats = o }
+					paths[#paths + 1] = { id = id, name = plain(node.dn), lines = lines_of(node.sd), kind = tostring(node.type), dist = 1, nodes = { id }, stats = o }
 				end
 			end
 		end
@@ -354,7 +361,7 @@ function VX.supports(index)
 				list[#list + 1] = gem
 				local ok, o = pcall(calcFunc, nil, false, fast)
 				list[#list] = nil
-				if ok then candidates[#candidates + 1] = { name = gemData.name, lineage = ge.isLineage == true, stats = snap(o) } end
+				if ok then candidates[#candidates + 1] = { name = gemData.name, lines = lines_of({ ge.description }), lineage = ge.isLineage == true, stats = snap(o) } end
 			end
 		end
 	end
@@ -471,7 +478,7 @@ function VX.anoints()
 				cache[node.modKey] = o
 			end
 			if o then
-				out.nodes[#out.nodes + 1] = { id = node.id, name = plain(node.dn), stats = o }
+				out.nodes[#out.nodes + 1] = { id = node.id, name = plain(node.dn), lines = lines_of(node.sd), stats = o }
 			end
 		end
 	end
@@ -480,6 +487,53 @@ end
 
 -- Tree "what if": allocates (with the path) and refunds (with what depends on it) the
 -- given passives in order, calculates, then puts the build back.
+-- Added for Exalith: each plain rune in each different socket of the worn items.
+function VX.runes()
+	local items = build.itemsTab
+	local calcFunc, base = calcs():GetMiscCalculator()
+	local level = build.characterLevel or 100
+	local weaponSet = calcs().mainEnv and calcs().mainEnv.weaponSet or items.activeItemSet.weaponSet
+	local out = { base = snap(base), options = {} }
+	for slotName, slot in pairs(items.slots) do
+		local worn = items.items[slot.selItemId]
+		if worn and worn.base and not worn.corrupted and not worn.mirrored and (worn.itemSocketCount or 0) > 0
+			and not slot.inactive and (not slot.weaponSet or slot.weaponSet == weaponSet) then
+			local copy = new("Item"):Item(worn:BuildRaw())
+			copy.id = worn.id
+			local tried = {}
+			for i = 1, copy.itemSocketCount do
+				local now = copy.runes[i] or "None"
+				if not tried[now] then
+					tried[now] = true
+					for _, rune in ipairs(items:GetValidRunesForItem(copy)) do
+						local data = build.data.itemMods.Runes[rune.name]
+						local limited, needs = rune.type ~= "Rune", 0
+						for _, m in pairs(data or {}) do
+							limited = limited or m.limit ~= nil
+							needs = math.max(needs, m.levelReq or 0)
+						end
+						if data and not limited and needs <= level and rune.name ~= now then
+							copy.runes[i] = rune.name
+							local ok, o = pcall(function()
+								copy:UpdateRunes()
+								copy:BuildModList()
+								return calcFunc({ repSlotName = slotName, repItem = copy }, false)
+							end)
+							if ok then
+								out.options[#out.options + 1] = {
+									slot = slotName, name = rune.name, lines = lines_of(rune.lines), replaced = now ~= "None" and now or nil, stats = snap(o),
+								}
+							end
+						end
+					end
+					copy.runes[i] = now
+				end
+			end
+		end
+	end
+	return out
+end
+
 function VX.tree_whatif(actions)
 	local spec = build.spec
 	local _, base = calcs():GetMiscCalculator()

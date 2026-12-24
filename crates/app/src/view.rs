@@ -267,7 +267,7 @@ impl AdviceView {
                     Some(Fact {
                         label: text::action(&s.action, lang),
                         value: text::reason(&s.change.main_gain()?, lang),
-                        rest: String::new(),
+                        rest: text::does(s, lang),
                     })
                 })
                 .collect(),

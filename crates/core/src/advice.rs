@@ -2,7 +2,7 @@
 //! bringt. Die Schwachstellen sind reine Logik, die Schritte rechnet Path of Building durch.
 
 use serde::Serialize;
-use valtrix_pobcalc::{Defence, GemUp, NodeGain, Stats, SupportRank};
+use valtrix_pobcalc::{Anoints, Defence, GemUp, NodeGain, Runes, Stats, SupportRank};
 
 use crate::check::{Character, CheckError, pob};
 use crate::verdict::{Change, Element, Phase, Rules};
@@ -10,6 +10,8 @@ use crate::verdict::{Change, Element, Phase, Rules};
 const RESIST_CAP: f64 = 75.0;
 /// So viele Schwachstellen und Schritte höchstens.
 const MOST: usize = 3;
+/// Die Kampagne verschenkt keine Salbung: vorher lohnt der Rat nicht.
+const ANOINT_LEVEL: u32 = 60;
 /// Soweit wird im Baum gesucht: Punkte bis zum Ziel.
 const PATH: u32 = 4;
 /// Darunter lohnt kein Ratschlag.
@@ -54,18 +56,49 @@ pub enum Weak {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Action {
-    Passive { name: String, points: u32 },
-    GemLevel { gem: String, level: u32 },
-    GemQuality { gem: String },
-    AddSupport { name: String },
+    Passive {
+        name: String,
+        points: u32,
+    },
+    GemLevel {
+        gem: String,
+        level: u32,
+    },
+    GemQuality {
+        gem: String,
+    },
+    AddSupport {
+        name: String,
+    },
+    /// Salbung fürs Amulett, die eine vorhandene ersetzt.
+    Anoint {
+        name: String,
+    },
+    Rune {
+        name: String,
+        slot: String,
+        replaced: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Step {
     pub action: Action,
+    /// Was er tut, im englischen Wortlaut des Spiels.
+    pub does: Vec<String>,
     pub change: Change,
     /// Nutzen nach Ziel und Phase, bei passiven Fertigkeiten je Punkt.
     pub value: f64,
+}
+
+/// Ein möglicher Schritt, noch ohne Wertung.
+#[derive(Debug, Clone, PartialEq)]
+struct Idea {
+    action: Action,
+    /// Was er tut, im englischen Wortlaut des Spiels. Path of Building rechnet gegen einen Boss
+    /// und kennt nicht jeden Nachteil, darum gehört das zum Rat dazu.
+    does: Vec<String>,
+    change: Change,
 }
 
 /// Alles einmal durchgerechnet. Ziel und Phase ordnen danach nur noch neu.
@@ -73,7 +106,7 @@ pub struct Step {
 pub struct Ideas {
     defence: Defence,
     has_damage: bool,
-    options: Vec<(Action, Change)>,
+    options: Vec<Idea>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -97,6 +130,11 @@ impl Character {
         if let Some(g) = main.filter(|_| self.has_damage) {
             options.extend(gems(&self.engine.supports(g.index).map_err(pob)?));
         }
+        // Beides nur Zugabe: ohne sie bleiben die übrigen Ratschläge brauchbar.
+        if self.build.level >= ANOINT_LEVEL {
+            options.extend(extra(self.engine.anoints().map(|a| anoints(&a))));
+        }
+        options.extend(extra(self.engine.runes().map(|r| runes(&r))));
         Ok(Ideas {
             defence,
             has_damage: self.has_damage,
@@ -107,10 +145,11 @@ impl Character {
 
 impl Ideas {
     pub fn advice(&self, rules: Rules) -> Advice {
-        let steps = self.options.iter().map(|(action, change)| Step {
-            value: change.score(rules.goal, rules.phase) / f64::from(action.points()),
-            change: *change,
-            action: action.clone(),
+        let steps = self.options.iter().map(|i| Step {
+            value: i.change.score(rules.goal, rules.phase) / f64::from(i.action.points()),
+            change: i.change,
+            action: i.action.clone(),
+            does: i.does.clone(),
         });
         Advice {
             weak: weak(&self.defence, self.has_damage, rules.phase),
@@ -192,22 +231,59 @@ fn same(element: Element, hit: HitKind) -> bool {
     )
 }
 
-fn passives(paths: &[NodeGain], base: &Stats) -> Vec<(Action, Change)> {
+fn passives(paths: &[NodeGain], base: &Stats) -> Vec<Idea> {
     paths
         .iter()
         // Juwelenplätze sind leer wertlos, und kleine Knoten haben keine merkbaren Namen.
         .filter(|n| matches!(n.kind.as_str(), "Notable" | "Keystone"))
-        .map(|n| {
-            let action = Action::Passive {
+        .map(|n| Idea {
+            action: Action::Passive {
                 name: n.name.clone(),
                 points: n.dist,
-            };
-            (action, Change::between(base, &n.stats))
+            },
+            does: n.lines.clone(),
+            change: Change::between(base, &n.stats),
         })
         .collect()
 }
 
-fn gems(rank: &SupportRank) -> Vec<(Action, Change)> {
+fn extra(found: Result<Vec<Idea>, valtrix_pobcalc::Error>) -> Vec<Idea> {
+    found
+        .inspect_err(|e| tracing::warn!("Ratschläge: {e}"))
+        .unwrap_or_default()
+}
+
+fn anoints(a: &Anoints) -> Vec<Idea> {
+    if !a.amulet {
+        return Vec::new();
+    }
+    a.nodes
+        .iter()
+        // Verglichen mit heute: die jetzige Salbung geht dabei verloren.
+        .map(|n| Idea {
+            action: Action::Anoint { name: n.name.clone() },
+            does: n.lines.clone(),
+            change: Change::between(&a.with_current, &n.stats),
+        })
+        .collect()
+}
+
+fn runes(r: &Runes) -> Vec<Idea> {
+    r.options
+        .iter()
+        .map(|o| Idea {
+            action: Action::Rune {
+                name: o.name.clone(),
+                slot: o.slot.clone(),
+                replaced: o.replaced.clone(),
+            },
+            does: o.lines.clone(),
+            change: Change::between(&r.base, &o.stats),
+        })
+        .collect()
+}
+
+fn gems(rank: &SupportRank) -> Vec<Idea> {
     // Path of Building rechnet hier nur den Schaden, die übrigen Werte sind leer.
     let change = |s: &Stats| {
         let with = Stats {
@@ -221,7 +297,11 @@ fn gems(rank: &SupportRank) -> Vec<(Action, Change)> {
     if rank.supports < SOCKETS {
         // Abstammungsgemmen sind selten und teuer, das ist kein nächster Schritt.
         for c in rank.candidates.iter().filter(|c| !c.lineage) {
-            out.push((Action::AddSupport { name: c.name.clone() }, change(&c.stats)));
+            out.push(Idea {
+                action: Action::AddSupport { name: c.name.clone() },
+                does: c.lines.clone(),
+                change: change(&c.stats),
+            });
         }
     }
     if let Some(GemUp {
@@ -237,10 +317,18 @@ fn gems(rank: &SupportRank) -> Vec<(Action, Change)> {
                 gem: name.clone(),
                 level: level + 1,
             };
-            out.push((action, change(s)));
+            out.push(Idea {
+                action,
+                does: Vec::new(),
+                change: change(s),
+            });
         }
         if let Some(s) = quality_max {
-            out.push((Action::GemQuality { gem: name.clone() }, change(s)));
+            out.push(Idea {
+                action: Action::GemQuality { gem: name.clone() },
+                does: Vec::new(),
+                change: change(s),
+            });
         }
     }
     out
@@ -329,6 +417,7 @@ mod tests {
         let gem = |name: &str, lineage| valtrix_pobcalc::SupportGain {
             name: name.into(),
             lineage,
+            lines: Vec::new(),
             stats: stats(120.0),
         };
         let mut rank = SupportRank {
@@ -342,8 +431,8 @@ mod tests {
         };
         let out = gems(&rank);
         assert_eq!(out.len(), 1);
-        assert!((out[0].1.damage_pct - 20.0).abs() < 1e-9);
-        assert_eq!(out[0].1.survival_pct, 0.0);
+        assert!((out[0].change.damage_pct - 20.0).abs() < 1e-9);
+        assert_eq!(out[0].change.survival_pct, 0.0);
         rank.supports = SOCKETS;
         assert!(gems(&rank).is_empty());
     }
@@ -352,6 +441,7 @@ mod tests {
     fn each_kind_of_step_appears_once() {
         let s = |action, value| Step {
             action,
+            does: Vec::new(),
             value,
             change: Change::between(&Stats::default(), &Stats::default()),
         };

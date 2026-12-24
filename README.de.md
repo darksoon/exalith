@@ -21,7 +21,7 @@ Der **Upgrade-Planer** geht den umgekehrten Weg. Du sagst, was dir fehlt (Schade
 kosten darf. Er sucht für jeden Platz, rechnet echte Angebote in deinem Build durch und sortiert nach Gewinn pro Divine.
 
 Der **Berater** öffnet sich mit F6 im Spiel, am rechten Rand. Er zeigt deine größten Schwachstellen, die drei Schritte, die
-dir am meisten bringen, was auf deiner Waffe zählt und wie dein Schaden mit der Gemmenstufe wächst. In der App steht
+dir am meisten bringen (Passive, Gemmen, Runen, Salbung) samt dem, was sie tun, was auf deiner Waffe zählt und wie dein Schaden mit der Gemmenstufe wächst. In der App steht
 dasselbe ausführlicher unter „Charakter“. Grundlage ist der Build, den du geladen hast: Nach neuer Ausrüstung lädst du ihn neu.
 
 ![Charakter in Exalith](site/charakter-de.webp)
