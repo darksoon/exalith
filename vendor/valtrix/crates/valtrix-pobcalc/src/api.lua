@@ -247,18 +247,20 @@ end
 function VX.map(mods)
 	local config = build.configTab
 	local player, enemy, input = config.modList, config.enemyModList, {}
-	config.modList, config.enemyModList = new("ModList"):ModList(), new("ModList"):ModList()
-	config.modList:AddList(player)
-	config.enemyModList:AddList(enemy)
-	for _, m in ipairs(mods) do
-		if m.on == "input" then
-			if not input[m.name] then input[m.name] = { config.input[m.name] } end
-			config.input[m.name] = num(config.input[m.name] or (config.placeholder or {})[m.name]) + m.value
-		else
-			(m.on == "enemy" and config.enemyModList or config.modList):NewMod(m.name, m.kind, m.value, "Map")
+	local ok, out = pcall(function()
+		config.modList, config.enemyModList = new("ModList"):ModList(), new("ModList"):ModList()
+		config.modList:AddList(player)
+		config.enemyModList:AddList(enemy)
+		for _, m in ipairs(mods) do
+			if m.on == "input" then
+				if not input[m.name] then input[m.name] = { config.input[m.name] } end
+				config.input[m.name] = num(config.input[m.name] or (config.placeholder or {})[m.name]) + m.value
+			else
+				(m.on == "enemy" and config.enemyModList or config.modList):NewMod(m.name, m.kind, m.value, "Map")
+			end
 		end
-	end
-	local ok, out = pcall(function() return snap((calcs():GetMiscCalculator())({})) end)
+		return snap((calcs():GetMiscCalculator())({}))
+	end)
 	config.modList, config.enemyModList = player, enemy
 	for name, old in pairs(input) do config.input[name] = old[1] end
 	if not ok then error(out) end
