@@ -1,9 +1,19 @@
 {
-  // Website: `npx wrangler deploy`. Veröffentlicht wird nur der Ordner site/.
+  // Website: `npx wrangler deploy`. site/ geht so online, wie es ist. Die Build-Seiten macht web/worker.js.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "exalith",
+  "main": "web/worker.js",
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
   "assets": { "directory": "./site" },
-  "routes": [{ "pattern": "exalith.sven-neurath.de", "custom_domain": true }]
+  "routes": [{ "pattern": "exalith.sven-neurath.de", "custom_domain": true }],
+  "d1_databases": [{ "binding": "DB", "database_name": "exalith", "database_id": "b39ac21c-1e05-4751-abfd-7178d7da9934", "migrations_dir": "web/migrations" }],
+  "durable_objects": { "bindings": [{ "name": "READER", "class_name": "Reader" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reader"] }],
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "7301", "simple": { "limit": 12, "period": 60 } }],
+  // Öffentlicher Schlüssel. Geheim sind TURNSTILE_SECRET und ADMIN_KEY (`npx wrangler secret put …`).
+  "vars": { "JURISDICTION": "eu", "TURNSTILE_SITEKEY": "0x4AAAAAAHARnFqTP7vYE17Z" },
+  // Nur Fehler, keine Aufrufe: Adressen können private Links enthalten.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } }
 }

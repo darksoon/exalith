@@ -68,6 +68,8 @@ footer .in { display: flex; flex-wrap: wrap; justify-content: space-between; gap
 footer a + a { margin-left: 20px; }
 
 @media (max-width: 900px) {
+  .top { flex-wrap: wrap; gap: 6px 20px; }
+  .top nav { gap: 18px; }
   .hero { min-height: 0; padding: 350px 0 150px; background: linear-gradient(#0000 90px, var(--bg) 440px) top / 100% 100% no-repeat, url("hero-klein.webp") 50% 0 / max(100%, 353px) auto no-repeat; }
   .lead { font-size: 20px; max-width: none; margin-top: 16px; }
   .demo { grid-template-columns: 1fr; padding: 32px 22px; }

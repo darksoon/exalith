@@ -20,6 +20,9 @@ pub struct Build {
 }
 
 pub fn load(text: &str) -> Result<Build, BuildError> {
+    if let Some(url) = shared(text) {
+        return load(download(&url)?.trim());
+    }
     let xml = match classify(text).ok_or(BuildError::NotABuild)? {
         Input::Xml(xml) => xml,
         Input::Code(code) => decode_code(&code)?,
@@ -34,6 +37,17 @@ pub fn load(text: &str) -> Result<Build, BuildError> {
     })
 }
 
+/// Ein Build von unserer Website: `exalith.sven-neurath.de/b/<Kennung>`, auch mit `/en` davor.
+fn shared(text: &str) -> Option<String> {
+    let rest = text.trim();
+    let rest = rest.strip_prefix("https://").unwrap_or(rest);
+    let path = rest.strip_prefix("exalith.sven-neurath.de/")?;
+    let id = path.strip_prefix("en/").unwrap_or(path).strip_prefix("b/")?;
+    let id = id.split(['/', '?', '#']).next()?;
+    (id.len() == 10 && id.chars().all(|c| c.is_ascii_alphanumeric()))
+        .then(|| format!("https://exalith.sven-neurath.de/b/{id}/pob"))
+}
+
 fn download(url: &str) -> Result<String, BuildError> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(std::time::Duration::from_secs(20)))
@@ -45,4 +59,28 @@ fn download(url: &str) -> Result<String, BuildError> {
         .call()
         .and_then(|mut r| r.body_mut().with_config().limit(8 << 20).read_to_string())
         .map_err(|e| BuildError::Network(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn links_to_our_own_builds() {
+        let url = Some("https://exalith.sven-neurath.de/b/abcdefgh23/pob".to_owned());
+        for link in [
+            "https://exalith.sven-neurath.de/b/abcdefgh23",
+            " exalith.sven-neurath.de/en/b/abcdefgh23/ ",
+            "https://exalith.sven-neurath.de/b/abcdefgh23/edit#geheim",
+        ] {
+            assert_eq!(shared(link), url, "{link}");
+        }
+        for other in [
+            "https://exalith.sven-neurath.de.evil.example/b/abcdefgh23",
+            "https://exalith.sven-neurath.de/b/../../api",
+            "https://pobb.in/abcdefgh23",
+        ] {
+            assert_eq!(shared(other), None, "{other}");
+        }
+    }
 }

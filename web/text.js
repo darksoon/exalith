@@ -1,0 +1,150 @@
+// Alle Texte der Build-Seiten, [Deutsch, Englisch].
+const TEXT = {
+  builds: ["Builds", "Builds"],
+  share: ["Build teilen", "Share a build"],
+  other: ["English", "Deutsch"],
+  listTitle: ["Builds zum Nachspielen", "Builds to follow"],
+  listLead: ["Mit Baum, Gemmen und Ausrüstung. Ein Klick lädt sie in dein Spiel.", "With tree, gems and gear. One click loads them into your game."],
+  search: ["Titel suchen", "Search titles"],
+  allClasses: ["Alle Klassen", "All classes"],
+  find: ["Suchen", "Search"],
+  none: ["Hier ist noch nichts. Teil den ersten Build!", "Nothing here yet. Share the first build!"],
+  noneFound: ["Kein Build passt dazu.", "No build matches."],
+  next: ["Weitere Builds", "More builds"],
+  level: ["Stufe", "level"],
+  by: ["von", "by"],
+  copy: ["Code kopieren", "Copy code"],
+  download: ["Für das Spiel laden", "Get it for the game"],
+  link: ["Link kopieren", "Copy link"],
+  edit: ["Bearbeiten", "Edit"],
+  damage: ["Schaden pro Sekunde", "Damage per second"],
+  life: ["Leben", "Life"],
+  shield: ["Energieschild", "Energy shield"],
+  resists: ["Feuer / Kälte / Blitz", "Fire / cold / lightning"],
+  chaos: ["Chaosresistenz", "Chaos resistance"],
+  statsNote: ["Werte aus Path of Building, wie eingestellt vom Autor.", "Values from Path of Building, as set up by the author."],
+  tree: ["Passivbaum", "Passive tree"],
+  gems: ["Gemmen", "Gems"],
+  gear: ["Ausrüstung", "Gear"],
+  about: ["So spielt er sich", "How it plays"],
+  video: ["Video dazu ansehen", "Watch the video"],
+  changes: ["Änderungen", "Changes"],
+  updated: ["Stand", "Updated"],
+  report: ["Melden", "Report"],
+  waiting: ["Wartet auf Freigabe. Bis dahin sieht ihn nur, wer den Link hat.", "Waiting for approval. Until then, only people with the link can see it."],
+  waitingProfile: ["Wartet auf Freigabe. Bis dahin sieht dieses Profil nur, wer den Link hat.", "Waiting for approval. Until then, only people with the link can see this profile."],
+  howto: ["So kommt er ins Spiel", "How to load it in the game"],
+  howtoText: [
+    "Die Datei in den Ordner „Dokumente/My Games/Path of Exile 2/BuildPlanner“ legen. Das Spiel zeigt dir dann Baum und Gemmen an.",
+    "Put the file into “Documents/My Games/Path of Exile 2/BuildPlanner”. The game then shows you the tree and gems.",
+  ],
+  needScript: ["Baum, Gemmen und Ausrüstung brauchen JavaScript.", "The tree, gems and gear need JavaScript."],
+  newLead: ["Path-of-Building-Code einfügen, Link bekommen. Ohne Konto.", "Paste your Path of Building code, get a link. No account."],
+  code: ["Path-of-Building-Code oder pobb.in-Link", "Path of Building code or pobb.in link"],
+  codeHint: ["In Path of Building: Import/Export, „Generate“, dann „Copy“. Notizen, Konto- und Charaktername entfernen wir.", "In Path of Building: Import/Export, “Generate”, then “Copy”. We remove notes, account and character names."],
+  codeEdit: ["Neuer Code (leer lassen, um den alten zu behalten)", "New code (leave empty to keep the old one)"],
+  title: ["Titel", "Title"],
+  titleHint: ["Zum Beispiel: Feuerball-Infernalistin für den Ligastart", "For example: Fireball Infernalist for league start"],
+  aboutLabel: ["Wie spielt er sich? (freiwillig)", "How does it play? (optional)"],
+  videoLabel: ["Video auf YouTube oder Twitch (freiwillig)", "Video on YouTube or Twitch (optional)"],
+  tags: ["Gut für", "Good for"],
+  note: ["Was hat sich geändert? (freiwillig)", "What changed? (optional)"],
+  public: ["In die öffentliche Liste aufnehmen. Wir sehen vorher kurz drüber.", "Add it to the public list. We take a quick look first."],
+  asCreator: ["Unter meinem Creator-Profil teilen", "Share under my creator profile"],
+  noCreator: ["Du willst deinen Namen und deine Kanäle dabeihaben?", "Want your name and channels on it?"],
+  makeCreator: ["Creator-Profil anlegen", "Create a creator profile"],
+  agree: ["Mit dem Teilen stimmst du den Regeln zu.", "By sharing you agree to the rules."],
+  rules: ["Regeln und Datenschutz", "Rules and privacy"],
+  send: ["Link erstellen", "Create link"],
+  save: ["Speichern", "Save"],
+  remove: ["Endgültig löschen", "Delete for good"],
+  editTitle: ["Build bearbeiten", "Edit build"],
+  creatorTitle: ["Dein Creator-Profil", "Your creator profile"],
+  creatorLead: ["Eine Seite mit deinen Builds und Kanälen. Ohne E-Mail und Passwort: Du bekommst einen geheimen Link, mit dem nur du sie ändern kannst.", "One page with your builds and channels. No e-mail, no password: you get a secret link that lets only you change it."],
+  handle: ["Adresse", "Address"],
+  handleHint: ["3 bis 24 Zeichen: a–z, 0–9, - und _. Lässt sich später nicht ändern.", "3 to 24 characters: a–z, 0–9, - and _. Can't be changed later."],
+  name: ["Name", "Name"],
+  bio: ["Über dich (freiwillig)", "About you (optional)"],
+  links: ["Deine Kanäle, ein Link pro Zeile", "Your channels, one link per line"],
+  linksHint: ["YouTube, Twitch, Discord, X, Bluesky, TikTok, Instagram, Reddit, Patreon, Ko-fi, GitHub.", "YouTube, Twitch, Discord, X, Bluesky, TikTok, Instagram, Reddit, Patreon, Ko-fi, GitHub."],
+  create: ["Profil anlegen", "Create profile"],
+  noBuilds: ["Noch keine öffentlichen Builds.", "No public builds yet."],
+  missing: ["Diese Seite gibt es nicht", "This page doesn't exist"],
+  missingText: ["Vielleicht wurde der Build gelöscht, oder der Link ist unvollständig.", "The build may have been deleted, or the link is incomplete."],
+  blocked: ["Dieser Inhalt ist gesperrt", "This content is blocked"],
+  blockedText: ["Er hat gegen unsere Regeln verstoßen.", "It broke our rules."],
+  broken: ["Da ging etwas schief", "Something went wrong"],
+  brokenText: ["Bitte versuch es gleich noch einmal.", "Please try again in a moment."],
+  toBuilds: ["Zu den Builds", "Go to the builds"],
+  imprint: ["Impressum", "Legal notice"],
+  privacy: ["Datenschutz", "Privacy"],
+  reportTitle: ["Was stimmt nicht?", "What's wrong?"],
+  reportNote: ["Mehr dazu (freiwillig)", "Tell us more (optional)"],
+  reportSend: ["Meldung abschicken", "Send report"],
+  cancel: ["Abbrechen", "Cancel"],
+  review: ["Freigaben und Meldungen", "Approvals and reports"],
+  reviewKey: ["Schlüssel", "Key"],
+  open: ["Öffnen", "Open"],
+};
+export const REASONS = {
+  illegal: ["Rechtswidriger Inhalt", "Illegal content"],
+  insult: ["Beleidigung oder Hass", "Insults or hate"],
+  theft: ["Gestohlener Build oder falscher Name", "Stolen build or false name"],
+  spam: ["Werbung oder Betrug", "Spam or scam"],
+  other: ["Etwas anderes", "Something else"],
+};
+export const TAGS = {
+  start: ["Ligastart", "League start"],
+  cheap: ["Kleines Budget", "Low budget"],
+  easy: ["Anfänger", "Beginners"],
+  maps: ["Karten", "Maps"],
+  bosses: ["Bosse", "Bosses"],
+  hardcore: ["Hardcore", "Hardcore"],
+  ssf: ["Ohne Handel", "Solo self-found"],
+};
+// Wie in crates/core/src/text.rs.
+const CLASSES = {
+  Witch: "Hexe", Ranger: "Waldläuferin", Warrior: "Krieger", Sorceress: "Zauberin", Huntress: "Jägerin", Mercenary: "Söldner", Monk: "Mönch", Druid: "Druide",
+  "Abyssal Lich": "Abgründiger Lich", "Acolyte of Chayula": "Akolyth von Chayula", Amazon: "Amazone", "Blood Mage": "Blutmagierin", Chronomancer: "Chronomantin",
+  Deadeye: "Scharfschützin", "Disciple of Varashta": "Jüngerin von Varashta", "Gemling Legionnaire": "Gemmling-Legionär", Infernalist: "Infernalistin", Invoker: "Heraufbeschwörer",
+  Lich: "Lich", "Martial Artist": "Meister der Kampfkunst", Oracle: "Orakel", Pathfinder: "Pfadfinderin", Ritualist: "Ritualistin", Shaman: "Schamane",
+  "Smith of Kitava": "Schmied von Kitava", "Spirit Walker": "Geistläuferin", Stormweaver: "Sturmweberin", Tactician: "Taktiker", Titan: "Titan", Warbringer: "Kriegsbringer", Witchhunter: "Hexenjäger",
+};
+export const BASE_CLASSES = Object.keys(CLASSES).slice(0, 8);
+
+const pick = (pair, lang) => pair[lang === "de" ? 0 : 1];
+export const t = (key, lang) => pick(TEXT[key], lang);
+export const reason = (key, lang) => pick(REASONS[key], lang);
+export const tag = (key, lang) => pick(TAGS[key], lang);
+export const className = (name, lang) => (lang === "de" && CLASSES[name]) || name;
+export const who = (build, lang) => `${className(build.ascendancy || build.class, lang)}, ${t("level", lang)} ${build.level}`;
+export const date = (ms, lang) => new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { dateStyle: "medium", timeZone: "Europe/Berlin" }).format(ms);
+export const number = (value, lang) =>
+  new Intl.NumberFormat(lang === "de" ? "de-DE" : "en-GB", value >= 1e6 ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 0 }).format(value);
+
+export const RULES = {
+  de: `<h2>Was hier geht</h2>
+<ul><li>Teil eigene Builds oder solche, die du teilen darfst. Nenn das Original, wenn du auf einem aufbaust.</li>
+<li>Kein Hass, keine Beleidigungen, nichts Rechtswidriges, keine Werbung für Echtgeldhandel, Cheats oder Bots.</li>
+<li>Gib dich nicht als jemand anderes aus. Namen und Kanäle in Profilen kommen von den Creatorn, wir prüfen sie nicht einzeln.</li></ul>
+<h2>Wer prüft das?</h2>
+<p>Neue Builds und Profile sind nur mit dem Link erreichbar. Öffentlich gezeigt werden sie erst, wenn ein Mensch sie angesehen hat. Auf jeder Build- und Profilseite gibt es einen Knopf zum Melden. Wir sehen uns jede Meldung an und sperren, was gegen die Regeln verstößt. Bist du mit einer Sperre nicht einverstanden, schreib uns über das Impressum.</p>
+<h2>Was wir speichern</h2>
+<p>Den Build, deinen Text und deine Links. Im Profil den Namen, den du wählst. Keine E-Mail, kein Passwort, keine Statistik über Besucher. Notizen, Konto- und Charaktername entfernen wir aus dem Code, bevor wir ihn speichern. Meldungen speichern wir ohne deinen Namen.</p>
+<p>Dein Browser merkt sich die geheimen Schlüssel zu deinen Builds, damit du sie bearbeiten kannst. Auf dem Server liegt davon nur eine Prüfsumme. Cookies setzen wir nicht.</p>
+<p>Die Seite läuft bei Cloudflare. Beim Teilen und beim Anlegen eines Profils prüft Cloudflare Turnstile, ob du ein Mensch bist, und verarbeitet dafür technische Daten deines Browsers. Die Datenbank liegt in der EU. Deine IP-Adresse nutzen wir nur für den Moment, um massenhafte Anfragen zu bremsen, und speichern sie nicht.</p>
+<h2>Löschen</h2>
+<p>Über deinen geheimen Link löschst du Builds und Profil jederzeit selbst, sofort und vollständig. Schlüssel verloren? Dann schreib uns über das Impressum.</p>`,
+  en: `<h2>What's welcome</h2>
+<ul><li>Share your own builds or ones you may share. Name the original if you build on one.</li>
+<li>No hate, no insults, nothing illegal, no ads for real-money trading, cheats or bots.</li>
+<li>Don't pretend to be someone else. Names and channels in profiles come from the creators, we don't verify each one.</li></ul>
+<h2>Who checks?</h2>
+<p>New builds and profiles can only be reached with their link. They are shown publicly once a human has looked at them. Every build and profile page has a report button. We look at every report and block what breaks the rules. If you disagree with a block, contact us through the legal notice.</p>
+<h2>What we store</h2>
+<p>The build, your text and your links. For a profile, the name you choose. No e-mail, no password, no visitor statistics. We remove notes, account and character names from the code before storing it. Reports are stored without your name.</p>
+<p>Your browser remembers the secret keys to your builds so you can edit them. The server keeps only a checksum. We set no cookies.</p>
+<p>The site runs on Cloudflare. When you share a build or create a profile, Cloudflare Turnstile checks that you are human and processes technical data from your browser to do so. The database is located in the EU. We use your IP address only in the moment, to slow down mass requests, and don't store it.</p>
+<h2>Deleting</h2>
+<p>With your secret link you can delete builds and your profile at any time, immediately and completely. Lost the key? Contact us through the legal notice.</p>`,
+};

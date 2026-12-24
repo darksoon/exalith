@@ -32,6 +32,16 @@ minutes, and keeps the lists of item names and leagues for four hours. “Reload
 
 ![Trade search in Exalith](site/handel-en.webp)
 
+## Share builds
+
+[exalith.sven-neurath.de/en/builds](https://exalith.sven-neurath.de/en/builds/) turns a Path of Building code into a link with passive
+tree, gems and gear, in German and English, without an account. Whoever opens it can download the build as a `.build` file for the
+game, copy the code or paste the link into Exalith. Creators can add a profile with their channels.
+
+The pages live in `web/` (Cloudflare Worker with D1) and `site/`. Run them locally with `npx wrangler d1 migrations apply exalith
+--local` and `npx wrangler dev`; `.dev.vars` needs `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` (Cloudflare's test keys work),
+`ADMIN_KEY` and an empty `JURISDICTION`. `python3 web/tools/data.py <Path of Building folder>` rebuilds `site/data/`.
+
 ## Status
 
 Early. The core and the app run on Linux and Windows builds are made in CI, but there is no release yet and it still

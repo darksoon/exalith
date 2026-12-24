@@ -18,6 +18,17 @@ env:
   LINUX_PACKAGES: libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev
 
 jobs:
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test
+        run: node --test "web/test/*.test.js"
+
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

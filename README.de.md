@@ -32,6 +32,12 @@ Speicher, die Listen mit Itemnamen und Ligen vier Stunden lang. „Neu laden“ 
 
 ![Handelssuche in Exalith](site/handel-de.webp)
 
+## Builds teilen
+
+Auf [exalith.sven-neurath.de/builds](https://exalith.sven-neurath.de/builds/) wird aus einem Path-of-Building-Code ein Link mit
+Passivbaum, Gemmen und Ausrüstung, auf Deutsch und Englisch, ohne Konto. Wer ihn öffnet, lädt den Build als `.build`-Datei für das
+Spiel herunter, kopiert den Code oder fügt den Link in Exalith ein. Creator können ein Profil mit ihren Kanälen anlegen.
+
 ## Stand
 
 Früh. Kern und App laufen unter Linux, Windows-Versionen baut die CI. Es gibt noch keine Veröffentlichung, und der

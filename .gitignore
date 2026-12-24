@@ -4,3 +4,4 @@ crates/app/gen/
 .env*
 node_modules/
 .wrangler/
+.dev.vars

@@ -1,0 +1,139 @@
+import { call, keys, pick } from "./api.js";
+import { el } from "./words.js";
+
+const base = document.documentElement.lang === "en" ? "/en" : "";
+const form = document.querySelector("form.form");
+const { elements } = form;
+const status = form.querySelector(".status");
+const main = form.querySelector(".primary");
+const remove = form.querySelector("[data-delete]");
+const token = () => form.querySelector("[name=cf-turnstile-response]")?.value ?? "";
+const fromLink = location.hash.slice(1);
+if (fromLink) history.replaceState(null, "", location.pathname);
+
+async function run(work) {
+  main.disabled = true;
+  status.textContent = pick("Einen Moment …", "One moment …");
+  status.classList.remove("bad");
+  try {
+    await work();
+  } catch (error) {
+    status.textContent = error.message;
+    status.classList.add("bad");
+    globalThis.turnstile?.reset();
+  }
+  main.disabled = false;
+}
+
+function secretLink(url) {
+  const field = el("input", { readonly: true, value: url, "aria-label": pick("Geheimer Link", "Secret link"), onfocus: (event) => event.target.select() });
+  const button = el("button", { type: "button", class: "quiet", onclick: () => navigator.clipboard.writeText(url).then(() => (button.textContent = pick("Kopiert", "Copied"))) }, pick("Kopieren", "Copy"));
+  return el("div", { class: "secret" }, field, button);
+}
+
+function done(title, share, secret, more) {
+  form.hidden = true;
+  const box = document.getElementById("done");
+  box.replaceChildren(
+    el("h2", { tabindex: "-1" }, title), secretLink(share),
+    el("h3", {}, pick("Dein geheimer Link zum Bearbeiten", "Your secret link for editing")),
+    el("p", {}, pick("Speicher ihn dir. Wer ihn hat, kann alles ändern und löschen, und wir können ihn nicht wiederherstellen.", "Keep it safe. Anyone who has it can change and delete everything, and we can't restore it.")),
+    secretLink(secret), el("p", { class: "actions" }, el("a", { class: "primary", href: share }, pick("Ansehen", "View")), more));
+  box.hidden = false;
+  box.querySelector("h2").focus();
+}
+
+if (form.id === "build") {
+  const id = form.dataset.id;
+  const values = () => ({
+    code: elements.code.value, title: elements.title.value, about: elements.about.value, video: elements.video.value, public: elements.public.checked,
+    tags: [...form.querySelectorAll("[name=tags]:checked")].map((box) => box.value),
+  });
+  if (id) {
+    const key = fromLink || keys.all()[id] || keys.all().creator || "";
+    run(async () => {
+      const row = await call("GET", `/api/builds/${id}`, { key });
+      if (fromLink) keys.set(id, fromLink);
+      elements.title.value = row.title;
+      elements.about.value = row.about;
+      elements.video.value = row.video;
+      elements.public.checked = row.state !== "link";
+      for (const box of form.querySelectorAll("[name=tags]")) box.checked = row.tags.includes(box.value);
+      status.textContent = "";
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      run(async () => {
+        await call("PUT", `/api/builds/${id}`, { key, body: { ...values(), note: elements.note.value } });
+        location.href = `${base}/b/${id}`;
+      });
+    });
+    remove.addEventListener("click", () => {
+      if (!confirm(pick("Diesen Build endgültig löschen?", "Delete this build for good?"))) return;
+      run(async () => {
+        await call("DELETE", `/api/builds/${id}`, { key });
+        keys.set(id);
+        location.href = `${base}/builds/`;
+      });
+    });
+  } else {
+    const creator = keys.all().creator;
+    if (creator) {
+      document.getElementById("as").hidden = false;
+      document.getElementById("noone").hidden = true;
+    }
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      run(async () => {
+        const made = await call("POST", "/api/builds", { body: { ...values(), lang: document.documentElement.lang, creator: creator && elements.creator.checked ? creator : undefined, token: token() } });
+        keys.set(made.id, made.key);
+        done(pick("Dein Link ist fertig", "Your link is ready"), `${location.origin}/b/${made.id}`, `${location.origin}${base}/b/${made.id}/edit#${made.key}`);
+      });
+    });
+  }
+} else {
+  let key = fromLink || keys.all().creator;
+  const values = () => ({ name: elements.name.value, handle: elements.handle.value, bio: elements.bio.value, links: elements.links.value.split("\n") });
+  if (key) {
+    run(async () => {
+      try {
+        const row = await call("GET", "/api/creators", { key });
+        keys.set("creator", key);
+        elements.name.value = row.name;
+        elements.handle.value = row.handle;
+        elements.handle.readOnly = true;
+        elements.bio.value = row.bio;
+        elements.links.value = row.links.join("\n");
+        for (const part of form.querySelectorAll("[data-new]")) part.hidden = true;
+        remove.hidden = false;
+        main.textContent = main.dataset.save;
+        status.textContent = "";
+      } catch (error) {
+        if (error.code === "key" && !fromLink) keys.set("creator");
+        key = undefined;
+        throw error;
+      }
+    });
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    run(async () => {
+      if (key) {
+        const { handle } = await call("PUT", "/api/creators", { key, body: values() });
+        location.href = `${base}/c/${handle}`;
+        return;
+      }
+      const made = await call("POST", "/api/creators", { body: { ...values(), token: token() } });
+      keys.set("creator", made.key);
+      done(pick("Dein Profil ist fertig", "Your profile is ready"), `${location.origin}/c/${made.handle}`, `${location.origin}${base}/creator/#${made.key}`, el("a", { class: "text", href: `${base}/builds/new/` }, pick("Ersten Build teilen", "Share your first build")));
+    });
+  });
+  remove.addEventListener("click", () => {
+    if (!confirm(pick("Profil und alle Builds darin endgültig löschen?", "Delete the profile and all its builds for good?"))) return;
+    run(async () => {
+      await call("DELETE", "/api/creators", { key });
+      keys.set("creator");
+      location.href = `${base}/builds/`;
+    });
+  });
+}
