@@ -11,9 +11,13 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use lootwaage_core::build::{self, Build};
+use lootwaage_core::catalog::{self, Catalog, Entry, StatEntry};
 use lootwaage_core::check::{Character, CheckError, Market, check};
+use lootwaage_core::listing::Offer;
 use lootwaage_core::planner::{SLOTS, Step, plan};
+use lootwaage_core::search::{self, Find};
 use lootwaage_core::text;
+use lootwaage_core::verdict::judge;
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -22,7 +26,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, ShortcutState};
 use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
-use crate::view::{CardView, SuggestionView};
+use crate::view::{CardView, FoundView, RatingView, SuggestionView};
 
 /// Was der Prüf-Thread tun soll.
 enum Job {
@@ -31,6 +35,8 @@ enum Job {
     Hotkey(Arc<AtomicBool>),
     /// Eingefügter Text, Ergebnis im Hauptfenster.
     Text(String, Arc<AtomicBool>),
+    /// Ein gefundenes Angebot im eigenen Build rechnen.
+    Rate(Box<Offer>, Arc<AtomicBool>),
 }
 
 struct App {
@@ -42,6 +48,9 @@ struct App {
     /// Bricht die laufende Prüfung ab, wenn eine neue kommt.
     checking: Mutex<Arc<AtomicBool>>,
     planning: Mutex<Option<Arc<AtomicBool>>>,
+    /// Bricht die laufende Handelssuche ab.
+    searching: Mutex<Arc<AtomicBool>>,
+    catalog: Mutex<Arc<Catalog>>,
     card_at: Mutex<PhysicalPosition<f64>>,
     hotkey_error: Mutex<Option<String>>,
     /// Path of Building konnte den gespeicherten Build nicht laden.
@@ -53,12 +62,32 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl App {
-    /// Ein neuer Abbruchschalter, der alte wird ausgelöst.
     fn next_check(&self) -> Arc<AtomicBool> {
-        let new = Arc::new(AtomicBool::new(false));
-        std::mem::replace(&mut *lock(&self.checking), Arc::clone(&new)).store(true, Ordering::Relaxed);
-        new
+        renew(&self.checking)
     }
+
+    /// Leer heißt: die neueste Liga, die die Handelsseite nennt.
+    fn use_league(&self, wanted: &str) {
+        let catalog = Arc::clone(&lock(&self.catalog));
+        let league = match wanted {
+            "" => catalog.current_league().unwrap_or_default(),
+            chosen => chosen,
+        };
+        let new = lock(&self.market).with_league_if_other(league);
+        if let Some(new) = new {
+            self.next_check();
+            renew(&self.searching);
+            cancel_plan(self);
+            *lock(&self.market) = Arc::new(new);
+        }
+    }
+}
+
+/// Ein neuer Abbruchschalter, der alte wird ausgelöst.
+fn renew(switch: &Mutex<Arc<AtomicBool>>) -> Arc<AtomicBool> {
+    let new = Arc::new(AtomicBool::new(false));
+    std::mem::replace(&mut *lock(switch), Arc::clone(&new)).store(true, Ordering::Relaxed);
+    new
 }
 
 #[derive(Serialize)]
@@ -72,23 +101,29 @@ struct Overview {
     settings: Settings,
     build: Option<BuildInfo>,
     league: String,
+    leagues: Vec<String>,
+    categories: Vec<(&'static str, &'static str)>,
     hotkey_error: Option<String>,
     build_error: Option<String>,
     version: &'static str,
 }
 
 fn overview_of(app: &App) -> Overview {
+    // Vorab kopieren: im Ausdruck unten bliebe die Sperre bis zum Ende bestehen.
+    let settings = Settings {
+        // Der Build ist groß und die Oberfläche braucht ihn nicht.
+        build: None,
+        ..lock(&app.settings).clone()
+    };
     Overview {
-        settings: Settings {
-            // Der Build ist groß und die Oberfläche braucht ihn nicht.
-            build: None,
-            ..lock(&app.settings).clone()
-        },
+        categories: search::categories(settings.lang),
+        settings,
         build: lock(&app.build).as_ref().map(|b| BuildInfo {
             class: b.class.clone(),
             level: b.level,
         }),
         league: lock(&app.market).league.clone(),
+        leagues: lock(&app.catalog).leagues.clone(),
         hotkey_error: lock(&app.hotkey_error).clone(),
         build_error: lock(&app.build_error).clone(),
         version: env!("CARGO_PKG_VERSION"),
@@ -115,10 +150,7 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         *lock(&app.hotkey_error) = register(&handle, &settings.hotkey).err();
     }
     if settings.league != old.league {
-        app.next_check();
-        cancel_plan(&app);
-        let mut market = lock(&app.market);
-        *market = Arc::new(market.with_league(&settings.league));
+        app.use_league(&settings.league);
     }
     settings.save(&app.path).map_err(|e| e.to_string())?;
     *lock(&app.settings) = settings;
@@ -148,6 +180,52 @@ fn import_build(app: State<'_, App>, source: String) -> Result<Overview, String>
 fn check_text(app: State<'_, App>, item: String) {
     let cancel = app.next_check();
     let _ = app.jobs.send(Job::Text(item, cancel));
+}
+
+#[derive(Serialize)]
+struct ItemChoice {
+    label: String,
+    entry: Entry,
+}
+
+#[tauri::command]
+fn suggest_items(app: State<'_, App>, typed: &str) -> Vec<ItemChoice> {
+    let lang = lock(&app.settings).lang;
+    let catalog = Arc::clone(&lock(&app.catalog));
+    let found = catalog.items(typed, 8).into_iter();
+    found
+        .map(|entry| ItemChoice {
+            label: entry.label(lang),
+            entry,
+        })
+        .collect()
+}
+
+#[tauri::command]
+fn suggest_stats(app: State<'_, App>, typed: &str) -> Vec<StatEntry> {
+    catalog::stats(typed, lock(&app.settings).lang, 8)
+}
+
+/// Eine Seite Angebote. Der Gewinn im eigenen Build kommt danach einzeln als „rated".
+#[tauri::command(async)]
+fn find_offers(
+    app: State<'_, App>,
+    mut find: Find,
+    wearable: bool,
+    from: usize,
+    again: bool,
+) -> Result<FoundView, String> {
+    let lang = lock(&app.settings).lang;
+    find.level = lock(&app.build).as_ref().filter(|_| wearable).map(|b| b.level.max(1));
+    let cancel = renew(&app.searching);
+    let market = Arc::clone(&lock(&app.market));
+    let found = search::search(&market, &find, from, again, &cancel).map_err(|e| text::problem(&e, lang))?;
+    if lock(&app.build).is_some() {
+        for o in &found.offers {
+            let _ = app.jobs.send(Job::Rate(Box::new(o.offer.clone()), Arc::clone(&cancel)));
+        }
+    }
+    Ok(FoundView::new(&found, lang))
 }
 
 /// Die Karte kennt ihre Höhe erst nach dem Zeichnen und meldet sie dann.
@@ -311,6 +389,12 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
                 ("card", game::copied_item().unwrap_or_default(), cancel)
             }
             Job::Text(item, cancel) => ("main", item, cancel),
+            Job::Rate(offer, cancel) => {
+                if let Some(c) = character.as_ref().filter(|_| !cancel.load(Ordering::Relaxed)) {
+                    rate(handle, c, &offer);
+                }
+                continue;
+            }
         };
         let app = handle.state::<App>();
         let (lang, rules) = {
@@ -337,6 +421,34 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
             }
         }
     }
+}
+
+fn rate(handle: &AppHandle, character: &Character, offer: &Offer) {
+    let (lang, rules) = {
+        let app = handle.state::<App>();
+        let s = lock(&app.settings);
+        (s.lang, s.rules())
+    };
+    // Gemmen, Fläschchen und Ähnliches haben keinen Platz: dann gibt es schlicht keine Angabe.
+    if let Ok(fits) = character.fits(&offer.text, &offer.needs)
+        && !fits.is_empty()
+    {
+        let view = RatingView::new(&offer.id, &judge(Some(&fits), None, rules), lang);
+        let _ = handle.emit_to("main", "rated", view);
+    }
+}
+
+/// Itemnamen und Ligen laden. Die App ist derweil schon benutzbar.
+fn load_catalog(handle: &AppHandle) {
+    let Ok(dir) = handle.path().app_cache_dir() else {
+        return;
+    };
+    let catalog = Catalog::load(&dir);
+    let app = handle.state::<App>();
+    *lock(&app.catalog) = Arc::new(catalog);
+    let wanted = lock(&app.settings).league.clone();
+    app.use_league(&wanted);
+    let _ = handle.emit_to("main", "ready", ());
 }
 
 /// Eine Taste ohne Strg oder Alt wäre in allen Programmen weg, und Strg+C braucht das Kopieren selbst.
@@ -443,6 +555,9 @@ fn main() {
             check_text,
             show_card,
             hide_card,
+            suggest_items,
+            suggest_stats,
+            find_offers,
             open_trade,
             start_plan,
             stop_plan
@@ -460,6 +575,8 @@ fn main() {
                 jobs,
                 checking: Mutex::default(),
                 planning: Mutex::default(),
+                searching: Mutex::default(),
+                catalog: Mutex::default(),
                 build_error: Mutex::default(),
                 card_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 hotkey_error: Mutex::new(register(&handle, &settings.hotkey).err()),
@@ -471,6 +588,10 @@ fn main() {
                 .name("pruefer".into())
                 .stack_size(lootwaage_core::STACK_SIZE)
                 .spawn(move || worker(&for_worker, &inbox))?;
+            let for_catalog = handle.clone();
+            std::thread::Builder::new()
+                .name("katalog".into())
+                .spawn(move || load_catalog(&for_catalog))?;
             // Ohne Infobereich (manche Linux-Desktops) läuft die App trotzdem.
             if let Err(e) = tray(&handle) {
                 tracing::warn!("Infobereich: {e}");

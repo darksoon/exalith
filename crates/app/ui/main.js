@@ -1,9 +1,10 @@
 import { setLang, t } from "./i18n.js";
+import { drawMarket, resetRatings } from "./market.js";
 import { card, el, reasons } from "./render.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
-const tabs = ["upgrades", "test", "settings"];
+const tabs = ["upgrades", "market", "test", "settings"];
 let state;
 let planning = false;
 let picks = [];
@@ -25,8 +26,12 @@ function draw(next) {
   $("lang").value = s.lang;
   $("hotkey").value = s.hotkey;
   $("hotkey-error").textContent = state.hotkey_error ? t("hotkeyError") : "";
+  const leagues = [...new Set([...state.leagues, s.league])].filter(Boolean);
+  $("league").replaceChildren(
+    el("option", { value: "", textContent: t("leagueNow", { league: s.league ? state.leagues[0] ?? "?" : state.league }) }),
+    ...leagues.map((l) => el("option", { value: l, textContent: l })));
   $("league").value = s.league;
-  $("league-hint").textContent = t("leagueHint", { league: state.league });
+  drawMarket(state);
   $("worth").value = s.worth_selling_ex;
   $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
   $("version").textContent = `Lootwaage ${state.version}`;
@@ -72,6 +77,7 @@ $("build-form").onsubmit = async (e) => {
     stopPlan();
     picks = [];
     $("plan-list").replaceChildren();
+    resetRatings();
     draw(next);
     $("build-chip").focus();
   } catch (message) {

@@ -1,11 +1,13 @@
-//! `lootwaage check` und `lootwaage plan`: der Kern ohne Oberfläche.
+//! `check`, `plan`, `find` und `profile`: der Kern ohne Oberfläche.
 
 use std::io::Read as _;
 use std::sync::atomic::AtomicBool;
 
 use lootwaage_core::build;
+use lootwaage_core::catalog::{self, Catalog};
 use lootwaage_core::check::{Character, Market, check};
 use lootwaage_core::planner::{SLOTS, Step, plan};
+use lootwaage_core::search::{Find, Wanted, search};
 use lootwaage_core::text::{self, Lang};
 use lootwaage_core::verdict::{Goal, Phase, Rules};
 
@@ -14,6 +16,7 @@ Lootwaage: ein Item, eine Antwort. / One item, one answer.
 
   lootwaage check [ITEM.txt] [--build BUILD] [--offline]
   lootwaage plan --build BUILD [--budget DIVINE] [--slot \"Ring 1\"]
+  lootwaage find NAME [--stat \"TEXT=MIN\"]... [--budget DIVINE]
   lootwaage profile --build BUILD      Charakterwerte als JSON / character sheet as JSON
 
   BUILD      PoB-Code, pobb.in-Link oder Datei / PoB code, pobb.in link or file
@@ -35,6 +38,7 @@ struct Args {
     league: String,
     slot: Option<String>,
     budget: Option<f64>,
+    stats: Vec<String>,
     rules: Rules,
     lang: Lang,
     offline: bool,
@@ -52,6 +56,7 @@ fn parse(mut raw: impl Iterator<Item = String>) -> Result<Args, Error> {
             "--build" => a.build = Some(value()?),
             "--league" => a.league = value()?,
             "--slot" => a.slot = Some(value()?),
+            "--stat" => a.stats.push(value()?),
             "--budget" => {
                 let b: f64 = value()?.replace(',', ".").parse()?;
                 if !(b.is_finite() && b > 0.0) {
@@ -164,6 +169,43 @@ fn run(a: &Args) -> Result<(), Error> {
                     .as_ref()
                     .map_or_else(|| "–".to_owned(), |e| text::problem(e, a.lang));
                 eprintln!("- {}: {why}", text::slot(&s.slot, a.lang));
+            }
+        }
+        "find" => {
+            let names = Catalog::load(&std::env::temp_dir().join("lootwaage"));
+            let item = a.file.as_deref().map(|typed| {
+                let found = names.items(typed, 1).pop();
+                found.ok_or(format!("{typed}: unbekannt / unknown"))
+            });
+            let mut stats = Vec::new();
+            for s in &a.stats {
+                let (typed, min) = s.split_once('=').unwrap_or((s, ""));
+                let found = catalog::stats(typed, a.lang, 1).pop();
+                let stat = found.ok_or(format!("{typed}: unbekannt / unknown"))?;
+                eprintln!("{}", stat.label);
+                stats.push(Wanted {
+                    id: stat.id,
+                    min: min.parse().ok(),
+                });
+            }
+            let wanted = Find {
+                item: item.transpose()?,
+                stats,
+                max_divine: a.budget,
+                ..Find::default()
+            };
+            if wanted.is_empty() {
+                return Err(HELP.into());
+            }
+            let market = Market::new(&a.league);
+            let found = search(&market, &wanted, 0, false, &cancel)?;
+            println!("{}  {}", found.total, found.url);
+            for o in &found.offers {
+                let price = text::amount(o.price_ex, found.ex_per_divine, a.lang);
+                println!("\n{price}  {} {}", o.offer.name, text::base_name(&o.offer.base, a.lang));
+                for l in &o.offer.lines {
+                    println!("  {}", text::mod_line(l, a.lang));
+                }
             }
         }
         "profile" => {

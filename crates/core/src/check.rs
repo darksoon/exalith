@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use serde_json::Value;
 use valtrix_pobcalc::{Engine, Stats};
 use valtrix_poe_data::item::Requirements;
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
@@ -17,11 +18,16 @@ use valtrix_pricecheck::trade::TradeMarket;
 use valtrix_pricecheck::valuation::{Confidence, ValuationConfig, run_valuation};
 
 use crate::build::Build;
+use crate::cache::Cache;
 use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, judge};
 
 const RATES_FRESH: Duration = Duration::from_secs(3600);
 /// Nach einem Fehlschlag nicht bei jedem Tastendruck neu fragen.
 const RATES_RETRY: Duration = Duration::from_secs(60);
+/// So lange gelten gefundene Angebote. Länger wäre bei Verkauftem und neuen Preisen falsch.
+const OFFERS_FRESH: Duration = Duration::from_secs(300);
+/// So viele Angebote holt die Handelsseite mit einer Anfrage.
+const FETCH_CHUNK: usize = 10;
 
 #[derive(Debug, thiserror::Error)]
 pub enum CheckError {
@@ -41,6 +47,18 @@ pub struct Market {
     pub trade: Arc<TradeMarket>,
     pub league: String,
     rates: Arc<RatesCache>,
+    /// Liga und Suche.
+    searches: Arc<Cache<(String, String), Hits>>,
+    /// Angebote nach Kennung, gemeinsam für Handelssuche und Planer.
+    offers: Arc<Cache<String, Value>>,
+}
+
+/// Treffer einer Suche, noch ohne Inhalt.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Hits {
+    pub query_id: String,
+    pub total: usize,
+    pub ids: Vec<String>,
 }
 
 #[derive(Default)]
@@ -78,6 +96,8 @@ impl Market {
             trade: Arc::new(trade),
             league,
             rates,
+            searches: Arc::new(Cache::new(OFFERS_FRESH, 200)),
+            offers: Arc::new(Cache::new(OFFERS_FRESH, 2000)),
         }
     }
 
@@ -90,7 +110,63 @@ impl Market {
             trade: Arc::clone(&self.trade),
             league,
             rates: Arc::clone(&self.rates),
+            searches: Arc::clone(&self.searches),
+            offers: Arc::clone(&self.offers),
         }
+    }
+
+    /// [`Self::with_league`], aber `None`, wenn es schon diese Liga ist.
+    pub fn with_league_if_other(&self, league: &str) -> Option<Self> {
+        (valtrix_poe_data::trade_data::resolve_league(league) != self.league).then(|| self.with_league(league))
+    }
+
+    /// Treffer und ihr Alter. Dieselbe Suche geht innerhalb von [`OFFERS_FRESH`] nicht noch einmal
+    /// ins Netz, außer mit `again`.
+    pub fn hits(&self, body: &Value, again: bool, cancel: &AtomicBool) -> Result<(Duration, Hits), MarketError> {
+        let key = (self.league.clone(), body.to_string());
+        if !again && let Some(found) = self.searches.get(&key) {
+            return Ok(found);
+        }
+        let (query_id, total, ids) = self.trade.search_ids(body, cancel)?;
+        let hits = Hits { query_id, total, ids };
+        self.searches.put(key, hits.clone());
+        Ok((Duration::ZERO, hits))
+    }
+
+    /// Die Angebote zu `ids` in derselben Reihenfolge. Inzwischen verkaufte fehlen.
+    pub fn listings(
+        &self,
+        ids: &[String],
+        query_id: &str,
+        again: bool,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<Value>, MarketError> {
+        let mut known: HashMap<&str, Value> = HashMap::new();
+        if !again {
+            known.extend(ids.iter().filter_map(|id| Some((id.as_str(), self.offers.get(id)?.1))));
+        }
+        let missing: Vec<String> = ids
+            .iter()
+            .filter(|id| !known.contains_key(id.as_str()))
+            .cloned()
+            .collect();
+        for chunk in missing.chunks(FETCH_CHUNK) {
+            for v in self.trade.fetch_raw(chunk, query_id, cancel)? {
+                if let Some(id) = v["id"].as_str().and_then(|id| ids.iter().find(|i| *i == id)) {
+                    self.offers.put(id.clone(), v.clone());
+                    known.insert(id, v);
+                }
+            }
+        }
+        Ok(ids.iter().filter_map(|id| known.remove(id.as_str())).collect())
+    }
+
+    /// Dieselbe Suche auf der Handelsseite.
+    pub fn url(&self, query_id: &str) -> String {
+        format!(
+            "https://www.pathofexile.com/trade2/search/poe2/{}/{query_id}",
+            self.league.replace(' ', "%20")
+        )
     }
 
     pub fn rates(&self) -> Result<Rates, MarketError> {

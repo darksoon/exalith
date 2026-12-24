@@ -11,6 +11,7 @@
   <img src="logo.png" alt="" width="40" height="40">
   <nav role="tablist">
     <button role="tab" id="tab-upgrades" aria-controls="upgrades" aria-selected="true" data-t="upgrades"></button>
+    <button role="tab" id="tab-market" aria-controls="market" aria-selected="false" data-t="market"></button>
     <button role="tab" id="tab-test" aria-controls="test" aria-selected="false" data-t="test"></button>
     <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" data-t="settings"></button>
   </nav>
@@ -55,7 +56,44 @@
     </form>
     <p id="plan-status" class="hint" role="status"></p>
     <progress id="plan-progress" max="10" value="0" hidden></progress>
-    <ol id="plan-list"></ol>
+    <ol id="plan-list" class="picks"></ol>
+  </section>
+
+  <section id="market" role="tabpanel" aria-labelledby="tab-market" hidden>
+    <form id="market-form">
+      <div class="market-top">
+        <div class="field">
+          <label for="market-item" data-t="marketItem"></label>
+          <div class="combo"><input id="market-item" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="field">
+          <label for="market-category" data-t="marketCategory"></label>
+          <select id="market-category"></select>
+        </div>
+        <div class="field">
+          <label for="market-max" data-t="marketMax"></label>
+          <span class="unit"><input id="market-max" type="number" min="0.01" step="any"><span>Divine</span></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="market-stat" data-t="marketStat"></label>
+        <div class="combo"><input id="market-stat" autocomplete="off" spellcheck="false"></div>
+        <ul id="market-stats"></ul>
+      </div>
+      <div class="row spread">
+        <label id="market-wearable-row" class="check"><input id="market-wearable" type="checkbox" checked><span data-t="marketWearable"></span></label>
+        <button id="market-go" class="primary big" data-t="marketGo"></button>
+      </div>
+    </form>
+    <div class="row spread market-status">
+      <p id="market-status" class="hint" role="status"></p>
+      <label id="market-sort-row" class="sort" hidden><span data-t="sortBy"></span>
+        <select id="market-sort"><option value="price" data-t="sortPrice"></option><option value="gain" data-t="sortGain"></option></select></label>
+      <button id="market-again" class="quiet" type="button" data-t="marketAgain" hidden></button>
+      <button id="market-site" class="quiet" type="button" data-t="trade" hidden></button>
+    </div>
+    <ol id="market-list" class="picks"></ol>
+    <button id="market-more" class="quiet" type="button" data-t="marketMore" hidden></button>
   </section>
 
   <section id="test" role="tabpanel" aria-labelledby="tab-test" hidden>
@@ -82,8 +120,7 @@
       </div>
       <div class="field">
         <label for="league" data-t="league"></label>
-        <input id="league" autocomplete="off" spellcheck="false">
-        <p id="league-hint" class="hint"></p>
+        <select id="league"></select>
       </div>
       <div class="field">
         <label for="worth" data-t="worth"></label>

@@ -2,6 +2,7 @@
 
 use lootwaage_core::check::{CheckError, Checked};
 use lootwaage_core::planner::Suggestion;
+use lootwaage_core::search::Found;
 use lootwaage_core::text::{self, Lang};
 use lootwaage_core::verdict::{Reason, Trust, Verdict, VerdictKind};
 use serde::Serialize;
@@ -119,6 +120,77 @@ impl SuggestionView {
             lines: s.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
             value: s.score_per_divine,
             url: s.url.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct OfferView {
+    id: String,
+    title: String,
+    base: String,
+    price: String,
+    price_ex: f64,
+    lines: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FoundView {
+    offers: Vec<OfferView>,
+    total: usize,
+    age_minutes: u64,
+    url: String,
+    more: bool,
+}
+
+impl FoundView {
+    pub fn new(f: &Found, lang: Lang) -> Self {
+        Self {
+            offers: f
+                .offers
+                .iter()
+                .map(|o| {
+                    let base = text::base_name(&o.offer.base, lang);
+                    OfferView {
+                        id: o.offer.id.clone(),
+                        title: if o.offer.name.is_empty() {
+                            base.clone()
+                        } else {
+                            text::base_name(&o.offer.name, lang)
+                        },
+                        base,
+                        price: text::amount(o.price_ex, f.ex_per_divine, lang),
+                        price_ex: o.price_ex,
+                        lines: o.offer.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
+                    }
+                })
+                .collect(),
+            total: f.total,
+            age_minutes: f.age.as_secs() / 60,
+            url: f.url.clone(),
+            more: f.more,
+        }
+    }
+}
+
+/// Was ein Angebot im eigenen Build bringt.
+#[derive(Debug, Clone, Serialize)]
+pub struct RatingView {
+    id: String,
+    kind: VerdictKind,
+    slot: Option<String>,
+    reasons: Vec<Line>,
+    score: f64,
+}
+
+impl RatingView {
+    pub fn new(id: &str, v: &Verdict, lang: Lang) -> Self {
+        Self {
+            id: id.to_owned(),
+            kind: v.kind,
+            slot: slot(v, lang),
+            reasons: lines(&v.reasons, lang),
+            score: v.score.unwrap_or(0.0),
         }
     }
 }

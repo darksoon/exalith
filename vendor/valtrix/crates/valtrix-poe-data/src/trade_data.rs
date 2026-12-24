@@ -111,6 +111,11 @@ static CATEGORIES: LazyLock<HashMap<&'static str, (&'static str, &'static str)>>
         .collect()
 });
 
+/// Every stat of the trade site, for searching by text.
+pub fn stat_defs() -> &'static [StatDef] {
+    &INDEX.defs
+}
+
 /// A parser template (`+# to Accuracy Rating`) in the trade site's shape
 /// (`# to Accuracy Rating`), plus the sign characters that were folded into `#`.
 fn normalise(template: &str) -> (String, Vec<Option<char>>) {

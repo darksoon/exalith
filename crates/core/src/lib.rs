@@ -7,14 +7,20 @@
 //! * [`planner`]: Upgrades je Ausrüstungsplatz, sortiert nach Gewinn pro Divine
 //! * [`profile`]: Charakterwerte, Waffenskalierung und Schadensverlauf
 //! * [`build`]: den eigenen Build laden
+//! * [`catalog`]: Itemnamen, Eigenschaften und Ligen zum Suchen
+//! * [`search`]: freie Handelssuche
+//! * [`cache`]: kurzlebiger Zwischenspeicher
 //! * [`check`]: verbindet Item, Build und Markt
 
 pub mod build;
+pub mod cache;
+pub mod catalog;
 pub mod check;
 pub mod listing;
 pub mod planner;
 pub mod profile;
 pub mod rates;
+pub mod search;
 pub mod text;
 pub mod verdict;
 

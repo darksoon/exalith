@@ -157,7 +157,9 @@ fn best_for_slot(
     let search = |need: usize, min_ex: f64| {
         let need = need.min(stats.len());
         let body = query(&weights.category, &stats, need, (min_ex, max_ex), character.build.level);
-        market.trade.search_ids(&body, cancel)
+        market
+            .hits(&body, false, cancel)
+            .map(|(_, h)| (h.query_id, h.total, h.ids))
     };
     // (Suche, Angebote daraus)
     let mut offers: Vec<(String, Value)> = Vec::new();
@@ -173,7 +175,7 @@ fn best_for_slot(
         };
         let n = if upper.is_some() { OFFERS / 2 } else { OFFERS };
         for (id, ids) in std::iter::once((id, ids)).chain(upper.map(|(id, _, ids)| (id, ids))) {
-            let raw = market.trade.fetch_raw(&spread(&ids, n), &id, cancel)?;
+            let raw = market.listings(&spread(&ids, n), &id, false, cancel)?;
             offers.extend(raw.into_iter().map(|r| (id.clone(), r)));
         }
         break;
@@ -220,10 +222,7 @@ fn best_for_slot(
             price_divine,
             score_per_divine: key / price_divine.max(FREE_DIVINE),
             verdict,
-            url: format!(
-                "https://www.pathofexile.com/trade2/search/poe2/{}/{query_id}",
-                market.league.replace(' ', "%20")
-            ),
+            url: market.url(&query_id),
         }
     }))
 }
