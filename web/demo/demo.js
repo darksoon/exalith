@@ -1,0 +1,105 @@
+// Vertritt den Rust-Kern: dieselben Befehle, aber die Antworten sind aufgezeichnet (crates/app/src/demo.rs).
+(() => {
+  const listeners = {};
+  const emit = (name, payload) => (listeners[name] ?? []).forEach((run) => run({ payload }));
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const recorded = {};
+  const load = (lang) => (recorded[lang] ??= fetch(`/demo/${lang}.json`).then((answer) => answer.json()));
+  let settings = { lang: new URLSearchParams(location.search).get("l") === "en" ? "en" : "de" };
+  const data = () => load(settings.lang);
+  const say = (de, en) => (settings.lang === "de" ? de : en);
+  let run = 0;
+
+  async function overview() {
+    const { overview: made } = await data();
+    settings = { ...made.settings, ...settings };
+    return { ...made, settings, hotkey_error: null, advisor_key_error: null, build_error: null };
+  }
+  const has = (text, typed) => typed.toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
+  // Gesucht wird wie in der App in beiden Sprachen.
+  async function suggest(typed, get) {
+    const [here, de, en] = await Promise.all([data(), load("de"), load("en")]);
+    const out = new Map();
+    here.finds.forEach((find, i) => {
+      const one = get(find);
+      if (one && (has(get(de.finds[i]).label, typed) || has(get(en.finds[i]).label, typed))) out.set(one.label, one);
+    });
+    return [...out.values()];
+  }
+  async function start() {
+    const mine = ++run;
+    const { [`plan-${settings.goal}`]: plan } = await data();
+    const slots = new Set();
+    for (const [i, slot] of plan.slots.entries()) {
+      if (mine !== run) return;
+      emit("plan", { step: "searching", slot, index: i + 1, total: plan.slots.length });
+      await wait(260);
+      for (const suggestion of plan.found.filter((one) => one.slot === slot && one.divine <= settings.budget_divine)) {
+        if (mine !== run) return;
+        slots.add(slot);
+        emit("plan", { step: "found", suggestion });
+      }
+    }
+    if (mine === run) emit("plan", { step: "done", problem: null, empty: plan.slots.filter((slot) => !slots.has(slot)) });
+  }
+  async function find({ find: wanted }) {
+    const { finds } = await data();
+    const [stat] = wanted.stats;
+    const hit = finds.find((one) => (one.item ? one.item.entry.base === wanted.item?.base : one.category === wanted.category) && (!wanted.stats.length || (wanted.stats.length === 1 && stat.id === one.stat.id)));
+    await wait(700);
+    if (!hit) throw say("In der Probe sind nur ein paar Suchen aufgezeichnet: Rubinring, Amulett, Stiefel oder Stab.", "Only a few searches are recorded for this demo: ruby ring, amulet, boots or staff.");
+    // Aufgezeichnet ist genau eine Suche je Item. Etwas anderes vorzugaukeln wäre falsch.
+    if (!stat || stat.min !== hit.min) throw say(`Aufgezeichnet ist diese Suche mit „${hit.stat.label}“, mindestens ${hit.min}.`, `This search is recorded with “${hit.stat.label}”, at least ${hit.min}.`);
+    hit.rated.forEach((one, i) => setTimeout(() => emit("rated", one), 500 + i * 180));
+    return { ...hit.found, more: false };
+  }
+  const commands = {
+    overview,
+    async save_settings({ settings: next }) {
+      settings = { ...next };
+      emit("advisor");
+      return overview();
+    },
+    async import_build() {
+      throw say("In der Probe ist ein fester Build geladen. Deinen eigenen lädst du in der App.", "This demo comes with a fixed build. Load your own in the app.");
+    },
+    async compare_build() {
+      throw say("Das geht in der App: Hier ist nur ein fester Build geladen.", "This works in the app: this demo only comes with one fixed build.");
+    },
+    suggest_items: ({ typed }) => suggest(typed, (one) => one.item),
+    suggest_stats: ({ typed }) => suggest(typed, (one) => one.stat),
+    find_offers: find,
+    async advisor() {
+      const made = await data();
+      const { settings: now, build } = await overview();
+      return { who: build.who, place: null, tree: null, problem: null, pending: false, advice: made[`advice-${now.goal}`], profile: made.profile };
+    },
+    async check_text({ item }) {
+      const { cards } = await data();
+      const hit = cards.find((one) => one.text.trim() === item.trim());
+      if (!hit) return emit("card", { kind: "unknown", headline: "?", item: "", reasons: [], problems: [say("In der Probe kannst du nur die Beispiel-Items prüfen.", "In this demo you can only check the sample items.")] });
+      emit("card", hit.first);
+      await wait(900);
+      emit("card", hit.last);
+    },
+    async start_plan() {
+      start();
+    },
+    async stop_plan() {
+      run++;
+    },
+    async open_trade() {
+      parent.postMessage({ demo: "trade" }, location.origin);
+    },
+  };
+  // Karte und Berater sind in der App eigene Fenster, hier eigene Rahmen.
+  for (const name of ["card", "advisor"]) {
+    commands[`show_${name}`] = async (size) => parent.postMessage({ demo: "show", name, ...size }, location.origin);
+    commands[`hide_${name}`] = async () => parent.postMessage({ demo: "hide", name }, location.origin);
+  }
+  window.demo = { emit, data };
+  window.__TAURI__ = {
+    core: { invoke: async (name, values = {}) => commands[name](values) },
+    event: { listen: async (name, handler) => void (listeners[name] ??= []).push(handler) },
+  };
+})();

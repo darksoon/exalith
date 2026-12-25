@@ -296,7 +296,7 @@ body.planner #stage.full { height: auto; }
 .road > li::after { content: ""; position: absolute; left: 0; top: 7px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ember); background: var(--bg); box-shadow: 0 0 14px #f58a3a80; }
 .road > li.done::after { background: var(--ember); }
 .road h2, .road h3 { font-size: 28px; margin: 0; }
-.road h2 small { font: 400 17px "Barlow SC", sans-serif; color: var(--muted); margin-left: 8px; }
+.road h2 small { font: 400 17px "Barlow SC", "Barlow Ersatz", sans-serif; color: var(--muted); margin-left: 8px; }
 .pick { margin-top: 18px; }
 .pick p { color: var(--muted); margin: 0; }
 .pick ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 10px; margin: 8px 0 0; padding: 0; max-width: 900px; }

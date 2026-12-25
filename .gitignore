@@ -5,3 +5,4 @@ crates/app/gen/
 node_modules/
 .wrangler/
 .dev.vars
+/site/app/

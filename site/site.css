@@ -1,7 +1,7 @@
 html { scroll-behavior: smooth; font-size: 18px; }
 body { background: var(--bg) url("grund.webp") center top / cover fixed no-repeat; }
 .in { width: min(1160px, 100% - 48px); margin-inline: auto; }
-h1, h2 { font-family: "Cinzel", serif; font-weight: 700; text-wrap: balance; }
+h1, h2 { font-family: "Cinzel", "Cinzel Ersatz", serif; font-weight: 700; text-wrap: balance; }
 h1 { font-size: clamp(42px, 6.4vw, 88px); line-height: 1.04; }
 h2 { font-size: clamp(28px, 3.5vw, 44px); line-height: 1.14; }
 p { max-width: 58ch; text-wrap: pretty; }
@@ -69,8 +69,8 @@ footer a + a { margin-left: 20px; }
 
 @media (max-width: 900px) {
   .top { flex-wrap: wrap; gap: 6px 20px; }
-  .top nav { gap: 18px; }
-  .hero { min-height: 0; padding: 350px 0 150px; background: linear-gradient(#0000 90px, var(--bg) 440px) top / 100% 100% no-repeat, url("hero-klein.webp") 50% 0 / max(100%, 353px) auto no-repeat; }
+  .top nav { gap: 2px 18px; flex-wrap: wrap; }
+  .hero { min-height: 0; padding: 370px 0 150px; background: linear-gradient(#0000 90px, var(--bg) 440px) top / 100% 100% no-repeat, url("hero-klein.webp") 50% 0 / max(100%, 353px) auto no-repeat; }
   .lead { font-size: 20px; max-width: none; margin-top: 16px; }
   .demo { grid-template-columns: 1fr; padding: 32px 22px; }
   .loot button { font-size: 17px; }
@@ -83,6 +83,25 @@ footer a + a { margin-left: 20px; }
   .cols { grid-template-columns: 1fr; gap: 28px; }
   .next { padding-bottom: 70px; }
   .next li { grid-template-columns: 1fr; }
-  .get { padding: 110px 0 80px; }
+  .get { padding: 110px 0 80px; background-image: linear-gradient(var(--bg), #0c090866 45%, #0c0908d0), url("hero-klein.webp"); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .arrow { transition: none; } #sparks { display: none; } }
+.demo .small a { color: var(--text); margin-left: 8px; }
+.trio { padding: 140px 0 0; }
+.trio ul { list-style: none; padding: 0; margin: 38px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+.trio a { text-decoration: none; }
+.trio img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+.trio a:hover img { border-color: var(--ember); }
+.trio h3 { font-size: 23px; font-weight: 600; margin: 16px 0 6px; text-decoration: underline; text-decoration-color: var(--ember); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.trio p { color: var(--muted); }
+@media (max-width: 900px) { .trio { padding-top: 84px; } .trio ul { grid-template-columns: 1fr; } }
+.answer .card { animation: rise .2s ease-out; }
+.trio img, .loot button { transition: border-color .15s; }
+/* Bilder gleiten beim Scrollen herein. Browser ohne Scroll-Zeitachse zeigen sie einfach. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .show > img, .trio li, .cols > div, .next li { animation: scroll-in linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@keyframes scroll-in { from { opacity: .15; transform: translateY(36px); } }
+@media (prefers-reduced-motion: reduce) { .answer .card { animation: none; } .trio img, .loot button { transition: none; } }

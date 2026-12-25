@@ -1,9 +1,14 @@
-@font-face { font-family: "Barlow SC"; font-weight: 400; src: url("fonts/barlow-semi-condensed-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow SC"; font-weight: 500; src: url("fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow SC"; font-weight: 600; src: url("fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow SC"; font-weight: 700; src: url("fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow SC"; font-weight: 400; src: url("fonts/barlow-semi-condensed-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow SC"; font-weight: 500; src: url("fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow SC"; font-weight: 600; src: url("fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Barlow SC"; font-weight: 700; src: url("fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); font-display: swap; }
 
-@font-face { font-family: "Cinzel"; font-weight: 700; src: url("fonts/cinzel-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-weight: 700; src: url("fonts/cinzel-latin-700-normal.woff2") format("woff2"); font-display: swap; }
+
+/* Ersatz bis die Schrift da ist, auf dieselbe Breite gebracht: so springt beim Laden nichts. */
+@font-face { font-family: "Barlow Ersatz"; font-weight: 400 500; src: local("Arial"), local("Liberation Sans"), local("Roboto"); size-adjust: 86%; ascent-override: 116%; descent-override: 23%; line-gap-override: 0%; }
+@font-face { font-family: "Barlow Ersatz"; font-weight: 600 700; src: local("Arial Bold"), local("Liberation Sans Bold"), local("Roboto Bold"); size-adjust: 83%; ascent-override: 120%; descent-override: 24%; line-gap-override: 0%; }
+@font-face { font-family: "Cinzel Ersatz"; font-weight: 700; src: local("Times New Roman Bold"), local("Liberation Serif Bold"), local("Noto Serif Bold"); size-adjust: 127%; ascent-override: 77%; descent-override: 29%; line-gap-override: 0%; }
 
 :root {
   --bg: #0c0908;
@@ -24,14 +29,14 @@
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html { font: 400 16px/1.45 "Barlow SC", system-ui, sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
+html { font: 400 16px/1.45 "Barlow SC", "Barlow Ersatz", system-ui, sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 
 /* Die Karte: im Spiel und im Hauptfenster dieselbe. */
 .card { width: 320px; border-radius: 12px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
-.card header { --tone: var(--stone); background: var(--tone); color: var(--ink); padding: 10px 14px 11px; position: relative; }
+.card header { --tone: var(--stone); background: var(--tone) linear-gradient(100deg, #ffffff2e, #fff0 45%, #0000001f); color: var(--ink); padding: 10px 14px 11px; position: relative; }
 .card[data-kind="wear"] header { --tone: var(--good); }
 .card[data-kind="sell"] header { --tone: var(--ember); }
 .card[data-kind="careful"] header { --tone: var(--warn); }
@@ -50,8 +55,18 @@ button { cursor: pointer; }
 .prices dt { color: var(--muted); font-size: 13px; grid-row: 1; }
 .prices dd { font-size: 21px; color: var(--ember); font-weight: 600; line-height: 1.2; }
 .prices .rough { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.prices { animation: appear .18s ease-out; }
 .waiting, .problem { font-size: 14px; color: var(--muted); }
 .problem { color: var(--text); }
 .waiting::after { content: ""; display: block; height: 2px; margin-top: 7px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--ember), transparent) 0 / 40% 100% no-repeat; animation: weigh 1.1s ease-in-out infinite alternate; }
 @keyframes weigh { to { background-position: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { .waiting::after { animation: none; background-position: 50% 0; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.primary { transition: background .12s, transform .1s ease-out; }
+.primary:active:not(:disabled) { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .waiting::after { animation: none; background-position: 50% 0; }
+  .prices { animation: none; }
+  .primary { transition: none; }
+  .primary:active:not(:disabled) { transform: none; }
+}

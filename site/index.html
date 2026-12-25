@@ -14,6 +14,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c0908">
 <link rel="icon" href="favicon.png">
+<link rel="preload" href="hero.webp" as="image" media="(min-width: 901px)">
+<link rel="preload" href="hero-klein.webp" as="image" media="(max-width: 900px)">
 <link rel="preload" href="fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="site.css">
@@ -21,7 +23,7 @@
 <body>
 <header class="top">
   <a class="brand" href="./"><img src="logo.png" alt="" width="40" height="40"><img class="word" src="wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="/builds/">Builds</a><a href="/planner/">Planer</a><a href="/acts/">Akte</a><a href="/builds/new/">Build teilen</a><a href="/account/">Konto</a><a href="https://github.com/darksoon/exalith">GitHub</a><a href="en/" lang="en">English</a></nav>
+  <nav><a href="/try/">Ausprobieren</a><a href="/builds/">Builds</a><a href="/planner/">Planer</a><a href="/acts/">Akte</a><a href="/builds/new/">Build teilen</a><a href="/account/">Konto</a><a href="https://github.com/darksoon/exalith">GitHub</a><a href="en/" lang="en">English</a></nav>
 </header>
 <main>
 <section class="hero">
@@ -29,7 +31,7 @@
   <div class="in">
     <h1>Ein Item.<br>Eine Antwort.</h1>
     <p class="lead">Taste drücken, und Exalith sagt dir in Path of Exile 2: anziehen, verkaufen oder liegen lassen. Gerechnet für deinen Build, mit echten Preisen.</p>
-    <p class="actions"><a class="primary" href="#probe">Hier ausprobieren<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="https://github.com/darksoon/exalith">Auf GitHub ansehen</a></p>
+    <p class="actions"><a class="primary" href="/try/">Hier ausprobieren<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10.500 5l5 5-5 5"/></svg></a><a class="text" href="https://github.com/darksoon/exalith">Auf GitHub ansehen</a></p>
   </div>
 </section>
 <section class="demo" id="probe">
@@ -37,33 +39,41 @@
     <h2>Was liegt da am Boden?</h2>
     <p>Klick ein Item an. So sieht die Antwort auch im Spiel aus.</p>
     <div class="loot"><button type="button" aria-pressed="true" aria-controls="answer" data-i="0">Sturmschleife, Topasring</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="1">Glutfaust, Schuppenhandschuhe</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="2">Eulenruf, Chiffrestab</button><button type="button" aria-pressed="false" aria-controls="answer" data-i="3">Rostkragen, Eisenhelm</button></div>
-    <p class="small">Beispielwerte.</p>
+    <p class="small">Beispielwerte. <a href="/try/">Alle Beispiele ausprobieren</a></p>
   </div>
   <div id="answer" aria-live="polite"><div class="answer" data-i="0"><article class="card" data-kind="wear"><header><h3>Anziehen</h3><p class="item">Sturmschleife</p></header><div class="body"><ul class="reasons"><li class="good">+30 % Schaden</li><li class="good">Blitzresistenz 66 → 75 %</li><li class="good">+4 % Überleben</li></ul><p class="slot">Ring 2, ersetzt Perlenring</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>9 Exalted</dd><dd>15 Exalted</dd></dl></div></article></div><div class="answer" data-i="1" hidden><article class="card" data-kind="careful"><header><h3>Vorsicht</h3><p class="item">Glutfaust</p></header><div class="body"><ul class="reasons"><li class="">Feuerresistenz 75 → 52 %</li><li class="good">+18 % Schaden</li></ul><p class="slot">Handschuhe, ersetzt Grimmgriff</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>20 Exalted</dd><dd>40 Exalted</dd></dl></div></article></div><div class="answer" data-i="2" hidden><article class="card" data-kind="sell"><header><h3>Verkaufen</h3><p class="item">Eulenruf</p></header><div class="body"><p class="problem">Bringt deinem Build nichts.</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>1,2 Divine</dd><dd>1,8 Divine</dd></dl></div></article></div><div class="answer" data-i="3" hidden><article class="card" data-kind="leave"><header><h3>Liegen lassen</h3><p class="item">Rostkragen</p></header><div class="body"><p class="problem">Bringt deinem Build nichts.</p><dl class="prices"><dt>Schnell weg</dt><dt>Mit Geduld</dt><dd>0,4 Exalted</dd><dd>1 Exalted</dd></dl></div></article></div></div>
 </section>
 <section class="show in">
-  <div><h2>Suchen, wie du sprichst</h2><p>Tipp „rubinr“ oder „feuerwid“ und nimm den Vorschlag, auf Deutsch oder Englisch. Neben jedem Angebot steht, was es deinem Charakter bringt. Den Rechner und die Handelsseite brauchst du dafür nicht getrennt.</p></div>
+  <div><h2>Suchen, wie du sprichst</h2><p>Tipp „rubinr“ oder „feuerwid“ und nimm den Vorschlag, auf Deutsch oder Englisch. Neben jedem Angebot steht, was es deinem Charakter bringt. Den Rechner und die Handelsseite brauchst du dafür nicht getrennt.</p><p><a class="text" href="/try/#market">Selbst durchklicken</a></p></div>
   <img src="handel-de.webp" alt="Handelssuche nach einem Rubinring mit Zaubergeschwindigkeit, daneben der Gewinn für den eigenen Build" width="1000" height="860" loading="lazy">
 </section>
 <section class="show turn in">
-  <div><h2>Und wenn nichts Gutes droppt?</h2><p>Sag dem Planer, was dir fehlt und was es kosten darf. Er sucht für jeden Platz echte Angebote, rechnet sie in deinem Build durch und stellt nach oben, was pro Divine am meisten bringt.</p></div>
-  <img src="planer-de.webp" alt="Der Upgrade-Planer mit Ziel, Budget und Vorschlägen" width="1000" height="650" loading="lazy">
+  <div><h2>Und wenn nichts Gutes droppt?</h2><p>Sag dem Planer, was dir fehlt und was es kosten darf. Er sucht für jeden Platz echte Angebote, rechnet sie in deinem Build durch und stellt nach oben, was pro Divine am meisten bringt.</p><p><a class="text" href="/try/#upgrades">Selbst durchklicken</a></p></div>
+  <img src="planer-de.webp" alt="Der Upgrade-Planer mit Ziel, Budget und Vorschlägen" width="1000" height="860" loading="lazy">
 </section>
 <section class="show in">
-  <div><h2>Dein Charakter, erklärt</h2><p>F6 öffnet im Spiel den Berater: was dir fehlt, welche drei Schritte am meisten bringen und was sie tun. Dazu siehst du, welche Zeile auf der Waffe zählt und wie dein Schaden mit den Stufen wächst.</p></div>
-  <img src="charakter-de.webp" alt="Der Berater mit Schwächen, den besten drei Schritten, Waffenzeilen und Schadenskurve" width="940" height="883" loading="lazy">
+  <div><h2>Dein Charakter, erklärt</h2><p>F6 öffnet im Spiel den Berater: was dir fehlt, welche drei Schritte am meisten bringen und was sie tun. Dazu siehst du, welche Zeile auf der Waffe zählt und wie dein Schaden mit den Stufen wächst. Lade einen Guide dazu, und Exalith nennt die Unterschiede, die am meisten ausmachen.</p><p><a class="text" href="/try/#advisor">Selbst durchklicken</a></p></div>
+  <img src="charakter-de.webp" alt="Der Berater mit Schwächen, den besten drei Schritten, Waffenzeilen und Schadenskurve" width="1000" height="860" loading="lazy">
 </section>
 <section class="show turn in">
+  <div><h2>Laufen oder lassen?</h2><p>F4 geht auch auf Wegsteinen. Exalith rechnet jede Zeile in deinem Build durch und sagt dir, wie viel weniger du aushältst, wie viel länger Kämpfe dauern und welche Zeile schuld ist.</p><p><a class="text" href="/try/#map">Selbst durchklicken</a></p></div>
+  <img src="karte-de.webp" alt="Ein Wegstein am Boden, daneben die Warnung mit dem Verlust für den eigenen Build" width="1000" height="700" loading="lazy">
+</section>
+<section class="show in">
   <div><h2>Builds teilen, ohne Konto</h2><p>Path-of-Building-Code einfügen, Link verschicken. Wer ihn öffnet, sieht Baum, Gemmen und Ausrüstung und lädt den Build für das Spiel herunter. Creator bekommen eine eigene Seite mit ihren Kanälen.</p><p class="actions"><a class="primary" href="/builds/new/">Build teilen</a><a class="text" href="/builds/">Builds ansehen</a></p></div>
   <img src="build-de.webp" alt="Ein geteilter Build mit leuchtendem Weg im Passivbaum" width="1200" height="900" loading="lazy">
 </section>
+<section class="trio in">
+  <h2>Das geht gleich hier im Browser</h2>
+  <ul><li><a href="/planner/"><img src="baum-de.webp" alt="Der Passivbaum-Planer mit einem gesetzten Weg und den Werten daneben" width="800" height="560" loading="lazy"><h3>Passivbaum planen</h3></a><p>Klick einen Punkt an, der kürzeste Weg kommt von selbst. Den fertigen Baum nimmst du als Path-of-Building-Code oder Datei für das Spiel mit.</p></li><li><a href="/builds/new/"><img src="guide-de.webp" alt="Ein Build-Guide mit Texten, Video und Phasen" width="800" height="560" loading="lazy"><h3>Guides schreiben</h3></a><p>Eigene Texte, Phasen, YouTube und Twitch zum Build. Creator bekommen eine Seite mit ihren Kanälen.</p></li><li><a href="/acts/"><img src="akte-de.webp" alt="Die Akte-Seite mit Boni zum Abhaken" width="800" height="560" loading="lazy"><h3>Akte abhaken</h3></a><p>Alle dauerhaften Boni der Kampagne zum Abhaken, und wo du dich entscheiden musst.</p></li></ul>
+</section>
 <section class="facts"><div class="in">
   <h2>Einfach heißt nicht ungenau</h2>
-  <div class="cols"><div><h3>Rechnet wie Path of Building</h3><p>Die Zahlen kommen aus dem Rechenkern von Path of Building Community. Du fügst einmal deinen Code oder pobb.in-Link ein, fertig.</p></div><div><h3>Lässt das Spiel in Ruhe</h3><p>Kein Auslesen des Speichers, keine Automatik. Ein Tastendruck kopiert ein Item, genau wie Strg+C von Hand.</p></div><div><h3>Bleibt bei dir</h3><p>Kein Konto, keine Werbung, keine Statistik. Build und Einstellungen liegen nur auf deinem Rechner, bis du einen Build selbst teilst.</p></div></div>
+  <div class="cols"><div><h3>Rechnet wie Path of Building</h3><p>Die Zahlen kommen aus dem Rechenkern von Path of Building Community. Du fügst einmal deinen Code oder pobb.in-Link ein, fertig.</p></div><div><h3>Lässt das Spiel in Ruhe</h3><p>Kein Auslesen des Speichers, keine Automatik. Ein Tastendruck kopiert ein Item, genau wie Strg+C von Hand.</p></div><div><h3>Bleibt bei dir</h3><p>Die App braucht kein Konto, zeigt keine Werbung und führt keine Statistik. Build und Einstellungen liegen nur auf deinem Rechner, bis du einen Build selbst teilst.</p></div></div>
 </div></section>
 <section class="next in">
   <h2>Woran wir gerade bauen</h2>
-  <ul><li><h3>Wegstein-Warnung</h3><p>Zeigt vor der Karte, welche Eigenschaften deinem Build gefährlich werden.</p></li><li><h3>Suchtext für die Truhe</h3><p>Ein Klick, und das Spiel hebt hervor, was dir fehlt.</p></li><li><h3>Guide gegen dich</h3><p>Die drei Dinge, die dir zum Guide fehlen, das Wichtigste zuerst.</p></li></ul>
+  <ul><li><h3>Suchtext für die Truhe</h3><p>Ein Klick, und das Spiel hebt hervor, was dir fehlt.</p></li><li><h3>Lohnt sich Weiterbauen?</h3><p>Bevor du Orbs auf ein Item wirfst: was es kostet und was es deinem Build bringen kann.</p></li></ul>
 </section>
 <section class="get">
   <div class="in">

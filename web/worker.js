@@ -3,7 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 import { MOST_BUILDS, account, steamReturn, sweep, user } from "./account.js";
 import { guide } from "./guide.js";
 import { Refused, hash, input, json, line, prose, secret, slow, text } from "./http.js";
-import { accountPage, acts, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules } from "./pages.js";
+import { accountPage, acts, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules, tryOut } from "./pages.js";
 import { BadBuild, read } from "./pob.js";
 import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 
@@ -35,6 +35,7 @@ function page(body, status = 200, players = "") {
       "content-security-policy":
         `default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com${players}; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
       "x-content-type-options": "nosniff",
+      "strict-transport-security": "max-age=31536000",
       "referrer-policy": "strict-origin-when-cross-origin",
       "permissions-policy": "camera=(), microphone=(), geolocation=()",
     },
@@ -204,7 +205,10 @@ async function report(request, env) {
   const { open } = await env.DB.prepare("SELECT count(*) AS open FROM reports WHERE done = 0 AND kind = ? AND target = ?").bind(value.kind, target).first();
   if (open >= 10) return json({}, 201);
   if (!(await env.DB.prepare(`SELECT 1 FROM ${table[0]} WHERE ${table[1]} = ?`).bind(target).first())) throw new Refused("missing", 404);
-  await env.DB.prepare("INSERT INTO reports (kind, target, reason, note, created) VALUES (?, ?, ?, ?, ?)").bind(value.kind, target, value.reason, prose(value.note, 1000), Date.now()).run();
+  // Die Obergrenze schützt nur die Datenbank. Die Prüfliste zeigt ohnehin jedes Ziel einmal, bevor eines zum zweiten Mal kommt.
+  const { meta } = await env.DB.prepare("INSERT INTO reports (kind, target, reason, note, created) SELECT ?, ?, ?, ?, ? WHERE (SELECT count(*) FROM reports WHERE done = 0) < 5000")
+    .bind(value.kind, target, value.reason, prose(value.note, 1000), Date.now()).run();
+  if (!meta.changes) throw new Refused("slow", 429);
   return json({}, 201);
 }
 
@@ -214,7 +218,7 @@ async function admin(request, env) {
     const [builds, people, reports] = await env.DB.batch([
       env.DB.prepare("SELECT id, title, about, video, class, ascendancy, level, creator, updated FROM builds WHERE state = 'pending' ORDER BY updated LIMIT 50"),
       env.DB.prepare("SELECT handle, name, bio, links, updated FROM creators WHERE state = 'pending' ORDER BY updated LIMIT 50"),
-      env.DB.prepare("SELECT id, kind, target, reason, note, created FROM reports WHERE done = 0 ORDER BY created LIMIT 100"),
+      env.DB.prepare("SELECT id, kind, target, reason, note, created FROM reports WHERE done = 0 ORDER BY row_number() OVER (PARTITION BY kind, target ORDER BY created), created LIMIT 100"),
     ]);
     return json({ builds: builds.results, creators: people.results, reports: reports.results });
   }
@@ -268,6 +272,7 @@ async function show(path, lang, url, env) {
   }
   if (path === "/builds/new/") return page(buildForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
   if (path === "/creator/") return page(creatorForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
+  if (path === "/try/") return page(tryOut(lang), 200, " 'self'");
   if (path === "/acts/") return page(acts(lang));
   if (path === "/planner/") return page(planner(lang));
   if (path === "/account/") return page(accountPage(lang));
@@ -313,7 +318,7 @@ export default {
       if (isApi) return await api(url.pathname, request, env);
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/planner", "/acts"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/planner", "/acts", "/try"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (!english && wantsEnglish(path, request)) return new Response(null, { status: 302, headers: { location: `/en${path}`, vary: "accept-language, referer", "cache-control": "no-store" } });
       return await show(path, lang, url, env);
     } catch (error) {

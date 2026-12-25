@@ -108,12 +108,12 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <link rel="preload" href="/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/builds.css">
+<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : ""}
 </head>
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
@@ -287,6 +287,16 @@ export const accountPage = (lang) => layout({
 <section><h2>${t("saved", lang)}</h2><div id="saved"></div></section>
 <section><h2>${t("profile", lang)}</h2><div id="profile"></div></section>
 <section class="ends"><button class="plainlink" id="logout">${t("logout", lang)}</button><button class="plainlink" id="everywhere">${t("everywhere", lang)}</button><a class="plainlink" href="/api/account/export" download>${t("export", lang)}</a><button class="plainlink" id="delete">${t("deleteAccount", lang)}</button></section></div>`,
+});
+
+export const tryOut = (lang) => layout({
+  lang, path: "/try/", title: t("tryTitle", lang), desc: t("tryLead", lang), index: true, scripts: ["/try.js"], page: "try",
+  body: html`<div class="intro"><h1>${t("tryTitle", lang)}</h1><p>${t("tryLead", lang)}</p></div>
+<noscript><p>${t("tryScript", lang)}</p></noscript>
+<div class="booth"><ol id="scenes"></ol><div class="screen"><div id="scene"></div><p id="toast" role="status" hidden></p></div>
+<aside class="coach"><h2 id="heading"></h2><ol id="steps" aria-live="polite"></ol><p id="end" aria-live="polite"></p><button class="primary" id="next" disabled>${t("tryNext", lang)}</button></aside></div>
+<p class="small source">${t("trySource", lang)}</p>
+<nav class="also" aria-labelledby="also"><h2 id="also">${t("tryAlso", lang)}</h2>${[["planner", "tryPlanner"], ["acts", "tryActs"], ["builds/new", "tryGuide"]].map(([path, key]) => html`<a href="${root(lang)}/${path}/"><b>${t(key, lang)}</b><span>${t(`${key}Text`, lang)}</span></a>`)}</nav>`,
 });
 
 const chooseSet = (lang) => ["both", "set1", "set2"].map((key, i) => html`<label><input type="radio" name="set" value="${i}"${i ? "" : raw(" checked")}><span>${t(key, lang)}</span></label>`);

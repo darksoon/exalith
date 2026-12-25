@@ -1,0 +1,14 @@
+/* Auf schmalen Geräten passt die Kopfzeile der App nicht in eine Reihe. */
+@media (max-width: 760px) {
+  body:has(> .top) { grid-template-columns: minmax(0, 1fr); }
+  .top nav { min-width: 0; }
+  body > .top { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; }
+  .top nav { order: 3; flex: 1 0 100%; overflow-x: auto; }
+  .top nav button { white-space: nowrap; font-size: 16px; padding: 6px 9px; }
+  main { padding: 18px 14px 30px; }
+  .goals legend { font-size: 32px; padding: 40px 0 34px; }
+  .spread .primary { margin-left: 0; }
+}
+.hintring { outline: 3px solid #fff0dd !important; outline-offset: 4px; border-radius: 8px; animation: ring 1.2s ease-in-out infinite alternate; }
+@keyframes ring { to { outline-color: #f58a3a; outline-offset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .hintring { animation: none; } }

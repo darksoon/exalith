@@ -6,6 +6,8 @@
   "compatibility_date": "2026-12-17",
   "workers_dev": false,
   "preview_urls": false,
+  // Die Oberfläche der App kommt für die Beispiele nach site/app.
+  "build": { "command": "node web/tools/app.mjs", "watch_dir": ["crates/app/ui", "web/demo"] },
   "assets": { "directory": "./site" },
   "routes": [{ "pattern": "exalith.sven-neurath.de", "custom_domain": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "exalith", "database_id": "b39ac21c-1e05-4751-abfd-7178d7da9934", "migrations_dir": "web/migrations" }],
