@@ -165,7 +165,13 @@ event.listen("plan", ({ payload: p }) => {
     // Einsortieren statt neu zeichnen: aufgeklappte Details bleiben offen.
     const at = picks.findIndex((x) => x.value < p.suggestion.value);
     const index = at < 0 ? picks.length : at;
-    $("plan-list").insertBefore(pick(p.suggestion), $("plan-list").children[index] ?? null);
+    const below = [...$("plan-list").children].slice(index);
+    const tops = below.map((li) => li.offsetTop);
+    $("plan-list").insertBefore(pick(p.suggestion), below[0] ?? null);
+    // Was nach unten rückt, gleitet dorthin, damit man es nicht aus den Augen verliert.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      below.forEach((li, i) => li.animate([{ transform: `translateY(${tops[i] - li.offsetTop}px)` }, { transform: "none" }], { duration: 240, easing: "ease-out" }));
+    }
     picks.splice(index, 0, p.suggestion);
   } else {
     const focused = document.activeElement === $("plan-stop");

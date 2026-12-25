@@ -177,7 +177,7 @@ fn look(text: &str, character: &Character, market: Option<&Market>, rules: Rules
 
 /// Vier erdachte Items mit Zeilen aus dem Spiel, die am Boden liegen: jedes mit einer anderen Antwort.
 const ITEMS: [&str; 4] = [
-    "Item Class: Rings\nRarity: Rare\nEmber Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n+28% to Fire Resistance (implicit)\n--------\n+48 to maximum Energy Shield\n17% increased Cast Speed\n+31% to Cold Resistance\n+34% to Lightning Resistance\n",
+    "Item Class: Rings\nRarity: Rare\nEmber Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n+28% to Fire Resistance (implicit)\n--------\n+72 to maximum Life\n17% increased Cast Speed\n+31% to Cold Resistance\n+34% to Lightning Resistance\n",
     "Item Class: Rings\nRarity: Rare\nStorm Knot\nIron Ring\n--------\nItem Level: 80\n--------\nAdds 1 to 4 Physical Damage to Attacks (implicit)\n--------\n21% increased Cast Speed\n28% increased Fire Damage\n+52 to maximum Mana\n",
     "Item Class: Boots\nRarity: Rare\nHavoc Stride\nDrakeskin Boots\n--------\nItem Level: 82\n--------\n30% increased Movement Speed\n+142 to maximum Life\n+43% to Fire Resistance\n+41% to Cold Resistance\n+31 to Dexterity\n",
     "Item Class: Boots\nRarity: Rare\nDrab Track\nRawhide Boots\n--------\nItem Level: 12\n--------\n+14 to maximum Life\n",
