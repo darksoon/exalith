@@ -221,6 +221,26 @@ pub fn trade_stat(template: &str, kind: ModKind, prefer_local: bool) -> Option<T
     })
 }
 
+/// Every trade id with the text and category of `id`, itself included. The trade site has
+/// e.g. three "#% more Spell Damage": one for wands, one for staves, one for the rest.
+pub fn twins(id: &str) -> Vec<String> {
+    let same = |(cat, number): (&str, &str)| {
+        let def = INDEX.defs.iter().find(|d| d.number == number)?;
+        Some(
+            INDEX
+                .defs
+                .iter()
+                .filter(|d| d.en == def.en && d.has_category(cat))
+                .map(|d| format!("{cat}.{}", d.number))
+                .collect::<Vec<_>>(),
+        )
+    };
+    id.split_once('.')
+        .and_then(same)
+        .filter(|all| !all.is_empty())
+        .unwrap_or_else(|| vec![id.to_owned()])
+}
+
 /// The mod line in another language, with the item's own numbers.
 /// Returns `None` when the stat is unknown (callers keep the game text).
 ///

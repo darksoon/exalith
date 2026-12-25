@@ -25,7 +25,7 @@ const WEAPON_MODS: [&str; 16] = [
     "+3 to Level of all Projectile Skills",
     "+3 to Level of all Spell Skills",
     "+3 to Level of all Minion Skills",
-    "80% increased Spell Damage",
+    "45% more Spell Damage",
     "20% increased Cast Speed",
     "60% increased Critical Hit Chance for Spells",
     "Gain 20% of Damage as Extra Fire Damage",

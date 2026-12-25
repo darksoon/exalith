@@ -409,6 +409,34 @@ fn api_error(text: &str) -> Option<String> {
     v["error"]["message"].as_str().map(str::to_owned)
 }
 
+/// The filter once per trade id that shares its text.
+fn with_twins(filter: &Value) -> Vec<Value> {
+    trade_data::twins(filter["id"].as_str().unwrap_or_default())
+        .into_iter()
+        .map(|id| {
+            let mut one = filter.clone();
+            one["id"] = json!(id);
+            one
+        })
+        .collect()
+}
+
+/// Stat groups asking for every filter; one with twins becomes "at least one of these".
+pub fn required_stats(filters: Vec<Value>) -> Vec<Value> {
+    let (shared, plain): (Vec<_>, Vec<_>) = filters
+        .into_iter()
+        .map(|f| (with_twins(&f), f))
+        .partition(|(all, _)| all.len() > 1);
+    let plain: Vec<Value> = plain.into_iter().map(|(_, f)| f).collect();
+    std::iter::once(json!({ "type": "and", "filters": plain }))
+        .chain(
+            shared
+                .into_iter()
+                .map(|(all, _)| json!({ "type": "count", "value": { "min": 1 }, "filters": all })),
+        )
+        .collect()
+}
+
 /// Search body for one ladder step.
 pub(crate) fn api_query(q: &SearchQuery) -> Value {
     let category = q.item_class.as_deref().and_then(trade_data::category_for_class);
@@ -423,12 +451,14 @@ pub(crate) fn api_query(q: &SearchQuery) -> Value {
     if q.single_mod {
         required.push(single_mod_json());
     }
-    let mut stat_groups = vec![json!({ "type": "and", "filters": required })];
+    let mut stat_groups = required_stats(required);
     for g in &q.groups {
         let filters = to_json(&g.stats);
         // Stats without a trade id are left out; never ask for more than remain.
         let min = g.min_count.min(filters.len());
         if min > 0 {
+            // An item carries only one of the twins, so the count stays right.
+            let filters: Vec<Value> = filters.iter().flat_map(with_twins).collect();
             stat_groups.push(json!({ "type": "count", "value": { "min": min }, "filters": filters }));
         }
     }

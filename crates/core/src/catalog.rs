@@ -1,6 +1,7 @@
 //! Itemnamen, Eigenschaften und Ligen zum Suchen. Die Listen kommen von der Handelsseite und
 //! liegen auf der Platte: gefragt wird höchstens alle [`FRESH`], so lange wie GGG es selbst vorgibt.
 
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -158,7 +159,14 @@ pub fn stats(typed: &str, lang: Lang, max: usize) -> Vec<StatEntry> {
         })
         .collect();
     found.sort_by_key(|(rank, _)| *rank);
-    found.into_iter().take(max).map(|(_, s)| s).collect()
+    // Gleicher Text, mehrere Kennungen: die Suche nimmt sie ohnehin zusammen.
+    let mut seen = HashSet::new();
+    found
+        .into_iter()
+        .map(|(_, s)| s)
+        .filter(|s| seen.insert(s.label.clone()))
+        .take(max)
+        .collect()
 }
 
 /// Die Summen gibt es nur auf der Handelsseite, das Spiel hat dafür keine deutschen Texte.
@@ -305,5 +313,7 @@ mod tests {
                 .iter()
                 .any(|s| s.id == "explicit.stat_3299347043")
         );
+        let spell = stats("more spell damage", Lang::En, 20);
+        assert_eq!(spell.iter().filter(|s| s.label == "#% more Spell Damage").count(), 1);
     }
 }

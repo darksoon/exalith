@@ -6,6 +6,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use valtrix_pricecheck::currency::Currency;
+use valtrix_pricecheck::trade::required_stats;
 
 use crate::catalog::Entry;
 use crate::check::{CheckError, Market};
@@ -102,7 +103,7 @@ impl Find {
                 None => json!({"id": s.id}),
             })
             .collect();
-        query.insert("stats".into(), json!([{"type": "and", "filters": stats}]));
+        query.insert("stats".into(), Value::Array(required_stats(stats)));
         if let Some(level) = self.level {
             filters.insert("req_filters".into(), json!({"filters": {"lvl": {"max": level}}}));
         }
@@ -209,5 +210,39 @@ mod tests {
         };
         assert!(!f.is_empty());
         assert!(f.query(1.0)["query"]["stats"][0]["filters"][0]["value"].is_null());
+    }
+
+    #[test]
+    fn stats_with_several_ids_match_any_of_them() {
+        let min = |id: &str, min| Wanted {
+            id: id.into(),
+            min: Some(min),
+        };
+        let f = Find {
+            stats: vec![
+                min("explicit.stat_586295982", 20.0),
+                min("explicit.stat_3299347043", 50.0),
+            ],
+            ..Find::default()
+        };
+        let q = f.query(1.0);
+        let groups = q["query"]["stats"].as_array().unwrap();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(
+            groups[0]["filters"],
+            json!([{"id": "explicit.stat_3299347043", "value": {"min": 50.0}}])
+        );
+        assert_eq!(
+            (&groups[1]["type"], &groups[1]["value"]["min"]),
+            (&json!("count"), &json!(1))
+        );
+        let ids: Vec<_> = groups[1]["filters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| &f["id"])
+            .collect();
+        assert_eq!(ids.len(), 3);
+        assert!(ids.contains(&&json!("explicit.stat_2886964002")), "{ids:?}");
     }
 }

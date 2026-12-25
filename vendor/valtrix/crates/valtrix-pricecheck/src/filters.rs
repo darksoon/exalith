@@ -792,6 +792,7 @@ pub fn stat_weight(template: &str, kind: ModKind) -> f32 {
         ("increased Attack Speed", 0.85),
         ("increased Cast Speed", 0.85),
         ("Physical Damage", 0.8),
+        ("more Spell Damage", 0.9),
         ("increased Spell Damage", 0.8),
         ("to Spirit", 0.8),
         ("to maximum Energy Shield", 0.8),

@@ -20,9 +20,9 @@ const BUDGET: f64 = 5.0;
 /// Was man im Beispiel suchen kann: Name oder Art, dazu Eigenschaft und Mindestwert.
 const SEARCHES: [(&str, &str, &str, f64); 4] = [
     ("Ruby Ring", "", "increased cast speed", 10.0),
-    ("Sapphire Ring", "", "to maximum energy shield", 30.0),
+    ("", "accessory.amulet", "to maximum energy shield", 30.0),
     ("", "armour.boots", "increased movement speed", 30.0),
-    ("", "weapon.staff", "increased spell damage", 80.0),
+    ("", "weapon.staff", "more spell damage", 40.0),
 ];
 
 fn list<T: serde::Serialize>(all: impl IntoIterator<Item = T>) -> Value {
