@@ -27,6 +27,12 @@ fn old_trees_are_converted_and_gaps_are_named() {
                 .unwrap()
                 .starts_with("Dieser Build ist aus Patch 0.4. Nur 2 von 3")
         );
+        // Ganz alte Builds nennen Klasse und Aszendenz nur mit Nummern, die heute andere sind.
+        let old = build("0_3", "7793")
+            .replace("classId=\"1\" classInternalId=\"1\"", "classId=\"4\"")
+            .replace("ascendClassName=\"None\"", "ascendClassName=\"Infernalist\"")
+            .replace("ascendClassId=\"0\"", "ascendClassId=\"2\"");
+        assert_eq!(load(&old).tree.kept, 1);
     };
     let thread = std::thread::Builder::new().stack_size(STACK_SIZE).spawn(run).unwrap();
     thread.join().unwrap();

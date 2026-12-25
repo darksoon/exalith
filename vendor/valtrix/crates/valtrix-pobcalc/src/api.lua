@@ -108,6 +108,9 @@ local function newest_tree(xml)
 			local id = old and OLD_CLASS_IDS[version] and OLD_CLASS_IDS[version][old]
 			if id then spec = spec:gsub("<Spec ", '<Spec classInternalId="' .. id .. '" ', 1) end
 		end
+		-- Without the internal id only the ascendancy's name is sure: the numbers have changed.
+		local ascended = not spec:find("ascendancyInternalId=", 1, true) and main:LoadTree(latestTreeVersion).ascendNameMap[xml:match('ascendClassName="([^"]*)"') or ""]
+		if ascended then spec = spec:gsub('ascendClassId="%d+"', 'ascendClassId="' .. ascended.ascendClassId .. '"') end
 		return (spec:gsub('treeVersion="[^"]*"', 'treeVersion="' .. latestTreeVersion .. '"'))
 	end))
 end
