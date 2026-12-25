@@ -33,6 +33,11 @@ fn old_trees_are_converted_and_gaps_are_named() {
             .replace("ascendClassName=\"None\"", "ascendClassName=\"Infernalist\"")
             .replace("ascendClassId=\"0\"", "ascendClassId=\"2\"");
         assert_eq!(load(&old).tree.kept, 1);
+        // Der Name gilt nur für den aktiven Baum, auch wenn er nicht der erste ist.
+        let (start, end) = (old.find("<Spec").unwrap(), old.find("</Tree>").unwrap());
+        let second = format!("{}{}{}", &old[..start], &old[start..end].repeat(2), &old[end..])
+            .replace("activeSpec=\"1\"", "activeSpec=\"2\"");
+        assert_eq!(load(&second).tree.kept, 1);
     };
     let thread = std::thread::Builder::new().stack_size(STACK_SIZE).spawn(run).unwrap();
     thread.join().unwrap();

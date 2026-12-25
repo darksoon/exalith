@@ -100,7 +100,9 @@ local OLD_CLASS_IDS = {
 -- Only the newest tree is bundled. A spec of an older one is read as the newest, like Path
 -- of Building's "Convert": without this it is dropped and the build has no passives at all.
 local function newest_tree(xml)
+	local active, i = tonumber(xml:match('<Tree [^>]*activeSpec="(%d+)"')) or 1, 0
 	return (xml:gsub("<Spec [^>]*>", function(spec)
+		i = i + 1
 		local version = spec:match('treeVersion="([^"]*)"')
 		if not version or not treeVersions[version] or io.open("TreeData/" .. version .. "/tree.lua") then return end
 		if not spec:find("classInternalId=", 1, true) then
@@ -109,7 +111,8 @@ local function newest_tree(xml)
 			if id then spec = spec:gsub("<Spec ", '<Spec classInternalId="' .. id .. '" ', 1) end
 		end
 		-- Without the internal id only the ascendancy's name is sure: the numbers have changed.
-		local ascended = not spec:find("ascendancyInternalId=", 1, true) and main:LoadTree(latestTreeVersion).ascendNameMap[xml:match('ascendClassName="([^"]*)"') or ""]
+		-- The build names just the active spec's.
+		local ascended = i == active and not spec:find("ascendancyInternalId=", 1, true) and main:LoadTree(latestTreeVersion).ascendNameMap[xml:match('ascendClassName="([^"]*)"') or ""]
 		if ascended then spec = spec:gsub('ascendClassId="%d+"', 'ascendClassId="' .. ascended.ascendClassId .. '"') end
 		return (spec:gsub('treeVersion="[^"]*"', 'treeVersion="' .. latestTreeVersion .. '"'))
 	end))
