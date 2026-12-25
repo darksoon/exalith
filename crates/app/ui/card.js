@@ -5,9 +5,11 @@ const { core, event } = window.__TAURI__;
 const root = document.getElementById("card");
 const VISIBLE_MS = 12000;
 let timer;
+let open = false;
 
 const hide = () => {
   clearTimeout(timer);
+  open = false;
   core.invoke("hide_card");
 };
 const wait = () => {
@@ -19,9 +21,17 @@ root.addEventListener("mouseleave", wait);
 
 event.listen("card", async ({ payload }) => {
   setLang((await core.invoke("overview")).settings.lang);
-  root.replaceChildren(card(payload, hide));
+  const node = card(payload, hide);
+  // Nur beim Öffnen: kommt der Preis nach, bleibt die Karte ruhig stehen.
+  if (!open) node.classList.add("enter");
+  open = true;
+  root.replaceChildren(node);
   const box = root.getBoundingClientRect();
-  await core.invoke("show_card", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+  try {
+    await core.invoke("show_card", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+  } finally {
+    node.classList.add("shown");
+  }
   // Solange der Preis noch gesucht wird, bleibt die Karte stehen.
   if (payload.pending) clearTimeout(timer);
   else wait();

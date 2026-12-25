@@ -1,5 +1,5 @@
 /* Ratschläge und Kurven: im Spiel und im Reiter „Charakter“ dieselben. */
-.facts h2 { font: 700 20px/1.2 "Cinzel", serif; margin-bottom: 7px; }
+.facts h2 { font: 700 20px/1.2 "Cinzel", "Cinzel Ersatz", serif; margin-bottom: 7px; }
 .facts .sub { color: var(--muted); font-size: 14px; margin: -3px 0 7px; }
 .facts ul { list-style: none; padding: 0 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
 .facts li { padding: 7px 0; display: flex; gap: 2px 12px; justify-content: space-between; align-items: baseline; flex-wrap: wrap; line-height: 1.3; }

@@ -1,2 +1,6 @@
 html, body { background: transparent; overflow: hidden; user-select: none; }
 body { padding: 0; width: 320px; }
+/* Die Karte wartet unsichtbar, bis ihr Fenster steht, und gleitet dann herein. */
+.enter { animation: rise .16s ease-out both paused; }
+.enter.shown { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .enter { animation: none; } }

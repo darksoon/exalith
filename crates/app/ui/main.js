@@ -146,6 +146,7 @@ function pick(s) {
       el("p", { className: "where", textContent: s.slot }),
       s.kind === "careful" ? el("span", { className: "catch", textContent: t("careful") }) : null),
     el("div", {},
+      el("p", { className: "best", textContent: t("best") }),
       el("p", { className: "title", textContent: s.title === s.base ? s.title : `${s.title}, ${s.base}` }),
       reasons(s.reasons)),
     el("div", { className: "cost" }, el("strong", { textContent: s.price }), trade),
