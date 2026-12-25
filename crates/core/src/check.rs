@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 pub use valtrix_pobcalc::TreeFit;
 use valtrix_pobcalc::{Engine, Stats};
-use valtrix_poe_data::item::Requirements;
+use valtrix_poe_data::item::{ModKind, Requirements};
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
-use valtrix_pricecheck::currency::{Currency, Rates};
-use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters};
+use valtrix_pricecheck::currency::{Currency, Rates, most_common};
+use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters, StatFilter};
 pub use valtrix_pricecheck::market::MarketError;
 use valtrix_pricecheck::session::is_unsupported_for_valuation;
 use valtrix_pricecheck::trade::TradeMarket;
@@ -207,21 +207,59 @@ impl Market {
         if is_unsupported_for_valuation(item) {
             return Ok(None);
         }
-        let filters = SearchFilters::from_item(item, &FilterDefaults::default());
-        let found = run_valuation(&*self.trade, &filters, &ValuationConfig::default(), cancel, |_| {})?;
+        let (filters, config) = valuation(item);
+        let found = run_valuation(&*self.trade, &filters, &config, cancel, |_| {})?;
         let trust = match found.confidence {
             Confidence::Insufficient => return Ok(None),
             Confidence::Low => Trust::Low,
             Confidence::Medium => Trust::Medium,
             Confidence::High => Trust::High,
         };
+        let usual = most_common(
+            found
+                .listings
+                .iter()
+                .filter(|l| l.excluded.is_none())
+                .map(|l| l.listing.price.currency),
+        );
         Ok(found.estimate.map(|e| PriceRange {
             low_ex: e.low_ex,
             high_ex: e.high_ex,
             trust,
             ex_per_divine: found.rates.rate(Currency::Divine),
+            ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
         }))
     }
+}
+
+/// Eigenschaften, für die bei einem einzigartigen Item niemand mehr bezahlt.
+const SIDE_ROLLS: [&str; 8] = [
+    "to Strength",
+    "to Dexterity",
+    "to Intelligence",
+    "Mana Regeneration",
+    "Accuracy",
+    "Stun Threshold",
+    "Attribute Requirements",
+    "Light Radius",
+];
+
+/// Womit verglichen wird. Ein einzigartiges Item gibt es fertig zu kaufen: es kostet, was das
+/// billigste mit ebenso guten wichtigen Werten kostet, ohne Aufschlag für den Rest.
+fn valuation(item: &ItemData) -> (SearchFilters, ValuationConfig) {
+    let mut filters = SearchFilters::from_item(item, &FilterDefaults::default());
+    let mut config = ValuationConfig::default();
+    if filters.unique_name.is_some() {
+        config.similarity.roll_elasticity = 0.0;
+        let side = |s: &StatFilter| s.kind == ModKind::Implicit || SIDE_ROLLS.iter().any(|r| s.template.contains(r));
+        if filters.enabled_stats().any(|s| !side(s)) {
+            for s in filters.stats.iter_mut().filter(|s| side(s)) {
+                s.enabled = false;
+                s.weight = 0.0;
+            }
+        }
+    }
+    (filters, config)
 }
 
 /// Path of Building mit geladenem Build. Nicht `Send`.
@@ -359,6 +397,18 @@ pub fn check(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Gemeldet am 25.12.2026: 93 statt 65 Exalted, weil auch die Stärke so hoch sein musste.
+    #[test]
+    fn a_unique_is_compared_by_the_rolls_people_pay_for() {
+        let item = parse_item(include_str!("../tests/items/dem-schicksal-zum-trotz.txt"))
+            .unwrap()
+            .item;
+        let (filters, config) = valuation(&item);
+        let on: Vec<_> = filters.enabled_stats().map(|s| s.item_value).collect();
+        assert_eq!(on, [Some(9.0), Some(21.0)]);
+        assert_eq!(config.similarity.roll_elasticity, 0.0);
+    }
 
     #[test]
     fn the_kind_of_sale_goes_into_every_search_and_survives_a_new_league() {

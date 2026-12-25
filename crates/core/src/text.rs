@@ -6,6 +6,7 @@ use valtrix_build::compare::{StatDelta, StatKey, Step as Move};
 use valtrix_pobcalc::TreeFit;
 use valtrix_poe_data::l10n;
 use valtrix_poe_data::trade_data::Lang as GameLang;
+use valtrix_pricecheck::currency::{Currency, Price};
 use valtrix_pricecheck::market::MarketError;
 
 use crate::advice::{Action, HitKind, Step, Weak};
@@ -316,9 +317,34 @@ pub fn amount(ex: f64, ex_per_divine: f64, lang: Lang) -> String {
     }
 }
 
+/// Der Preis, wie ihn der Verkäufer hingeschrieben hat.
+pub fn listed(p: Price, lang: Lang) -> String {
+    let currency = match p.currency {
+        Currency::Exalted => "Exalted",
+        Currency::Divine => "Divine",
+        Currency::Chaos => "Chaos",
+        other => base_currency(other, lang),
+    };
+    format!("{} {currency}", lang.number(p.amount))
+}
+
+fn base_currency(c: Currency, lang: Lang) -> &'static str {
+    c.name(match lang {
+        Lang::De => GameLang::De,
+        Lang::En => GameLang::En,
+    })
+}
+
+/// Schneller und geduldiger Preis, in der Währung des Marktes.
+pub fn quick_and_patient(p: &PriceRange, lang: Lang) -> [String; 2] {
+    [p.low_ex, p.high_ex].map(|ex| match p.ex_per_chaos {
+        Some(chaos) if chaos > 0.0 => format!("{} Chaos", lang.number((ex / chaos).max(0.1))),
+        _ => amount(ex, p.ex_per_divine, lang),
+    })
+}
+
 pub fn price(p: &PriceRange, lang: Lang) -> String {
-    let quick = amount(p.low_ex, p.ex_per_divine, lang);
-    let patient = amount(p.high_ex, p.ex_per_divine, lang);
+    let [quick, patient] = quick_and_patient(p, lang);
     let mut s = match lang {
         Lang::De => format!("Schnell: {quick} · Mit Geduld: {patient}"),
         Lang::En => format!("Quick: {quick} · Patient: {patient}"),
@@ -780,6 +806,14 @@ mod tests {
     fn prices_switch_to_divine() {
         assert_eq!(amount(450.0, 300.0, Lang::De), "1,5 Divine");
         assert_eq!(amount(45.0, 300.0, Lang::En), "45 Exalted");
+        let market = PriceRange {
+            low_ex: 65.0,
+            high_ex: 78.0,
+            trust: Trust::Medium,
+            ex_per_divine: 344.0,
+            ex_per_chaos: Some(13.0),
+        };
+        assert_eq!(quick_and_patient(&market, Lang::De), ["5 Chaos", "6 Chaos"]);
     }
 
     #[test]

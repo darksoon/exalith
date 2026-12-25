@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.1 (Beta)
+
+### Deutsch
+- Einzigartige Items: Der Preis war zu hoch, weil auch Nebenwerte wie Stärke so gut sein mussten wie bei dir. Jetzt zählen nur die Werte, für die Käufer bezahlen.
+- Preise stehen in Chaos, wenn der Markt in Chaos handelt. Handelssuche und Planer zeigen den Preis so, wie der Verkäufer ihn eingestellt hat.
+- Die Karte zeigt Namen in deiner Sprache.
+
+### English
+- Unique items: prices were too high because side rolls such as Strength had to be as good as yours. Now only the rolls buyers pay for count.
+- Prices are shown in Chaos when the market trades in Chaos. Trade search and planner show the price the way the seller listed it.
+- The card shows names in your language.
+
 ## 0.1.0 (Beta)
 
 **Exalith ist noch nie im echten Spiel gelaufen.** Diese Beta ist zum Ausprobieren da. [Was hakt, bitte melden](https://github.com/darksoon/exalith/issues).

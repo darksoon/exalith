@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde::Serialize;
 use serde_json::{Value, json};
 use valtrix_pobcalc::TradeWeights;
-use valtrix_pricecheck::currency::{Currency, Rates};
+use valtrix_pricecheck::currency::{Currency, Price, Rates};
 
 use crate::check::{Character, CheckError, Market, pob};
 use crate::listing::{Offer, offer};
@@ -46,6 +46,8 @@ pub struct Suggestion {
     pub name: String,
     pub base: String,
     pub lines: Vec<String>,
+    /// Wie der Verkäufer ihn hingeschrieben hat.
+    pub price: Price,
     pub price_ex: f64,
     pub price_divine: f64,
     pub score_per_divine: f64,
@@ -218,6 +220,7 @@ fn best_for_slot(
             name: o.name,
             base: o.base,
             lines: o.lines,
+            price: o.price,
             price_ex,
             price_divine,
             score_per_divine: key / price_divine.max(FREE_DIVINE),

@@ -1,0 +1,23 @@
+Gegenstandsklasse: Amulette
+Seltenheit: Einzigartig
+Dem Schicksal zum Trotz
+Jadeamulett
+--------
+Erfordert: Stufe 56
+--------
+Gegenstandsstufe: 81
+--------
+{ Impliziter Modifikator — Attribut }
++14(10-15) zu Geschick
+--------
+{ Einzigartiger Modifikator — Leben }
+9(6-10)% erhöhtes maximales Leben
+{ Einzigartiger Modifikator — Attribut }
++20(10-20) zu Stärke
+{ Einzigartiger Modifikator — Mana }
+31(25-40)% erhöhte Manaregenerations-Rate
+{ Einzigartiger Modifikator — Leben }
+Erhaltet 21(20-30)% des fehlenden Lebens, bevor Ihr von einem Gegner getroffen werdet
+--------
+Der Respekt der Karui-Krieger ist schwer zu verdienen,
+aber er hält ein Leben lang ... und darüber hinaus.

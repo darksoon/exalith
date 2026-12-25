@@ -195,6 +195,8 @@ pub struct PriceRange {
     pub trust: Trust,
     /// Exalted je Divine, für die Anzeige.
     pub ex_per_divine: f64,
+    /// Exalted je Chaos, wenn Vergleichbares meist für Chaos angeboten wird.
+    pub ex_per_chaos: Option<f64>,
 }
 
 impl PriceRange {
@@ -415,6 +417,7 @@ mod tests {
             high_ex: high,
             trust: Trust::High,
             ex_per_divine: 300.0,
+            ex_per_chaos: None,
         })
     }
 

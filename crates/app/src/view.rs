@@ -83,15 +83,18 @@ impl CardView {
         Self {
             kind,
             headline,
-            item: c.item.display_name().to_owned(),
+            item: text::base_name(c.item.display_name(), lang),
             reasons,
             note,
             replaces: v.replaces.clone().filter(|_| slot.is_some()),
             slot,
-            price: v.price.map(|p| PriceView {
-                quick: text::amount(p.low_ex, p.ex_per_divine, lang),
-                patient: text::amount(p.high_ex, p.ex_per_divine, lang),
-                rough: p.trust == Trust::Low,
+            price: v.price.map(|p| {
+                let [quick, patient] = text::quick_and_patient(&p, lang);
+                PriceView {
+                    quick,
+                    patient,
+                    rough: p.trust == Trust::Low,
+                }
             }),
             pending,
             problems: c.problems.iter().map(|p| text::problem(p, lang)).collect(),
@@ -140,7 +143,7 @@ impl SuggestionView {
                 s.name.clone()
             },
             base,
-            price: text::amount(s.price_ex, s.price_ex / s.price_divine, lang),
+            price: text::listed(s.price, lang),
             reasons: lines(&s.verdict.reasons, lang),
             lines: s.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
             value: s.score_per_divine,
@@ -184,7 +187,7 @@ impl FoundView {
                             text::base_name(&o.offer.name, lang)
                         },
                         base,
-                        price: text::amount(o.price_ex, f.ex_per_divine, lang),
+                        price: text::listed(o.offer.price, lang),
                         price_ex: o.price_ex,
                         lines: o.offer.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
                     }

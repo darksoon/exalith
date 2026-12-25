@@ -128,7 +128,11 @@ fn run(a: &Args) -> Result<(), Error> {
             if a.json {
                 println!("{}", serde_json::to_string_pretty(&c.verdict)?);
             } else {
-                println!("{}\n{}", c.item.display_name(), text::card(&c.verdict, a.lang));
+                println!(
+                    "{}\n{}",
+                    text::base_name(c.item.display_name(), a.lang),
+                    text::card(&c.verdict, a.lang)
+                );
             }
             for p in &c.problems {
                 eprintln!("! {}", text::problem(p, a.lang));
@@ -156,7 +160,6 @@ fn run(a: &Args) -> Result<(), Error> {
                 println!("{}", serde_json::to_string_pretty(&p)?);
                 return Ok(());
             }
-            let ex_per_divine = market.ex_per_divine()?;
             for (i, s) in p.suggestions.iter().enumerate() {
                 println!(
                     "\n{}. {}: {} {} · {}",
@@ -164,7 +167,7 @@ fn run(a: &Args) -> Result<(), Error> {
                     text::slot(&s.slot, a.lang),
                     s.name,
                     text::base_name(&s.base, a.lang),
-                    text::amount(s.price_ex, ex_per_divine, a.lang)
+                    text::listed(s.price, a.lang)
                 );
                 println!("{}\n  {}", text::card(&s.verdict, a.lang), s.url);
             }
@@ -213,8 +216,12 @@ fn run(a: &Args) -> Result<(), Error> {
             let found = search(&market, &wanted, 0, false, &cancel)?;
             println!("{}  {}", found.total, found.url);
             for o in &found.offers {
-                let price = text::amount(o.price_ex, found.ex_per_divine, a.lang);
-                println!("\n{price}  {} {}", o.offer.name, text::base_name(&o.offer.base, a.lang));
+                let price = text::listed(o.offer.price, a.lang);
+                println!(
+                    "\n{price}  {} {}",
+                    text::base_name(&o.offer.name, a.lang),
+                    text::base_name(&o.offer.base, a.lang)
+                );
                 for l in &o.offer.lines {
                     println!("  {}", text::mod_line(l, a.lang));
                 }
