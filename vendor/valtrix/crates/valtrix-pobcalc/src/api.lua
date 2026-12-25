@@ -90,7 +90,48 @@ local function apply_config(changes)
 	build.configTab:BuildModList()
 end
 
+-- Trees older than the bundled one: Path of Building's class ids before `classInternalId`.
+local OLD_CLASS_IDS = {
+	["0_1"] = { [0] = 2, [1] = 6, [2] = 9, [3] = 1, [4] = 7, [5] = 10 },
+	["0_2"] = { [0] = 2, [1] = 8, [2] = 6, [3] = 9, [4] = 1, [5] = 7, [6] = 10 },
+	["0_3"] = { [0] = 2, [1] = 8, [2] = 6, [3] = 9, [4] = 1, [5] = 7, [6] = 10 },
+}
+
+-- Only the newest tree is bundled. A spec of an older one is read as the newest, like Path
+-- of Building's "Convert": without this it is dropped and the build has no passives at all.
+local function newest_tree(xml)
+	return (xml:gsub("<Spec [^>]*>", function(spec)
+		local version = spec:match('treeVersion="([^"]*)"')
+		if not version or not treeVersions[version] or io.open("TreeData/" .. version .. "/tree.lua") then return end
+		if not spec:find("classInternalId=", 1, true) then
+			local old = tonumber(spec:match(' classId="(%d+)"'))
+			local id = old and OLD_CLASS_IDS[version] and OLD_CLASS_IDS[version][old]
+			if id then spec = spec:gsub("<Spec ", '<Spec classInternalId="' .. id .. '" ', 1) end
+		end
+		return (spec:gsub('treeVersion="[^"]*"', 'treeVersion="' .. latestTreeVersion .. '"'))
+	end))
+end
+
+-- How many of the build's passives the calculation really uses.
+function VX.tree()
+	local active, i, wanted, kept = tonumber(VX.source:match('<Tree [^>]*activeSpec="(%d+)"')) or 1, 0, 0, 0
+	local version = ""
+	for spec in VX.source:gmatch("<Spec [^>]*>") do
+		i = i + 1
+		if i == active then
+			version = spec:match('treeVersion="([^"]*)"') or ""
+			for id in (spec:match(' nodes="([^"]*)"') or ""):gmatch("%d+") do
+				wanted = wanted + 1
+				if build.spec.allocNodes[tonumber(id)] then kept = kept + 1 end
+			end
+		end
+	end
+	return { wanted = wanted, kept = kept, version = version, outdated = version ~= "" and version ~= latestTreeVersion }
+end
+
 function VX.load(xml, config)
+	VX.source = xml
+	xml = newest_tree(xml)
 	VX.xml, VX.changes = xml, config
 	loadBuildFromXML(xml, "Valtrix")
 	if not build or not build.calcsTab then error("the build did not load") end

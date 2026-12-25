@@ -218,7 +218,12 @@ $("compare-form").onsubmit = async (e) => {
     button.disabled = false;
   }
 };
-const drawCharacter = async () => $("character-view").replaceChildren(...character(await core.invoke("advisor")));
+const drawCharacter = async () => {
+  const view = await core.invoke("advisor");
+  $("tree-note").textContent = view.tree ?? "";
+  $("tree-note").hidden = !view.tree;
+  $("character-view").replaceChildren(...character(view));
+};
 event.listen("advisor", drawCharacter);
 event.listen("settings", async () => draw(await core.invoke("overview")));
 

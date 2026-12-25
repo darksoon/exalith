@@ -97,13 +97,17 @@ fn parse(mut raw: impl Iterator<Item = String>) -> Result<Args, Error> {
     Ok(a)
 }
 
-fn character(source: &str) -> Result<Character, Error> {
+fn character(source: &str, lang: Lang) -> Result<Character, Error> {
     let text = if std::path::Path::new(source).is_file() {
         std::fs::read_to_string(source)?
     } else {
         source.to_owned()
     };
-    Ok(Character::new(build::load(&text)?)?)
+    let made = Character::new(build::load(&text)?)?;
+    if let Some(problem) = text::tree_problem(&made.tree, made.build.level, lang) {
+        eprintln!("{problem}");
+    }
+    Ok(made)
 }
 
 fn run(a: &Args) -> Result<(), Error> {
@@ -118,7 +122,7 @@ fn run(a: &Args) -> Result<(), Error> {
                     s
                 }
             };
-            let character = a.build.as_deref().map(character).transpose()?;
+            let character = a.build.as_deref().map(|b| character(b, a.lang)).transpose()?;
             let market = (!a.offline).then(|| Market::new(&a.league));
             let c = check(&text, character.as_ref(), market.as_ref(), a.rules, &cancel)?;
             if a.json {
@@ -132,7 +136,7 @@ fn run(a: &Args) -> Result<(), Error> {
         }
         "plan" => {
             let source = a.build.as_deref().ok_or("--build fehlt / is missing")?;
-            let character = character(source)?;
+            let character = character(source, a.lang)?;
             let market = Market::new(&a.league);
             let slots: Vec<&str> = a.slot.as_deref().map_or_else(|| SLOTS.to_vec(), |s| vec![s]);
             let p = plan(
@@ -176,7 +180,7 @@ fn run(a: &Args) -> Result<(), Error> {
             let source = a.build.as_deref().ok_or("--build fehlt / is missing")?;
             println!(
                 "{}",
-                serde_json::to_string_pretty(&character(source)?.ideas()?.advice(a.rules))?
+                serde_json::to_string_pretty(&character(source, a.lang)?.ideas()?.advice(a.rules))?
             );
         }
         "find" => {
@@ -218,7 +222,10 @@ fn run(a: &Args) -> Result<(), Error> {
         }
         "profile" => {
             let source = a.build.as_deref().ok_or("--build fehlt / is missing")?;
-            println!("{}", serde_json::to_string_pretty(&character(source)?.profile()?)?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&character(source, a.lang)?.profile()?)?
+            );
         }
         "" | "help" | "--help" | "-h" => println!("{HELP}"),
         "--version" | "-V" => println!("exalith {}", env!("CARGO_PKG_VERSION")),

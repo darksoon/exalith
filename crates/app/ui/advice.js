@@ -86,12 +86,12 @@ const waiting = (key) => el("p", { className: "waiting", textContent: t(key) });
 
 /** Das Fenster im Spiel: nur, was sofort hilft. */
 export function advice(view) {
-  const place = view.place ? el("p", { className: "place", textContent: view.place }) : null;
-  if (view.problem) return [place, el("p", { textContent: view.problem })].filter(Boolean);
-  if (!view.advice) return [place, waiting("advising")].filter(Boolean);
+  const place = [view.place, view.tree].filter(Boolean).map((text) => el("p", { className: "place", textContent: text }));
+  if (view.problem) return [...place, el("p", { textContent: view.problem })];
+  if (!view.advice) return [...place, waiting("advising")];
   const p = view.profile;
   return [
-    place,
+    ...place,
     ...weakAndSteps(view.advice),
     ...(p ? [weapon(p, 2), damage(p)] : [view.pending ? waiting("more") : null]),
     el("p", { className: "note", textContent: t("fromBuild") }),

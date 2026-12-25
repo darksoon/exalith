@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use exalith_core::build;
 use exalith_core::catalog::{self, Catalog};
-use exalith_core::check::{Character, CheckError, Market, MarketError, check};
+use exalith_core::check::{Character, CheckError, Checked, Market, MarketError, check};
 use exalith_core::planner::{SLOTS, plan};
 use exalith_core::search::{self, Find, Wanted};
 use exalith_core::text::{self, Lang};
@@ -120,7 +120,6 @@ fn run() {
         }
     }
 
-    let mut cards: [Vec<Value>; 2] = Default::default();
     let mut finds: [Vec<Value>; 2] = Default::default();
     for (name, category, stat, min) in SEARCHES {
         eprintln!("find {name}{category}");
@@ -155,26 +154,76 @@ fn run() {
                 "found": FoundView::new(&found, lang), "rated": list(rated),
             }));
         }
-        // Aus denselben Angeboten werden die Items, die im Beispiel am Boden liegen.
-        for o in found.offers.iter().step_by(4).take(3) {
-            let rules = rules(Goal::Balanced);
-            let look = |market| patient(|| check(&o.offer.text, Some(&character), market, rules, &cancel));
-            let (first, last) = (look(None), look(Some(&market)));
-            for (lang, cards) in langs.into_iter().zip(&mut cards) {
-                cards.push(json!({
-                    "base": text::base_name(&o.offer.base, lang), "lines": list(o.offer.lines.iter().map(|l| text::mod_line(l, lang))),
-                    "asked": o.price_ex, "text": o.offer.text,
-                    "first": CardView::new(&first, lang, true), "last": CardView::new(&last, lang, false),
-                }));
-            }
-        }
     }
     let to = std::env::var("DEMO_OUT").unwrap();
-    for (((mut out, finds), cards), name) in out.into_iter().zip(finds).zip(cards).zip(["de", "en"]) {
+    for ((mut out, finds), name) in out.into_iter().zip(finds).zip(["de", "en"]) {
         out.insert("finds".into(), json!(finds));
-        out.insert("cards".into(), json!(cards));
         std::fs::write(format!("{to}/{name}.json"), serde_json::to_string(&out).unwrap()).unwrap();
     }
+}
+
+/// Prüft wie die App. Eine Bremse beim Preis steht dort bei den Problemen und wird hier abgewartet.
+fn look(text: &str, character: &Character, market: Option<&Market>, rules: Rules) -> Checked {
+    let cancel = AtomicBool::new(false);
+    patient(|| {
+        let mut made = check(text, Some(character), market, rules, &cancel)?;
+        let limited = |e: &CheckError| matches!(e, CheckError::Market(MarketError::RateLimited { .. }));
+        match made.problems.iter().position(limited) {
+            Some(i) => Err(made.problems.swap_remove(i)),
+            None => Ok(made),
+        }
+    })
+}
+
+/// Vier erdachte Items mit Zeilen aus dem Spiel, die am Boden liegen: jedes mit einer anderen Antwort.
+const ITEMS: [&str; 4] = [
+    "Item Class: Rings\nRarity: Rare\nEmber Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n+28% to Fire Resistance (implicit)\n--------\n+48 to maximum Energy Shield\n17% increased Cast Speed\n+31% to Cold Resistance\n+34% to Lightning Resistance\n",
+    "Item Class: Rings\nRarity: Rare\nStorm Knot\nIron Ring\n--------\nItem Level: 80\n--------\nAdds 1 to 4 Physical Damage to Attacks (implicit)\n--------\n21% increased Cast Speed\n28% increased Fire Damage\n+52 to maximum Mana\n",
+    "Item Class: Boots\nRarity: Rare\nHavoc Stride\nDrakeskin Boots\n--------\nItem Level: 82\n--------\n30% increased Movement Speed\n+142 to maximum Life\n+43% to Fire Resistance\n+41% to Cold Resistance\n+31 to Dexterity\n",
+    "Item Class: Boots\nRarity: Rare\nDrab Track\nRawhide Boots\n--------\nItem Level: 12\n--------\n+14 to maximum Life\n",
+];
+
+#[test]
+#[ignore = "schreibt Dateien für die Website und fragt nach vier Preisen"]
+fn record_items() {
+    let run = || {
+        let source = std::fs::read_to_string(std::env::var("DEMO_BUILD").unwrap()).unwrap();
+        let character = Character::new(build::load(&source).unwrap()).unwrap();
+        // Zum Ausprobieren der Items reicht der Build, dann bleibt die Handelsseite in Ruhe.
+        let market = std::env::var_os("DEMO_OFFLINE").is_none().then(|| Market::new(""));
+        let made = ITEMS.map(|text| {
+            let rules = Rules::default();
+            (
+                text,
+                look(text, &character, None, rules),
+                look(text, &character, market.as_ref(), rules),
+            )
+        });
+        for (lang, name) in [(Lang::De, "de"), (Lang::En, "en")] {
+            let cards = made.each_ref().map(|(text, first, last)| {
+                let base = text.lines().take_while(|l| !l.starts_with("---")).last().unwrap();
+                let (_, stats) = text.split_once("Item Level: ").unwrap();
+                let lines = stats.lines().skip(1).filter(|l| !l.starts_with("---"));
+                json!({
+                    "base": text::base_name(base, lang), "text": text,
+                    "lines": list(lines.map(|l| text::mod_line(l.trim_end_matches(" (implicit)"), lang))),
+                    "first": CardView::new(first, lang, true), "last": CardView::new(last, lang, false),
+                })
+            });
+            let to = std::env::var("DEMO_OUT").unwrap();
+            std::fs::write(
+                format!("{to}/items-{name}.json"),
+                serde_json::to_string(&cards).unwrap(),
+            )
+            .unwrap();
+        }
+    };
+    std::thread::Builder::new()
+        .stack_size(exalith_core::STACK_SIZE)
+        .spawn(run)
+        .unwrap()
+        .join()
+        .unwrap();
 }
 
 /// Zwei Wegsteine zum Ausprobieren: erdachte Steine mit Zeilen aus dem Spiel, echt gerechnet.
@@ -193,7 +242,6 @@ const STONES: [[&str; 2]; 2] = [
 #[ignore = "schreibt Dateien für die Website und fragt nach zwei Preisen"]
 fn record_stones() {
     let run = || {
-        let cancel = AtomicBool::new(false);
         let source = std::fs::read_to_string(std::env::var("DEMO_BUILD").unwrap()).unwrap();
         let character = Character::new(build::load(&source).unwrap()).unwrap();
         let market = Market::new("");
@@ -201,8 +249,8 @@ fn record_stones() {
         for (i, (lang, name)) in [(Lang::De, "de"), (Lang::En, "en")].into_iter().enumerate() {
             let stones = STONES.map(|stone| {
                 let text = stone[i];
-                let look = |market| patient(|| check(text, Some(&character), market, rules, &cancel));
-                let (first, last) = (look(None), look(Some(&market)));
+                let first = look(text, &character, None, rules);
+                let last = look(text, &character, Some(&market), rules);
                 let lines: Vec<&str> = text.lines().skip(7).collect();
                 json!({
                     "base": text.lines().nth(3), "lines": lines, "text": text,

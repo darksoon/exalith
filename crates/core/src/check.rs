@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
+pub use valtrix_pobcalc::TreeFit;
 use valtrix_pobcalc::{Engine, Stats};
 use valtrix_poe_data::item::Requirements;
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
@@ -229,6 +230,8 @@ pub struct Character {
     pub(crate) engine: Engine,
     /// Ohne Schaden im Build ist jeder Waffenvergleich sinnlos.
     pub has_damage: bool,
+    /// Wie viel vom Passivbaum des Builds in die Rechnung eingeht.
+    pub tree: TreeFit,
 }
 
 impl Character {
@@ -238,6 +241,7 @@ impl Character {
         let stats = engine.defence().map_err(pob)?.stats;
         Ok(Self {
             build,
+            tree: engine.tree().map_err(pob)?,
             engine,
             has_damage: stats.dps > 0.0 || stats.full_dps > 0.0,
         })

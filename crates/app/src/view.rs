@@ -260,6 +260,8 @@ pub struct AdvisorView {
     pub who: Option<String>,
     /// Warnung zum Gebiet, aus dem Log des Spiels.
     pub place: Option<String>,
+    /// Der Passivbaum geht nicht ganz in die Zahlen ein.
+    pub tree: Option<String>,
     pub problem: Option<String>,
     /// Es wird noch gerechnet.
     pub pending: bool,

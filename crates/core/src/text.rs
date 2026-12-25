@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use valtrix_build::compare::{StatDelta, StatKey, Step as Move};
+use valtrix_pobcalc::TreeFit;
 use valtrix_poe_data::l10n;
 use valtrix_poe_data::trade_data::Lang as GameLang;
 use valtrix_pricecheck::market::MarketError;
@@ -474,6 +475,38 @@ pub fn slot(name: &str, lang: Lang) -> String {
         }
     }
     name.to_owned()
+}
+
+/// Warnung, wenn der Passivbaum des Builds nicht oder nur halb in die Rechnung eingeht.
+pub fn tree_problem(t: &TreeFit, level: u32, lang: Lang) -> Option<String> {
+    let TreeFit { wanted, kept, .. } = t;
+    let patch = t.version.replace('_', ".");
+    if *wanted == 0 {
+        // Ganz am Anfang hat man noch keine Punkte.
+        return (level >= 5).then(|| {
+            lang.pick(
+                "In deinem Build ist kein Passivbaum gesetzt. Die Zahlen hier sind deshalb viel zu niedrig.",
+                "Your build has no passives allocated, so the numbers here are far too low.",
+            )
+        });
+    }
+    if kept == wanted {
+        return None;
+    }
+    Some(match (t.outdated, lang) {
+        (true, Lang::De) => format!(
+            "Dieser Build ist aus Patch {patch}. Nur {kept} von {wanted} Passiven passen noch in den heutigen Baum, die Zahlen hier stimmen deshalb nicht. Bitte einen aktuellen Build laden."
+        ),
+        (true, Lang::En) => format!(
+            "This build is from patch {patch}. Only {kept} of {wanted} passives still fit today's tree, so the numbers here are off. Please load a current build."
+        ),
+        (false, Lang::De) => format!(
+            "Nur {kept} von {wanted} Passiven deines Builds hängen am Baum, der Rest zählt nicht mit. Prüf den Baum in Path of Building."
+        ),
+        (false, Lang::En) => format!(
+            "Only {kept} of {wanted} passives in your build are connected, the rest don't count. Check the tree in Path of Building."
+        ),
+    })
 }
 
 /// Ein Wert beider Builds: Name, deiner, der des anderen.

@@ -16,7 +16,7 @@ use std::time::Duration;
 use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
-use exalith_core::check::{Character, CheckError, Market, check};
+use exalith_core::check::{Character, CheckError, Market, TreeFit, check};
 use exalith_core::compare::compare;
 use exalith_core::listing::Offer;
 use exalith_core::log::{self, Log, Place};
@@ -51,6 +51,7 @@ enum Job {
 struct Advisor {
     ideas: Option<Ideas>,
     profile: Option<Profile>,
+    tree: TreeFit,
     failed: bool,
     pending: bool,
 }
@@ -338,11 +339,15 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
         let s = lock(&app.settings);
         (s.lang, s.rules())
     };
-    let who = lock(&app.build).as_ref().map(|b| text::who(&b.class, b.level, lang));
+    let (who, level) = match &*lock(&app.build) {
+        Some(b) => (Some(text::who(&b.class, b.level, lang)), b.level),
+        None => (None, 0),
+    };
     let a = lock(&app.advisor);
     let place = lock(&app.place).too_high().map(|p| text::too_high(p, lang));
     AdvisorView {
         place,
+        tree: a.ideas.as_ref().and_then(|_| text::tree_problem(&a.tree, level, lang)),
         problem: match who {
             None => Some(text::problem(&CheckError::NoBuild, lang)),
             Some(_) => a.failed.then(|| text::build_unusable(lang)),
@@ -479,7 +484,10 @@ fn advise(handle: &AppHandle, build: Option<Build>) {
             let result = (|| {
                 let mut character = Character::new(build)?;
                 let ideas = character.ideas()?;
-                update(&|a| a.ideas = Some(ideas.clone()));
+                update(&|a| {
+                    a.tree = character.tree.clone();
+                    a.ideas = Some(ideas.clone());
+                });
                 if !cancel.load(Ordering::Relaxed) {
                     let profile = character.profile()?;
                     update(&|a| a.profile = Some(profile.clone()));

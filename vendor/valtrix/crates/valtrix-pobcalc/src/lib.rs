@@ -200,6 +200,18 @@ pub struct Defence {
     pub spirit_unreserved: f64,
 }
 
+/// How much of the build's passive tree the calculation uses. Nodes of older trees that
+/// are gone or no longer connected are left out.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct TreeFit {
+    /// The tree the build was made with (`0_4`).
+    pub version: String,
+    pub outdated: bool,
+    pub wanted: u32,
+    pub kept: u32,
+}
+
 /// An item put into one of the slots it fits.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
@@ -535,6 +547,11 @@ impl Engine {
     /// Every skill group, as if it were the main skill, per weapon set it is used in.
     pub fn groups(&self) -> Result<Vec<GroupCalc>, Error> {
         self.ask("groups", ())
+    }
+
+    /// How well the build's passives fit the bundled tree.
+    pub fn tree(&self) -> Result<TreeFit, Error> {
+        self.ask("tree", ())
     }
 
     /// Defences of the build as saved.
