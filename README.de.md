@@ -52,8 +52,8 @@ Mit einem freiwilligen Konto (Steam) hast du eigene und gemerkte Builds auf jede
 
 ## Stand
 
-Früh. Kern und App laufen unter Linux, Windows-Versionen baut die CI. Es gibt noch keine Veröffentlichung, und der
-Test im echten Spiel steht noch aus.
+Beta. Den Download für Windows und Linux gibt es unter [Releases](https://github.com/darksoon/exalith/releases). Im echten Spiel ist Exalith noch nicht
+getestet, es kann also haken. Bitte [melde](https://github.com/darksoon/exalith/issues), was nicht klappt. Was wir schon wissen, steht im [Änderungsverlauf](CHANGELOG.md).
 
 ## Selbst bauen
 

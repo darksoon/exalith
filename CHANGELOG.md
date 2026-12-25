@@ -1,0 +1,55 @@
+# Changelog
+
+## 0.1.0 (Beta)
+
+**Exalith ist noch nie im echten Spiel gelaufen.** Diese Beta ist zum Ausprobieren da. [Was hakt, bitte melden](https://github.com/darksoon/exalith/issues).
+
+### Deutsch
+
+**Herunterladen**
+- Windows: `Exalith_0.1.0_x64-setup.exe`. Der Installer ist nicht signiert. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.0_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.0_amd64.deb` für Debian und Ubuntu.
+
+**So geht es los**
+1. Path of Exile 2 auf „Fenster ohne Rahmen“ stellen.
+2. In Exalith unter „Charakter“ deinen Build einfügen (Path-of-Building-Code oder Link).
+3. Im Spiel die Maus auf ein Item oder einen Wegstein halten und **F4** drücken. **F6** öffnet den Berater.
+
+**Das ist drin**
+- Urteil zu jedem Item: anziehen, aufpassen, verkaufen oder liegen lassen, mit Preis
+- Wegsteine: was in deinem Build gefährlich wird
+- Berater, Upgrade-Planer und Handelssuche, alles auf Deutsch und Englisch
+
+**Das wissen wir schon**
+- Unter Windows wird Exalith automatisch gebaut und getestet, aber die Oberfläche hat dort noch niemand geöffnet.
+- Bei älteren Builds kann der Schaden deutlich von Path of Building abweichen.
+- Auf manchen Wayland-Desktops kann die Karte hinter dem Spiel bleiben.
+- Preise sind Angebote, keine bestätigten Verkäufe.
+
+### English
+
+**Download**
+- Windows: `Exalith_0.1.0_x64-setup.exe`. The installer is not signed. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.0_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.0_amd64.deb` for Debian and Ubuntu.
+
+**Getting started**
+1. Set Path of Exile 2 to borderless window mode.
+2. Paste your build under “Character” in Exalith (Path of Building code or link).
+3. In the game, hover an item or a waystone and press **F4**. **F6** opens the advisor.
+
+**What's in it**
+- A verdict for every item: wear it, careful, sell it or leave it, with a price
+- Waystones: what gets dangerous for your build
+- Advisor, upgrade planner and trade search, all in German and English
+
+**What we already know**
+- **It has never run in the real game.** On Windows it is built and tested automatically, but nobody has opened the interface there yet.
+- With older builds the damage can differ clearly from Path of Building.
+- On some Wayland desktops the card may stay behind the game.
+- Prices are listings, not confirmed sales.
+
+---
+
+`SHA256SUMS` lists the checksums. The files are built on GitHub from the tagged source code; you can check that with `gh attestation verify <file> -R darksoon/exalith`.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

@@ -57,8 +57,8 @@ The pages live in `web/` (Cloudflare Worker with D1) and `site/`. Run them local
 
 ## Status
 
-Early. The core and the app run on Linux and Windows builds are made in CI, but there is no release yet and it still
-needs testing in the real game. Expect rough edges.
+Beta. Download it for Windows and Linux under [Releases](https://github.com/darksoon/exalith/releases). It has not been tested in the real game yet, so expect
+rough edges and please [report them](https://github.com/darksoon/exalith/issues). The [changelog](CHANGELOG.md) says what is known.
 
 ## Build it
 

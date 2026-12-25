@@ -1,0 +1,15 @@
+Licences of the Rust crates inside Exalith.
+Made with: cargo about generate -m crates/app/Cargo.toml -c about.toml crates/app/licenses/rust.hbs -o crates/app/licenses/Rust.txt
+The source of every crate is at https://crates.io/crates/<name>/<version>.
+
+{{#each licenses}}
+================================================================================
+{{{name}}} ({{{id}}})
+Used by:
+{{#each used_by}}
+  - {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}} {{{crate.repository}}}{{/if}}
+{{/each}}
+--------------------------------------------------------------------------------
+{{{text}}}
+
+{{/each}}
