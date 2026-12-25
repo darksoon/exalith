@@ -106,7 +106,7 @@ progress::-webkit-progress-value { background: var(--ember); }
 .market-status { margin: 24px 0 14px; align-items: center; }
 .market-status .hint { flex: 1; min-width: 200px; }
 .sort { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--muted); }
-.sort select { width: auto; padding: 6px 10px; color: var(--text); }
+.sort select { width: auto; padding: 6px 34px 6px 10px; color: var(--text); }
 #market-more { display: block; margin: 16px auto 0; }
 .offer { display: grid; grid-template-columns: 1fr 230px 130px; gap: 4px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
 .offer h3 { font-size: 18px; line-height: 1.25; font-weight: 600; }

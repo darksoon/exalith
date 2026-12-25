@@ -464,7 +464,7 @@ pub fn run_valuation(
         if index > 0 && close_before >= th.high_min_close + 2 {
             break;
         }
-        if index > 0 && cfg.save_budget && !source.spare_search() {
+        if index > 0 && cfg.save_budget && scored.len() >= th.low_min_analogs && !source.spare_search() {
             // Many checks in a short time: keep the trade API's budget for the next
             // items instead of widening this one.
             tracing::info!("valuation: wider steps skipped to save the search budget");
@@ -752,7 +752,8 @@ fn assemble(ctx: &Context, mut scored: Vec<ScoredListing>, mut steps: Vec<Ladder
             Confidence::High
         } else if !thin && spread <= th.medium_max_spread {
             Confidence::Medium
-        } else if !close.is_empty() || included.len() >= th.low_min_analogs {
+        } else if sellers >= 2 && (!close.is_empty() || included.len() >= th.low_min_analogs) {
+            // What a single seller asks is a wish, not a price.
             Confidence::Low
         } else {
             Confidence::Insufficient
@@ -1232,6 +1233,29 @@ mod tests {
                 more: None,
             })
         }
+    }
+
+    #[test]
+    fn one_seller_is_not_a_price() {
+        let it = item("RareItem");
+        let f = SearchFilters::from_item(&it, &FilterDefaults::default());
+        let run = |sellers: &[&str]| {
+            let ls = (0..)
+                .zip(sellers)
+                .map(|(i, s)| listing_of(i, s, 28.0, exact_stats(&f, 1.0)))
+                .collect();
+            run_valuation(
+                &Fixed(ls),
+                &f,
+                &ValuationConfig::default(),
+                &AtomicBool::new(false),
+                |_| {},
+            )
+            .unwrap()
+        };
+        let alone = run(&["a", "a"]);
+        assert_eq!((alone.confidence, alone.estimate), (Confidence::Insufficient, None));
+        assert_eq!(run(&["a", "b"]).confidence, Confidence::Low);
     }
 
     #[test]
