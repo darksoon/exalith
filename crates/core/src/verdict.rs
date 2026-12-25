@@ -197,6 +197,16 @@ pub struct PriceRange {
     pub ex_per_divine: f64,
 }
 
+impl PriceRange {
+    /// Womit man rechnen darf: bei einer groben Schätzung nur mit dem schnellen Preis.
+    fn likely_ex(&self) -> f64 {
+        match self.trust {
+            Trust::Low => self.low_ex,
+            _ => self.high_ex,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Attribute {
@@ -337,7 +347,7 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
     let kind = match (upgrade, price) {
         (true, _) if warnings.is_empty() => VerdictKind::Wear,
         (true, _) => VerdictKind::Careful,
-        (false, Some(p)) if p.high_ex >= rules.worth_selling_ex => VerdictKind::Sell,
+        (false, Some(p)) if p.likely_ex() >= rules.worth_selling_ex => VerdictKind::Sell,
         // Ohne Build wissen wir nicht, ob es passt. Wertlos ist es trotzdem.
         (false, Some(_)) => VerdictKind::Leave,
         (false, None) if best.is_some() => VerdictKind::NoUpgrade,
@@ -468,6 +478,8 @@ mod tests {
             judge(Some(&worse), price(200.0, 400.0), Rules::default()).kind,
             VerdictKind::Sell
         );
+        let rough = price(0.3, 72.0).map(|p| PriceRange { trust: Trust::Low, ..p });
+        assert_eq!(judge(Some(&worse), rough, Rules::default()).kind, VerdictKind::Leave);
         assert_eq!(
             judge(Some(&worse), price(1.0, 2.0), Rules::default()).kind,
             VerdictKind::Leave
