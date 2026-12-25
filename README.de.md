@@ -52,8 +52,8 @@ Mit einem freiwilligen Konto (Steam) hast du eigene und gemerkte Builds auf jede
 
 ## Stand
 
-Beta. Den Download für Windows und Linux gibt es unter [Releases](https://github.com/darksoon/exalith/releases). Im echten Spiel ist Exalith noch nicht
-getestet, es kann also haken. Bitte [melde](https://github.com/darksoon/exalith/issues), was nicht klappt. Was wir schon wissen, steht im [Änderungsverlauf](CHANGELOG.md).
+Beta. Den Download für Windows und Linux gibt es unter [Releases](https://github.com/darksoon/exalith/releases). Die Karte zum Item lief schon im echten
+Spiel, der Rest zum großen Teil noch nicht. Es kann also haken. Bitte [melde](https://github.com/darksoon/exalith/issues), was nicht klappt. Was wir schon wissen, steht im [Änderungsverlauf](CHANGELOG.md).
 
 ## Selbst bauen
 
@@ -81,7 +81,8 @@ hilft der randlose Fenstermodus.
   `Client.txt`, aber nur Gebiet und Stufe. Chat und alles andere wird sofort verworfen, nichts gespeichert oder verschickt.
 - Es schickt nichts über dich weg. Build und Einstellungen bleiben auf deinem Rechner. Die Handelsseite bekommt eine
   Suche und liefert die Listen der Itemnamen und Ligen. Wechselkurse kommen von web.poecdn.com (GGG). Ein eingefügter
-  Build-Link wird bei der jeweiligen Seite geladen, zum Beispiel pobb.in. Einen Build veröffentlichst nur du selbst, auf der Website.
+  Build-Link wird bei der jeweiligen Seite geladen, zum Beispiel pobb.in. Beim Start fragt
+  Exalith bei GitHub nach der neuesten Version, das lässt sich abschalten. Einen Build veröffentlichst nur du selbst, auf der Website.
 - Preise sind Angebotspreise, nie bestätigte Verkäufe. Die Handelssuche ist keine offiziell dokumentierte
   Schnittstelle, sie kann sich ändern oder ausfallen. Exalith hält ihre Anfragelimits ein.
 

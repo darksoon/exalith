@@ -5,7 +5,7 @@
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const recorded = {};
   const load = (lang) => (recorded[lang] ??= fetch(`/demo/${lang}.json`).then((answer) => answer.json()));
-  let settings = { lang: new URLSearchParams(location.search).get("l") === "en" ? "en" : "de" };
+  let settings = { lang: new URLSearchParams(location.search).get("l") === "en" ? "en" : "de", find_updates: true };
   const data = () => load(settings.lang);
   const say = (de, en) => (settings.lang === "de" ? de : en);
   let run = 0;
@@ -87,6 +87,10 @@
     },
     async stop_plan() {
       run++;
+    },
+    // Auf der Website gibt es nichts zu aktualisieren.
+    async find_update() {
+      return null;
     },
     async open_trade() {
       parent.postMessage({ demo: "trade" }, location.origin);

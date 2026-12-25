@@ -42,6 +42,10 @@ const texts = {
     otherClass: "Das ist eine andere Klasse. Der Passivbaum bleibt deshalb außen vor.", compareMore: "Dazu kommen {n} kleinere Schritte. Vergleiche nach den ersten einfach neu.",
     yourStats: "Deine Werte", today: "Heute", atStart: "Stufe 1, nackt", stat: "Wert",
     advising: "Dein Charakter wird durchgerechnet …", more: "Schaden und Waffe werden noch gerechnet …", fromBuild: "Stand: dein geladener Build. Neue Ausrüstung? Build neu laden. Schaden wie in Path of Building eingestellt, meist gegen einen Boss.",
+    findUpdates: "Beim Start nach Updates suchen", findUpdatesHint: "Fragt nur bei GitHub nach der neuesten Version. Installiert wird erst, wenn du es sagst.",
+    updateLook: "Jetzt suchen", updateLooking: "Wird gesucht …", updateNone: "Du hast die neueste Version.", updateNews: "Was ist neu?",
+    updateFound: "Exalith {version} ist da.", updateGo: "Aktualisieren und neu starten", updateByHand: "Herunterladen", updateLoading: "Exalith {version} wird geladen …",
+    updateFailed: "Das hat nicht geklappt. Versuch es später noch einmal.",
     worth: "Verkaufen lohnt sich ab", worthHint: "Billigeres heißt „Liegen lassen“.", save: "Speichern", saved: "Gespeichert.",
   },
   en: {
@@ -87,6 +91,10 @@ const texts = {
     otherClass: "That is a different class, so the passive tree is left out.", compareMore: "There are {n} smaller steps on top. Do the first ones, then compare again.",
     yourStats: "Your stats", today: "Now", atStart: "Level 1, naked", stat: "Stat",
     advising: "Calculating your character …", more: "Still calculating damage and weapon …", fromBuild: "Based on the build you loaded. New gear? Load the build again. Damage as set in Path of Building, usually against a boss.",
+    findUpdates: "Look for updates at startup", findUpdatesHint: "Only asks GitHub for the latest version. Nothing is installed until you say so.",
+    updateLook: "Look now", updateLooking: "Looking …", updateNone: "You have the latest version.", updateNews: "What's new?",
+    updateFound: "Exalith {version} is here.", updateGo: "Update and restart", updateByHand: "Download", updateLoading: "Downloading Exalith {version} …",
+    updateFailed: "That didn't work. Please try again later.",
     worth: "Worth selling from", worthHint: "Anything cheaper says “Leave it”.", save: "Save", saved: "Saved.",
   },
 };

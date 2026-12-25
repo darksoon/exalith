@@ -21,6 +21,12 @@
 </header>
 
 <main>
+  <div id="update" class="update" role="status" hidden>
+    <p id="update-text"></p>
+    <button id="update-news" class="quiet" type="button" data-t="updateNews"></button>
+    <button id="update-go" class="primary" type="button"></button>
+    <progress id="update-progress" max="100" value="0" hidden></progress>
+  </div>
   <p id="tree-note" class="place" role="status" hidden></p>
   <form id="build-form" class="build" hidden>
     <h1 data-t="buildTitle"></h1>
@@ -160,6 +166,11 @@
           <label for="log-path" data-t="logPath"></label>
           <input id="log-path" autocomplete="off" spellcheck="false" placeholder="…/Path of Exile 2/logs/Client.txt">
         </div>
+      </div>
+      <div class="field">
+        <label class="switch"><input id="find-updates" type="checkbox"> <span data-t="findUpdates"></span></label>
+        <p class="hint" data-t="findUpdatesHint"></p>
+        <div class="row"><button id="update-look" class="quiet" type="button" data-t="updateLook"></button><span id="update-state" role="status"></span></div>
       </div>
       <div class="row"><button class="primary" data-t="save"></button><span id="settings-status" role="status"></span></div>
     </form>

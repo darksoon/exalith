@@ -3,11 +3,25 @@
 ## 0.1.1 (Beta)
 
 ### Deutsch
+
+**Herunterladen**
+- Windows: `Exalith_0.1.1_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.1_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.1_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **Updates in der App:** Exalith sagt beim Start, wenn es eine neue Version gibt, und installiert sie auf Knopfdruck. Abschalten geht in den Einstellungen. Von 0.1.0 auf 0.1.1 musst du noch einmal selbst herunterladen. Das `.deb` aktualisierst du weiter von Hand.
 - Einzigartige Items: Der Preis war zu hoch, weil auch Nebenwerte wie Stärke so gut sein mussten wie bei dir. Jetzt zählen nur die Werte, für die Käufer bezahlen.
 - Preise stehen in Chaos, wenn der Markt in Chaos handelt. Handelssuche und Planer zeigen den Preis so, wie der Verkäufer ihn eingestellt hat.
 - Die Karte zeigt Namen in deiner Sprache.
 
 ### English
+
+**Download**
+- Windows: `Exalith_0.1.1_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.1_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.1_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **Updates in the app:** Exalith tells you at startup when there is a new version and installs it at the press of a button. You can turn this off in the settings. Going from 0.1.0 to 0.1.1 still takes one manual download. The `.deb` is still updated by hand.
 - Unique items: prices were too high because side rolls such as Strength had to be as good as yours. Now only the rolls buyers pay for count.
 - Prices are shown in Chaos when the market trades in Chaos. Trade search and planner show the price the way the seller listed it.
 - The card shows names in your language.

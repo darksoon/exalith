@@ -25,6 +25,8 @@ pub struct Settings {
     pub read_log: bool,
     /// Leer: selbst suchen.
     pub log_path: String,
+    /// Beim Start auf GitHub nach einer neuen Version sehen.
+    pub find_updates: bool,
     /// Der geladene Build als PoB-XML.
     pub build: Option<String>,
 }
@@ -43,6 +45,7 @@ impl Default for Settings {
             in_person: false,
             read_log: false,
             log_path: String::new(),
+            find_updates: true,
             build: None,
         }
     }

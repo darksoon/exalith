@@ -57,7 +57,7 @@ The pages live in `web/` (Cloudflare Worker with D1) and `site/`. Run them local
 
 ## Status
 
-Beta. Download it for Windows and Linux under [Releases](https://github.com/darksoon/exalith/releases). It has not been tested in the real game yet, so expect
+Beta. Download it for Windows and Linux under [Releases](https://github.com/darksoon/exalith/releases). The item card has run in the real game, most of the rest has not yet. Expect
 rough edges and please [report them](https://github.com/darksoon/exalith/issues). The [changelog](CHANGELOG.md) says what is known.
 
 ## Build it
@@ -86,7 +86,8 @@ borderless window mode there.
   but only area and level. Chat and everything else is dropped at once, nothing is stored or sent.
 - It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a
   search and supplies the lists of item names and leagues. Exchange rates come from web.poecdn.com (GGG). A build link
-  you paste is loaded from that site, for example pobb.in. Only you can publish a build, on the website.
+  you paste is loaded from that site, for example pobb.in.
+  At startup Exalith asks GitHub for the latest version, unless you turn that off. Only you can publish a build, on the website.
 - Prices are asking prices, never confirmed sales. The trade search is not an officially documented interface, so it
   can change or stop working. Exalith keeps to its rate limits.
 

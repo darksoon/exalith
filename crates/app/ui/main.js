@@ -9,6 +9,8 @@ const tabs = ["upgrades", "character", "market", "test", "settings"];
 let state;
 let planning = false;
 let picks = [];
+// Gefundene neue Version.
+let newer = null;
 
 function draw(next) {
   state = next;
@@ -40,10 +42,12 @@ function draw(next) {
   $("in-person").checked = s.in_person;
   $("read-log").checked = s.read_log;
   $("log-path").value = s.log_path;
+  $("find-updates").checked = s.find_updates;
   $("log-path-field").hidden = !s.log_path && state.log !== "missing";
   $("log-state").textContent = state.log === "off" ? "" : t(state.log === "missing" ? "logMissing" : "logReading");
   $("log-state").classList.toggle("error", state.log === "missing");
   $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
+  if (!$("update-go").hidden) drawUpdate();
   $("version").textContent = `Exalith ${state.version}`;
   if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
 }
@@ -206,7 +210,7 @@ for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"]]
 };
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value });
+  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked });
   $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.log === "missing" ? "" : t("saved");
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };
@@ -225,6 +229,51 @@ $("compare-form").onsubmit = async (e) => {
     button.disabled = false;
   }
 };
+// Neue Version
+
+function drawUpdate(text = "updateFound") {
+  $("update").hidden = !newer;
+  if (!newer) return;
+  $("update-text").textContent = t(text, newer);
+  $("update-go").textContent = t(newer.by_hand ? "updateByHand" : "updateGo");
+}
+async function lookForUpdate() {
+  newer = await core.invoke("find_update");
+  drawUpdate();
+}
+$("update-look").onclick = async () => {
+  $("update-look").disabled = true;
+  $("update-state").textContent = t("updateLooking");
+  try {
+    await lookForUpdate();
+    $("update-state").textContent = newer ? "" : t("updateNone");
+    if (newer) $("update").scrollIntoView({ block: "center" });
+  } catch {
+    $("update-state").textContent = t("updateFailed");
+  } finally {
+    $("update-look").disabled = false;
+  }
+};
+$("update-news").onclick = () => core.invoke("open_releases");
+$("update-go").onclick = async () => {
+  if (newer.by_hand) return core.invoke("open_releases");
+  const busy = (on) => {
+    $("update-go").hidden = on;
+    $("update-progress").hidden = !on;
+    $("update-look").disabled = on;
+  };
+  $("update-progress").value = 0;
+  busy(true);
+  drawUpdate("updateLoading");
+  try {
+    await core.invoke("install_update");
+  } catch {
+    busy(false);
+    drawUpdate("updateFailed");
+  }
+};
+event.listen("update", ({ payload }) => { $("update-progress").value = payload; });
+
 const drawCharacter = async () => {
   const view = await core.invoke("advisor");
   $("tree-note").textContent = view.tree ?? "";
@@ -238,3 +287,5 @@ event.listen("ready", async () => draw(await core.invoke("overview")));
 draw(await core.invoke("overview"));
 drawCharacter();
 open("upgrades");
+// Ohne Netz bleibt es still, beim nächsten Start wird wieder gesucht.
+if (state.settings.find_updates) lookForUpdate().catch(() => {});

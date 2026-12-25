@@ -55,6 +55,13 @@
       }
     ]
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMwMUExNTVEOENBQzUzRkYKUldUL1U2eU1YUlVhTUd2OStaTm1YeXNXbHFhdG1sZ29rNndHQ0FDYitqRmZBSzBJL0dKbkkzTlgK",
+      "endpoints": ["https://github.com/darksoon/exalith/releases/latest/download/latest.json"],
+      "requireSignedVersion": true
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["deb", "appimage", "nsis"],

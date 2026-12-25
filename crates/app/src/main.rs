@@ -5,6 +5,7 @@
 mod demo;
 mod game;
 mod settings;
+mod update;
 mod view;
 
 use std::path::PathBuf;
@@ -837,6 +838,7 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|handle, _, _| show_main(handle)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             overview,
             save_settings,
@@ -853,8 +855,12 @@ fn main() {
             find_offers,
             open_trade,
             start_plan,
-            stop_plan
+            stop_plan,
+            update::find_update,
+            update::install_update,
+            update::open_releases
         ])
+        .manage(update::Newer::default())
         .setup(|app| {
             let handle = app.handle().clone();
             let path = handle.path().app_config_dir()?.join("settings.json");
