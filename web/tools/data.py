@@ -384,6 +384,10 @@ save("tree.json", {
     "other": {k: [text(v), icon(v), v["id"]] for k, v in other.items()},
     "choices": choices,
     "variants": variants,
+    # Knoten ohne Kosten, Knoten mit zusätzlichen Punkten, Knoten mit zusätzlichen Waffensatz-Punkten
+    "free": [i for i in index if nodes[i].get("isFree") or nodes[i].get("isMultipleChoiceOption")],
+    "extra": {i: nodes[i]["grantedPassivePoints"] for i in index if nodes[i].get("grantedPassivePoints")},
+    "extraSet": {i: nodes[i]["weaponPassivePointsGranted"] for i in index if nodes[i].get("weaponPassivePointsGranted")},
     "ascendancies": ascendancies,
     "classes": {c["name"]: {"start": next(index[i] for i, x in nodes.items() if n in x.get("classStartIndex", [])), "o": {int(k): v for k, v in (c.get("overridePairs") or {}).items()}} for n, c in enumerate(tree["classes"]) if c["ascendancies"]},
 })

@@ -384,7 +384,7 @@ export function createTree(host, data, { pick, preview, note, wheel } = {}) {
     const i = nearest(x, y);
     if (i !== undefined && pick?.(i, event)) {
       hovered = undefined;
-      if (event.pointerType === "mouse") point(x, y);
+      if (event.pointerType === "mouse" && card.hidden) point(x, y);
       return;
     }
     pin(i);
@@ -484,7 +484,7 @@ export function createTree(host, data, { pick, preview, note, wheel } = {}) {
       redraw();
       if (width && !keep) fit();
       const taken = [...paths.set];
-      const own = (i) => ![START, ASCENDANCY_START].includes(data.nodes[i][KIND]);
+      const own = (i) => ![START, ASCENDANCY_START].includes(data.nodes[i][KIND]) && !data.free?.includes(data.nodes[i][ID]);
       const sets = spec.sets.map((set) => set.filter((id) => index.has(id)).length);
       return {
         // Wie in PoB: alle gemeinsamen Punkte und der größere der beiden Waffensätze.

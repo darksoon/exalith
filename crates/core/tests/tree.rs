@@ -35,7 +35,7 @@ fn old_trees_are_converted_and_gaps_are_named() {
         assert_eq!(load(&old).tree.kept, 1);
         // Der Name gilt nur für den aktiven Baum, auch wenn er nicht der erste ist.
         let (start, end) = (old.find("<Spec").unwrap(), old.find("</Tree>").unwrap());
-        let second = format!("{}{}{}", &old[..start], &old[start..end].repeat(2), &old[end..])
+        let second = format!("{}{}{}", &old[..start], old[start..end].repeat(2), &old[end..])
             .replace("activeSpec=\"1\"", "activeSpec=\"2\"");
         assert_eq!(load(&second).tree.kept, 1);
     };

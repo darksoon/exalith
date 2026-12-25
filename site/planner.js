@@ -7,28 +7,47 @@ import { el, german, name, plain, ready, tree as loadTree } from "./words.js";
 const $ = (id) => document.getElementById(id);
 const base = german ? "" : "/en";
 const say = german
-  ? { either: ["Stärke", "Geschick", "Intelligenz"], remove: "Punkt entfernen", none: "Keine Aszendenz", points: "Punkte", ascendancy: "Aszendenz", sets: "Waffensätze", empty: "Klick einen Punkt an. Der Planer nimmt den kürzesten Weg dorthin.", linked: "Link kopiert.", copied: "Code kopiert.", failed: "Das hat nicht geklappt. Bitte versuch es noch einmal.", broken: "Dieser Link ist unvollständig. Du startest mit einem leeren Baum.", saved: "Datei geladen.", title: "Mein Plan", clear: "Alle Punkte entfernen?", way: (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`), no: "Von hier aus nicht erreichbar", much: "Mehr Punkte, als eine Figur bekommt." }
-  : { either: ["Strength", "Dexterity", "Intelligence"], remove: "Remove this point", none: "No ascendancy", points: "Points", ascendancy: "Ascendancy", sets: "Weapon sets", empty: "Click a point. The planner takes the shortest way there.", linked: "Link copied.", copied: "Code copied.", failed: "That didn't work. Please try again.", broken: "This link is incomplete. You're starting with an empty tree.", saved: "File downloaded.", title: "My plan", clear: "Remove all points?", way: (n) => (n === 1 ? "1 point" : `${n} points`), no: "Can't be reached from here", much: "More points than a character gets." };
+  ? { either: ["Stärke", "Geschick", "Intelligenz"], remove: "Punkt entfernen", none: "Keine Aszendenz", points: "Punkte", ascendancy: "Aszendenz", sets: "Waffensätze", empty: "Klick einen Punkt an. Der Planer nimmt den kürzesten Weg dorthin.", linked: "Link kopiert.", copied: "Code kopiert.", failed: "Das hat nicht geklappt. Bitte versuch es noch einmal.", broken: "Dieser Link ist unvollständig. Du startest mit einem leeren Baum.", saved: "Datei geladen.", title: "Mein Plan", clear: "Alle Punkte entfernen?", way: (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`), free: "kostet keinen Punkt", short: { way: "Von hier aus nicht erreichbar", points: "Dafür reichen deine Punkte nicht.", sets: "Dafür reichen die Punkte dieses Waffensatzes nicht.", ascendancy: "Dafür reichen deine Aszendenzpunkte nicht." }, keep: "Dieser Punkt schenkt dir weitere. Nimm erst andere weg.", much: (n) => `${n === 1 ? "1 Punkt" : `${n} Punkte`} zu viel. So viele bekommt keine Figur, nimm welche weg.` }
+  : { either: ["Strength", "Dexterity", "Intelligence"], remove: "Remove this point", none: "No ascendancy", points: "Points", ascendancy: "Ascendancy", sets: "Weapon sets", empty: "Click a point. The planner takes the shortest way there.", linked: "Link copied.", copied: "Code copied.", failed: "That didn't work. Please try again.", broken: "This link is incomplete. You're starting with an empty tree.", saved: "File downloaded.", title: "My plan", clear: "Remove all points?", way: (n) => (n === 1 ? "1 point" : `${n} points`), free: "costs no point", short: { way: "Can't be reached from here", points: "You don't have enough points for this.", sets: "This weapon set doesn't have enough points for this.", ascendancy: "You don't have enough ascendancy points for this." }, keep: "This point grants you others. Remove some of those first.", much: (n) => `${n === 1 ? "1 point" : `${n} points`} too many. No character gets that many, so remove some.` };
 const status = (text = "") => ($("status").textContent = text);
 
 const [data] = await Promise.all([loadTree(), ready()]);
 const plan = new Plan(data);
-const view = createTree($("stage"), data, { pick, wheel: true, preview: (i) => (plan.taken.has(i) || !plan.open(i) ? null : plan.path(i, set())), note: (i, way) => (way ? say.way(way.length) : plan.taken.has(i) || !plan.open(i) ? "" : say.no) });
+const view = createTree($("stage"), data, { pick, wheel: true, preview: (i) => (blocked(i) ? null : plan.path(i, set())), note });
 const back = [];
 const forth = [];
 const now = () => ({ className: plan.className, spec: plan.spec() });
 let last = "";
 const set = () => Number(document.querySelector("[name=set]:checked").value);
 
+// Warum sich ein freier Punkt nicht setzen lässt, sonst "".
+function blocked(i) {
+  return plan.taken.has(i) || !plan.open(i) ? "" : plan.check(i, set());
+}
+
+function note(i, way) {
+  if (!way) return say.short[blocked(i)] ?? "";
+  const cost = plan.cost(way);
+  return cost ? say.way(cost) : say.free;
+}
+
+function drop(i) {
+  if (plan.remove(i)) return view.card(i, el("p", { class: "cost" }, say.keep));
+  view.card();
+  show();
+}
+
 function pick(i) {
   if (plan.taken.has(i)) {
     // Punkte mit Auswahl erst zeigen, alle anderen gleich wegnehmen.
     if (options(i).length) return view.card(i, chooser(i)), true;
-    plan.remove(i);
-    show();
+    drop(i);
     return true;
   }
-  if (!plan.add(i, set(), Number($("attribute").value))) return false;
+  if (!plan.open(i)) return false;
+  const short = plan.add(i, set(), Number($("attribute").value));
+  if (short) return view.card(i, el("p", { class: "cost" }, say.short[short])), true;
+  view.card();
   show();
   if (plan.variants(i).length) view.card(i, chooser(i));
   return true;
@@ -50,11 +69,7 @@ function chooser(i) {
       show();
       view.card(i, chooser(i));
     },
-  }, one.text, one.more && el("small", {}, one.more))), el("button", { type: "button", class: "plainlink", onclick: () => {
-    plan.remove(i);
-    view.card();
-    show();
-  } }, say.remove));
+  }, one.text, one.more && el("small", {}, one.more))), el("button", { type: "button", class: "plainlink", onclick: () => drop(i) }, say.remove));
 }
 
 function show({ keep = true, remember = true } = {}) {
@@ -76,8 +91,11 @@ function show({ keep = true, remember = true } = {}) {
 
   const sum = plan.count();
   const line = (label, value, most) => el("div", { class: value > most ? "over" : "" }, el("dt", {}, label), el("dd", {}, String(value), el("small", {}, ` / ${most}`)));
-  $("count").replaceChildren(line(say.points, sum.points, sum.limit), line(say.ascendancy, sum.ascendancy, LIMITS.ascendancy), ...(sum.sets.some(Boolean) ? sum.sets.map((n, i) => line(`${say.sets.replace(/s(ä)tze$/, "satz").replace(/sets$/, "set")} ${i + 1}`, n, LIMITS.set)) : []));
-  $("much").hidden = sum.points <= sum.limit && sum.ascendancy <= LIMITS.ascendancy && Math.max(...sum.sets) <= LIMITS.set;
+  $("count").replaceChildren(line(say.points, sum.points, sum.limit), line(say.ascendancy, sum.ascendancy, LIMITS.ascendancy), ...(sum.sets.some(Boolean) ? sum.sets.map((n, i) => line(`${say.sets.replace(/s(ä)tze$/, "satz").replace(/sets$/, "set")} ${i + 1}`, n, sum.setLimit)) : []));
+  // Kommt nur noch bei fremden Links oder nach einem Wechsel der Aszendenz vor.
+  const much = Math.max(sum.over.points, sum.over.sets) + sum.over.ascendancy;
+  $("much").hidden = !much;
+  $("much").textContent = much ? say.much(much) : "";
   const totals = view.totals();
   $("sum").replaceChildren(...(totals.length ? totals.map(({ text, times }) => el("li", {}, plain(text), times > 1 && el("small", {}, ` ×${times}`))) : [el("li", { class: "small" }, say.empty)]));
   const keys = view.points();
@@ -117,7 +135,10 @@ $("clear").addEventListener("click", () => {
   show();
 });
 
-const level = () => Math.min(100, Math.max(1, plan.count().points - 23));
+const level = () => {
+  const { points, limit } = plan.count();
+  return Math.min(100, Math.max(1, points - limit + 100));
+};
 const code = () => pobCode(now(), level(), data.ascendancies.find((one) => one.id === plan.ascendancy)?.n);
 const copy = async (work, text) => {
   try {

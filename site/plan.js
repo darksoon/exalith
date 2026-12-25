@@ -10,6 +10,7 @@ export class Plan {
   constructor(data) {
     this.data = data;
     this.index = new Map(data.nodes.map((node, i) => [node[ID], i]));
+    this.free = new Set(data.free);
     this.near = data.nodes.map(() => []);
     for (const [a, b] of data.edges) {
       this.near[a].push(b);
@@ -77,9 +78,37 @@ export class Plan {
     return null;
   }
 
+  // Was der Weg kostet. Manche Knoten schenkt das Spiel dazu.
+  cost(way) {
+    return way.filter((i) => !this.free.has(this.data.nodes[i][ID])).length;
+  }
+
+  // Setzt nur, was eine Figur auch bezahlen kann. Sagt sonst, woran es fehlt: "way", "points", "sets" oder "ascendancy".
   add(target, set = 0, attribute = 0) {
     const way = this.path(target, set);
-    if (!way) return false;
+    return way ? this.attempt(() => this.place(way, set, attribute)) : "way";
+  }
+
+  // Macht die Änderung rückgängig, wenn danach mehr Punkte fehlen als vorher.
+  attempt(change) {
+    const kept = [this.taken, this.attributes, this.choices].map((one) => new Map(one));
+    const before = this.count().over;
+    change();
+    const after = this.count().over;
+    const short = ["ascendancy", "sets", "points"].find((key) => after[key] > before[key]);
+    if (short) [this.taken, this.attributes, this.choices] = kept;
+    return short ?? "";
+  }
+
+  // Dasselbe, ohne etwas zu ändern.
+  check(target, set = 0) {
+    const kept = [this.taken, this.attributes, this.choices].map((one) => new Map(one));
+    const short = this.add(target, set);
+    [this.taken, this.attributes, this.choices] = kept;
+    return short;
+  }
+
+  place(way, set, attribute) {
     for (const i of way) {
       const node = this.data.nodes[i];
       // Von diesen Punkten geht immer nur einer.
@@ -88,7 +117,6 @@ export class Plan {
       if (node[KIND] === ATTRIBUTE) this.attributes.set(i, attribute);
     }
     this.settle();
-    return true;
   }
 
   rivals(i) {
@@ -117,7 +145,12 @@ export class Plan {
   }
 
   // Nimmt den Punkt weg und alles, was nur über ihn verbunden war. Was schon vorher frei stand, etwa durch ein Juwel, bleibt.
+  // Schenkt der Punkt selbst welche, müssen die zuerst frei sein.
   remove(target) {
+    return this.attempt(() => this.drop(target));
+  }
+
+  drop(target) {
     const before = this.reach();
     this.taken.delete(target);
     for (;;) {
@@ -139,14 +172,18 @@ export class Plan {
   }
 
   count() {
-    const sum = { points: 0, sets: [0, 0], ascendancy: 0, limit: LIMITS.points };
+    const sum = { points: 0, sets: [0, 0], ascendancy: 0, limit: LIMITS.points, setLimit: LIMITS.set };
     for (const [i, set] of this.taken) {
       const node = this.data.nodes[i];
+      sum.limit += this.data.extra?.[node[ID]] ?? 0;
+      sum.setLimit += this.data.extraSet?.[node[ID]] ?? 0;
+      if (this.free.has(node[ID])) continue;
       if (node[ASCENDANCY]) sum.ascendancy += 1;
       else if (set) sum.sets[set - 1] += 1;
       else sum.points += 1;
     }
     sum.points += Math.max(...sum.sets);
+    sum.over = { points: Math.max(0, sum.points - sum.limit), sets: Math.max(0, Math.max(...sum.sets) - sum.setLimit), ascendancy: Math.max(0, sum.ascendancy - LIMITS.ascendancy) };
     return sum;
   }
 

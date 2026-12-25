@@ -12,7 +12,7 @@ test("setzt den kürzesten Weg und nimmt ihn wieder weg", () => {
   const plan = new Plan(data);
   const goal = far(plan);
   const way = plan.path(goal);
-  assert.ok(plan.add(goal, 0, 2));
+  assert.equal(plan.add(goal, 0, 2), "");
   assert.equal(plan.count().points, way.length);
   way.forEach((i, step) => assert.ok(plan.near[i].includes(step ? way[step - 1] : plan.roots[0])));
   assert.equal(plan.path(goal), null);
@@ -58,6 +58,53 @@ test("von mehreren Wahlpunkten bleibt nur einer", () => {
     for (const one of options) plan.add(one);
     assert.equal(options.filter((n) => plan.taken.has(n)).length, 1, person.n);
   }
+});
+
+test("mehr Punkte, als eine Figur bekommt, gehen nicht", () => {
+  const plan = new Plan(data);
+  const id = (i) => data.nodes[i][0];
+  const fill = (keep, set = 0) => {
+    for (let more = true; more; ) {
+      more = false;
+      for (const i of new Set([...plan.roots, ...plan.taken.keys()].flatMap((at) => plan.near[at]))) if (keep(data.nodes[i]) && !plan.taken.has(i) && !plan.add(i, set)) more = true;
+    }
+  };
+  for (const { id: person, c } of data.ascendancies) {
+    plan.clear(c, person);
+    fill((node) => node[5]);
+    const { ascendancy, over } = plan.count();
+    assert.ok(ascendancy <= 8 && ascendancy >= 7 && !over.ascendancy, `${person}: ${ascendancy}`);
+  }
+  plan.clear("Druid", "Druid1");
+  fill((node) => !node[5], 1);
+  assert.deepEqual(plan.count().sets, [24, 0]);
+  plan.clear("Druid", "Druid1");
+  const gift = plan.index.get(11335);
+  assert.equal(plan.add(gift), "");
+  fill((node) => !node[5]);
+  assert.deepEqual([plan.count().points, plan.count().limit], [124, 124]);
+  const full = JSON.stringify(plan.spec());
+  const next = data.nodes.findIndex((node, i) => !node[5] && plan.path(i)?.length === 1);
+  assert.equal(plan.check(next), "points");
+  assert.equal(plan.add(next), "points");
+  assert.equal(plan.remove(gift), "points");
+  assert.equal(JSON.stringify(plan.spec()), full);
+  // Ein Link mit zu vielen Punkten lässt sich öffnen und verkleinern, aber nicht weiter füllen.
+  const wide = plan.spec();
+  wide.nodes.push(id(next));
+  plan.load({ className: "Druid", spec: wide });
+  assert.equal(plan.count().over.points, 1);
+  assert.equal(plan.remove(next), "");
+  assert.equal(plan.count().over.points, 0);
+});
+
+test("geschenkte Knoten kosten nichts", () => {
+  const plan = new Plan(data);
+  plan.clear("Witch", "Witch2");
+  const free = plan.index.get(8415);
+  assert.equal(plan.cost(plan.path(free)), 0);
+  assert.equal(plan.add(free), "");
+  assert.equal(plan.count().ascendancy, 0);
 });
 
 test("Link und Path-of-Building-Code ergeben denselben Baum", async () => {

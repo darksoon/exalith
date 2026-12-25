@@ -39,7 +39,6 @@ const TEXT = {
   undo: ["Rückgängig", "Undo"],
   redo: ["Wiederholen", "Redo"],
   clear: ["Leeren", "Clear"],
-  tooMany: ["Das sind mehr Punkte, als eine Figur bekommt.", "That's more points than a character gets."],
   asBuild: ["Als Build teilen", "Share as a build"],
   copyPob: ["Path-of-Building-Code kopieren", "Copy Path of Building code"],
   sum: ["Das bringt er", "What it gives"],

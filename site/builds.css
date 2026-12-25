@@ -238,7 +238,7 @@ body.planner #stage.full { height: auto; }
 .choose button:not(.plainlink):hover, .choose button[aria-pressed="true"] { border-color: var(--ember); }
 .choose button[aria-pressed="true"] { background: #f58a3a22; }
 .choose small { display: block; color: var(--muted); font-weight: 400; white-space: pre-line; }
-.tip .cost { color: var(--ember); margin-top: 4px; }
+.tip .cost, .nodecard .cost { color: var(--ember); margin-top: 4px; }
 #plan { margin-left: 0; }
 @media (max-width: 900px) {
   .plan { display: block; }

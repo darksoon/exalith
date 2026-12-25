@@ -308,7 +308,7 @@ export const planner = (lang) => layout({
 <label class="attr">${t("attributes", lang)} <select id="attribute"><option value="0">${t("str", lang)}</option><option value="1">${t("dex", lang)}</option><option value="2">${t("int", lang)}</option></select></label>
 <span class="steps"><button id="undo" disabled>${t("undo", lang)}</button><button id="redo" disabled>${t("redo", lang)}</button><button id="clear">${t("clear", lang)}</button></span></div>
 <noscript><p class="in">${t("needScript", lang)}</p></noscript>
-<div class="plan"><div id="stage"></div><aside class="side"><dl id="count"></dl><p id="much" class="notice" hidden>${t("tooMany", lang)}</p>
+<div class="plan"><div id="stage"></div><aside class="side"><dl id="count"></dl><p id="much" class="notice" role="status" hidden></p>
 <p class="actions"><button class="primary" id="link">${t("link", lang)}</button><button class="quiet" id="share">${t("asBuild", lang)}</button></p>
 <p class="more"><button class="plainlink" id="code">${t("copyPob", lang)}</button><button class="plainlink" id="file">${t("download", lang)}</button></p>
 <p class="status" id="status" role="status"></p>
