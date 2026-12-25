@@ -93,9 +93,10 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-          SIGN: ${{ github.ref_type == 'tag' }}
+          # Not SIGN: the AppImage tool reads that and wants to sign with GPG.
+          SIGN_UPDATES: ${{ github.ref_type == 'tag' }}
         run: |
-          echo "{\"bundle\":{\"createUpdaterArtifacts\":$SIGN}}" > sign.json
+          echo "{\"bundle\":{\"createUpdaterArtifacts\":$SIGN_UPDATES}}" > sign.json
           npx --yes @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.targets }} --config sign.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
