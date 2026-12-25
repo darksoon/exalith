@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.1.2 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith 0.1.1 meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.2_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.2_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.2_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Rechnet mit Path of Building 0.28: „Strahlende Trauer“ und „Schwarzflamme“ zählen jetzt richtig.
+- Ist im Build noch ein schwacher Skill ausgewählt, misst Exalith am klar stärkeren. Vorher waren Urteile und Tipps dann falsch.
+- Schadenskurve auch für Skills, die ein Item gewährt. Die Lebenskurve stimmt nun bei jedem Build.
+- Builds aus älterem Path of Building behalten ihre Quest-Belohnungen.
+
+### English
+
+**Download**
+- Exalith 0.1.1 tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.2_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.2_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.2_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Calculates with Path of Building 0.28: Radiant Grief and Blackflame now count properly.
+- If a build still has a weak skill selected, Exalith measures by the clearly stronger one. Verdicts and advice were wrong in that case.
+- Damage curve for skills granted by items, too. The life curve is now right for every build.
+- Builds from older versions of Path of Building keep their quest rewards.
+
 ## 0.1.1 (Beta)
 
 ### Deutsch

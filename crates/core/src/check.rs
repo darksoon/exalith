@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 pub use valtrix_pobcalc::TreeFit;
-use valtrix_pobcalc::{Engine, Stats};
+use valtrix_pobcalc::{Engine, GroupCalc, Stats};
 use valtrix_poe_data::item::{ModKind, Requirements};
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
 use valtrix_pricecheck::currency::{Currency, Rates, most_common};
@@ -270,15 +270,54 @@ pub struct Character {
     pub has_damage: bool,
     /// Wie viel vom Passivbaum des Builds in die Rechnung eingeht.
     pub tree: TreeFit,
+    /// Der Skill, an dem alles gemessen wird: Nummer in Path of Building und Name.
+    pub(crate) main: (usize, String),
+}
+
+/// So viel stärker muss ein anderer Skill sein, damit er statt des gespeicherten zählt.
+const CLEARLY_STRONGER: f64 = 2.0;
+
+/// Gemessen wird am gespeicherten Hauptskill, außer ein anderer ist klar stärker: oft steht im
+/// Build noch der Skill vom Leveln oder ein Hilfsskill, und jedes Urteil wäre falsch.
+fn main_skill(engine: &Engine) -> Result<(usize, String), CheckError> {
+    let groups = engine.groups().map_err(pob)?;
+    let dps = |g: &GroupCalc| g.combined_dps + g.minion_dps;
+    let saved = engine.main_group().map_err(pob)?;
+    let now = engine.defence().map_err(pob)?.stats.dps;
+    let name = |index| {
+        let group = groups.iter().find(|g| g.index == index);
+        group.map_or(String::new(), |g| {
+            if g.skill.is_empty() {
+                g.label.clone()
+            } else {
+                g.skill.clone()
+            }
+        })
+    };
+    let best = groups
+        .iter()
+        .filter(|g| g.error.is_none() && g.index != saved)
+        .max_by(|a, b| dps(a).total_cmp(&dps(b)));
+    if let Some(best) = best.filter(|b| dps(b) > 0.0 && dps(b) >= now * CLEARLY_STRONGER) {
+        engine.choose(Some(best.index)).map_err(pob)?;
+        // Skills nur für einen anderen Waffensatz rechnen mit dem getragenen nicht.
+        if engine.defence().map_err(pob)?.stats.dps >= now * CLEARLY_STRONGER {
+            return Ok((best.index, name(best.index)));
+        }
+        engine.choose(None).map_err(pob)?;
+    }
+    Ok((saved, name(saved)))
 }
 
 impl Character {
     pub fn new(build: Build) -> Result<Self, CheckError> {
         let mut engine = Engine::new().map_err(pob)?;
         engine.load(&build.xml, &[]).map_err(pob)?;
+        let main = main_skill(&engine)?;
         let stats = engine.defence().map_err(pob)?.stats;
         Ok(Self {
             build,
+            main,
             tree: engine.tree().map_err(pob)?,
             engine,
             has_damage: stats.dps > 0.0 || stats.full_dps > 0.0,

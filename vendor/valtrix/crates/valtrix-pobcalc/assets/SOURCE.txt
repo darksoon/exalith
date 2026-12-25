@@ -1,7 +1,7 @@
 pob.pack — the Path of Building (PoE 2) calculation engine bundled with Valtrix
 ===============================================================================
 
-Source:  Path of Building Community (PoE 2), release v0.26.0
+Source:  Path of Building Community (PoE 2), release v0.28.0
          https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2
 Made by: cargo run -p valtrix-pobcalc --example pack_pob -- <checkout> 1_0
 

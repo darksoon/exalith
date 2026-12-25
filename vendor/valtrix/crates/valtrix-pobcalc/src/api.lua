@@ -118,6 +118,63 @@ local function newest_tree(xml)
 	end))
 end
 
+-- Quest rewards were calculation options up to Path of Building 0.26 (on by default) and are
+-- nodes of the tree since. A build without any of these nodes gets them from its old options.
+local QUEST_NODES = {
+	["Act 1ClearfellBeira"] = 34570,
+	["Act 1FreythornKing In The Mists"] = 46213,
+	["Act 1Ogham ManorCandlemass"] = 17386,
+	["Act 2Spires of DesharSisters of Garukhan Shrine"] = 49308,
+	["Act 3Azak BogIgnagduk"] = 14354,
+	["Act 3Jiquani's MachinariumBlackjaw"] = 49123,
+	["Act 4Eye of HinekoraSilent Hall"] = 9654,
+	["Interlude 2Khari CrossingMolten Shrine"] = 48343,
+	["Interlude 3Kriar VillageLythara"] = 55625,
+}
+-- Rewards to choose from: the start of the old option's text, the node and its choice.
+local QUEST_CHOICES = {
+	["Act 2Valley of the TitansMedallion"] = { 22820, ["30% increased Charm Charges"] = 59392, ["30% increased Charm Effect"] = 53229 },
+	["Act 3Venom CryptsVenom Draught"] = { 52660, ["25% increased Stun"] = 51539, ["30% increased Elemental"] = 1322, ["25% increased Mana"] = 23584 },
+	["Act 4Eye of HinekoraTribal Medicine"] = { 61963, ["30% increased Global"] = 53541, ["+15% of Armour"] = 28333 },
+	["Act 4Halls Of The DeadTawhoa's Test"] = { 30762, ["+5 to"] = 27836, ["+5% to"] = 24890 },
+	["Act 4Halls Of The DeadTasalio's Test"] = { 61559, ["+5 to"] = 29191, ["+5% to"] = 37405 },
+	["Act 4Halls Of The DeadNgamahu's Test"] = { 7855, ["+5 to"] = 28411, ["+5% to"] = 47471 },
+	["Act 4Abandoned PrisonGoddess of Justice"] = { 64768, ["30% increased Life"] = 37114, ["30% increased Mana"] = 57480 },
+}
+
+local function quest_rewards(xml)
+	local tree = main:LoadTree(latestTreeVersion)
+	local off, nodes, choices = {}, {}, {}
+	for input in xml:gmatch("<Input [^>]*>") do
+		local name = (input:match(' name="quest([^"]*)"') or ""):gsub("&apos;", "'")
+		if input:find(' boolean="false"', 1, true) then off[name] = true end
+		local choice, text = QUEST_CHOICES[name], input:match(' string="([^"]*)"')
+		for start, effect in pairs(choice and text and choice or {}) do
+			if type(start) == "string" and text:sub(1, #start) == start then
+				nodes[#nodes + 1] = choice[1]
+				choices[#choices + 1] = '<VariantOverride nodeId="' .. choice[1] .. '" effectId="' .. effect .. '"/>'
+			end
+		end
+	end
+	for name, id in pairs(QUEST_NODES) do
+		if not off[name] then nodes[#nodes + 1] = id end
+	end
+	if #nodes == 0 then return xml end
+	return (xml:gsub("<Spec [^>]*>", function(spec)
+		local had = spec:match(' nodes="([^"]*)"') or ""
+		if had == "" then return end
+		for id in had:gmatch("%d+") do
+			local node = tree.nodes[tonumber(id)]
+			if node and node.isQuestReward then return end
+		end
+		spec = spec:gsub(' nodes="[^"]*"', function() return ' nodes="' .. had .. "," .. table.concat(nodes, ",") .. '"' end)
+		if #choices == 0 then return spec end
+		local extra = "<Overrides>" .. table.concat(choices) .. "</Overrides>"
+		if spec:sub(-2) == "/>" then return spec:sub(1, -3) .. ">" .. extra .. "</Spec>" end
+		return spec .. extra
+	end))
+end
+
 -- How many of the build's passives the calculation really uses.
 function VX.tree()
 	local active, i, wanted, kept = tonumber(VX.source:match('<Tree [^>]*activeSpec="(%d+)"')) or 1, 0, 0, 0
@@ -137,19 +194,32 @@ end
 
 function VX.load(xml, config)
 	VX.source = xml
-	xml = newest_tree(xml)
+	xml = quest_rewards(newest_tree(xml))
 	VX.xml, VX.changes = xml, config
 	loadBuildFromXML(xml, "Valtrix")
 	if not build or not build.calcsTab then error("the build did not load") end
+	if VX.chosen and build.skillsTab.socketGroupList[VX.chosen] then build.mainSocketGroup = VX.chosen end
 	VX.mainGroup = build.mainSocketGroup
 	VX.weaponSet = build.itemsTab.activeItemSet.weaponSet
 	apply_config(config)
 	rebuild()
 end
 
+-- The skill group everything is measured by, instead of the one the build was saved with.
+-- Stays for later loads; nil goes back to the build's own.
+function VX.choose(index)
+	VX.chosen = index
+	build.mainSocketGroup = index or tonumber(VX.source:match('<Build [^>]*mainSocketGroup="(%d+)"')) or 1
+	VX.mainGroup = build.mainSocketGroup
+	rebuild()
+end
+
+function VX.main_group() return VX.mainGroup end
+
 -- Loads the build again: undoes changes made to the tree for a "what if".
 local function reload()
 	loadBuildFromXML(VX.xml, "Valtrix")
+	build.mainSocketGroup = VX.mainGroup
 	apply_config(VX.changes)
 	rebuild()
 end

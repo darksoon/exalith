@@ -22,7 +22,7 @@ use mlua::{Lua, LuaSerdeExt, Value};
 use serde::Deserialize;
 
 /// Version of the bundled Path of Building code.
-pub const POB_VERSION: &str = "0.26.0";
+pub const POB_VERSION: &str = "0.28.0";
 
 /// Stack size for the thread that runs the engine.
 pub const STACK_SIZE: usize = 16 << 20;
@@ -547,6 +547,17 @@ impl Engine {
     /// Every skill group, as if it were the main skill, per weapon set it is used in.
     pub fn groups(&self) -> Result<Vec<GroupCalc>, Error> {
         self.ask("groups", ())
+    }
+
+    /// Measures everything by this skill group ([`GroupCalc::index`]) from now on, also in
+    /// builds loaded later; `None`: by the one the build was saved with.
+    pub fn choose(&self, index: Option<usize>) -> Result<(), Error> {
+        Ok(self.vx("choose")?.call::<()>(index)?)
+    }
+
+    /// The skill group everything is measured by.
+    pub fn main_group(&self) -> Result<usize, Error> {
+        self.ask("main_group", ())
     }
 
     /// How well the build's passives fit the bundled tree.

@@ -33,11 +33,60 @@ pub fn load(text: &str) -> Result<Build, BuildError> {
     };
     let c = parse_xml(&xml)?;
     Ok(Build {
-        xml,
+        // Sonst rät Path of Building die Stufe aus den Punkten im Baum, und mit ihr Leben und
+        // die Stufe gewährter Skills.
+        xml: current_helmet(&xml, c.level).replacen(
+            "characterLevelAutoMode=\"true\"",
+            "characterLevelAutoMode=\"false\"",
+            1,
+        ),
         class: c.class,
         level: c.level,
     })
 }
+
+/// Charakterstufe, ab der „Radiance“ Stufe 1, 2, 3 … hat.
+const RADIANCE: [u32; 20] = [
+    0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90,
+];
+
+/// „Strahlende Trauer“ gewährt seit 1.0 den Skill Radiance. Vorlagen aus älterem Path of Building
+/// tragen noch den alten Text, den nichts berechnet: der Build stünde ohne seinen Schaden da.
+fn current_helmet(xml: &str, level: u32) -> String {
+    let mut out = String::with_capacity(xml.len() + 200);
+    let mut rest = xml;
+    while let Some(start) = rest.find("<Item ") {
+        let end = rest[start..].find("</Item>").map_or(rest.len(), |e| start + e);
+        let item = &rest[start..end];
+        out.push_str(&rest[..start]);
+        if item.contains("\nRadiant Grief") && !item.contains("Radiance") && item.contains(OLD_HELMET) {
+            let skill = RADIANCE.iter().filter(|l| **l <= level.max(1)).count();
+            let mut lines: Vec<String> = Vec::new();
+            for line in item.lines() {
+                if line.contains(OLD_HELMET) {
+                    continue;
+                }
+                if line.trim() == "Implicits: 0" {
+                    lines.push("Implicits: 1".to_owned());
+                    lines.push(format!("Grants Skill: Level {skill} Radiance"));
+                } else {
+                    lines.push(line.to_owned());
+                }
+                if line.contains("increased Light Radius") {
+                    lines.push("Increases and Reductions to Light Radius also apply to Ignite Magnitude".to_owned());
+                }
+            }
+            out.push_str(&lines.join("\n"));
+        } else {
+            out.push_str(item);
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+const OLD_HELMET: &str = "Enemies in your Presence are Ignited as though dealt";
 
 /// Ein Build von unserer Website: `exalith.sven-neurath.de/b/<Kennung>`, auch mit `/en` davor.
 fn shared(text: &str) -> Option<String> {

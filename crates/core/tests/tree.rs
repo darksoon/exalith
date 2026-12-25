@@ -61,3 +61,44 @@ fn the_warning_fits_the_build() {
     assert_eq!(says(&fit(false, 0, 0), 2), None);
     assert_eq!(says(&fit(false, 80, 80), 91), None);
 }
+
+/// Ein Build, wie ihn älteres Path of Building speichert: alter Helmtext, Quest-Belohnungen als
+/// Einstellung, und als Hauptskill noch der vom Leveln.
+#[test]
+fn old_exports_keep_quest_rewards_and_the_helmet_deals_the_damage() {
+    const XML: &str = r#"<PathOfBuilding2><Build level="36" targetVersion="0_1" className="Witch" ascendClassName="None" mainSocketGroup="1" characterLevelAutoMode="true"></Build>
+<Tree activeSpec="1"><Spec treeVersion="1_0" classId="1" classInternalId="1" ascendClassId="0" nodes="44871,56216"></Spec></Tree>
+<Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true" set1="true" set2="true" slot="Weapon 1"><Gem enabled="true" level="1" quality="0" nameSpec="Spark" skillId="SparkPlayer" gemId="Metadata/Items/Gems/SkillGemSpark" variantId="Spark"/></Skill></SkillSet></Skills>
+<Items activeItemSet="1"><Item id="1">
+Rarity: UNIQUE
+Radiant Grief
+Lace Hood
+Variant: Pre 0.5.0
+Variant: Current
+Selected Variant: 2
+Implicits: 0
+90% increased Evasion Rating
++30% to Fire Resistance
+30% increased Light Radius
+{variant:1}Enemies in your Presence are Ignited as though dealt 100 Base Fire Damage
+{variant:2}Enemies in your Presence are Ignited as though dealt 200 Base Fire Damage
+</Item><ItemSet id="1"><Slot name="Helmet" itemId="1"/></ItemSet></Items>
+<Config activeConfigSet="1"><ConfigSet id="1"><Input name="questAct 1ClearfellBeira" boolean="false"/>
+<Input name="questAct 4Halls Of The DeadTawhoa&apos;s Test" string="+5% to Lightning Resistance"/></ConfigSet></Config></PathOfBuilding2>"#;
+    let run = || {
+        let p = Character::new(build::load(XML).unwrap()).unwrap().profile().unwrap();
+        assert_eq!(p.skills[0].name, "Radiance");
+        assert_eq!(p.now.dps, p.skills[0].dps);
+        assert!(p.skills[0].dot_dps > 30.0, "{:?}", p.skills[0]);
+        // Feuer +10 Quest +30 Helm, Kälte abgewählt, Blitz +10 und +5 aus der Wahl.
+        assert_eq!(p.now.resistances, [-20.0, -60.0, -45.0, 0.0]);
+        assert_eq!(p.now.spirit, 100.0);
+        let damage = p.damage.unwrap();
+        assert_eq!((damage.gem.as_str(), damage.gem_level), ("Radiance", 10));
+        assert!(damage.points[0].dps < damage.points[2].dps);
+        assert!(p.life[0].life < p.life[4].life);
+        assert_eq!(p.start.unwrap().resistances, [0.0; 4]);
+    };
+    let thread = std::thread::Builder::new().stack_size(STACK_SIZE).spawn(run).unwrap();
+    thread.join().unwrap();
+}

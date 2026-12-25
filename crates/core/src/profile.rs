@@ -157,7 +157,7 @@ impl Character {
             None => (None, Vec::new()),
         };
         let build = self.build.clone();
-        let curves = curves(&mut self.engine, &build);
+        let curves = curves(&mut self.engine, &build, &self.main);
         // Danach muss wieder der echte Build geladen sein, auch nach einem Fehler.
         self.engine.load(&build.xml, &[]).map_err(pob)?;
         let (damage, life, start) = curves?;
@@ -207,12 +207,12 @@ impl Character {
 
 type Curves = (Option<DamageCurve>, Vec<LifePoint>, Option<Sheet>);
 
-fn curves(engine: &mut Engine, build: &Build) -> Result<Curves, CheckError> {
+fn curves(engine: &mut Engine, build: &Build, main: &(usize, String)) -> Result<Curves, CheckError> {
     let mut stats = |xml: &str| -> Result<Stats, CheckError> {
         engine.load(xml, &[]).map_err(pob)?;
         Ok(engine.defence().map_err(pob)?.stats)
     };
-    let damage = match main_gem(&build.xml) {
+    let damage = match main_gem(&build.xml, main.0).or_else(|| item_skill(&build.xml, &main.1, 0)) {
         Some(gem) => {
             let mut points = Vec::new();
             for gem_level in steps(&GEM_LEVELS, &[gem.level, gem.level + 1]) {
@@ -319,10 +319,9 @@ struct MainGem {
     at: (usize, usize),
 }
 
-/// Die aktive Gemme der Hauptgruppe. `None` bei Skills aus Items: die haben keine.
-fn main_gem(xml: &str) -> Option<MainGem> {
+/// Die aktive Gemme der Hauptgruppe oder die Stufe des Skills am Item, das ihn gewährt.
+fn main_gem(xml: &str, main: usize) -> Option<MainGem> {
     let value = |tag, name| attribute(xml, tag, name).map(|(a, b)| &xml[a..b]);
-    let main: usize = value("<Build ", "mainSocketGroup")?.parse().ok()?;
     let set = value("<Skills ", "activeSkillSet").unwrap_or("1");
     let from = xml
         .match_indices("<SkillSet ")
@@ -344,10 +343,31 @@ fn main_gem(xml: &str) -> Option<MainGem> {
     let (a, b) = attribute(&xml[gem..end], "<Gem ", "level")?;
     let at = (gem + a, gem + b);
     let (a, b) = attribute(&xml[gem..end], "<Gem ", "nameSpec")?;
-    Some(MainGem {
-        name: xml[gem + a..gem + b].to_owned(),
-        level: xml[at.0..at.1].parse().ok()?,
-        at,
+    let name = xml[gem + a..gem + b].to_owned();
+    let level = xml[at.0..at.1].parse().ok()?;
+    // Skills aus Items folgen dem Item, die Gemme daneben ist nur eine Kopie.
+    if attribute(&xml[group..end], "<Skill ", "source").is_some() {
+        return item_skill(xml, &name, level);
+    }
+    Some(MainGem { name, level, at })
+}
+
+/// Ein von einem Item gewährter Skill. `level` gilt, wenn das Item nur einen Bereich nennt.
+fn item_skill(xml: &str, name: &str, level: u32) -> Option<MainGem> {
+    if name.is_empty() {
+        return None;
+    }
+    let key = "Grants Skill: Level ";
+    xml.match_indices(key).find_map(|(i, _)| {
+        let from = i + key.len();
+        let line = xml[from..].lines().next()?;
+        let to = line.strip_suffix(name)?.trim_end().len();
+        let own = line[..to].parse().unwrap_or(level);
+        (own > 0).then(|| MainGem {
+            name: name.to_owned(),
+            level: own,
+            at: (from, from + to),
+        })
     })
 }
 
@@ -362,7 +382,8 @@ fn naked(xml: &str) -> Option<String> {
         "<PathOfBuilding2><Build level=\"1\" targetVersion=\"{version}\" className=\"{class}\" \
          ascendClassName=\"None\" mainSocketGroup=\"1\" characterLevelAutoMode=\"false\" viewMode=\"TREE\"></Build>\
          <Tree activeSpec=\"1\"><Spec treeVersion=\"{tree}\" classId=\"{id}\"{internal} ascendClassId=\"0\" nodes=\"\">\
-         </Spec></Tree></PathOfBuilding2>"
+         </Spec></Tree><Config activeConfigSet=\"1\"><ConfigSet id=\"1\"><Input name=\"resistancePenalty\" number=\"0\"/>\
+         </ConfigSet></Config></PathOfBuilding2>"
     ))
 }
 
@@ -445,9 +466,23 @@ mod tests {
             <SkillSet id="2"><Skill enabled="true"><Gem nameSpec="B" skillId="BPlayer" level="4"/></Skill>
             <Skill enabled="true"><Gem nameSpec="S" skillId="SupportX" level="1"/><Gem nameSpec="C" skillId="CPlayer" level="5"/></Skill>
             </SkillSet></Skills>"#;
-        let gem = main_gem(xml).unwrap();
+        let gem = main_gem(xml, 2).unwrap();
         assert_eq!((gem.name.as_str(), gem.level), ("C", 5));
         assert_eq!(&xml[gem.at.0..gem.at.1], "5");
-        assert!(main_gem(&xml.replace("mainSocketGroup=\"2\"", "mainSocketGroup=\"9\"")).is_none());
+        assert!(main_gem(xml, 9).is_none());
+    }
+
+    #[test]
+    fn skills_from_items_follow_the_item() {
+        let xml = "<Item id=\"5\">\nRadiant Grief\nGrants Skill: Level 12 Radiance\n{range:0.5}Grants Skill: Level (1-20) Solar Orb\n</Item>\
+            <SkillSet id=\"1\"><Skill source=\"Item:5:Radiant Grief\"><Gem skillId=\"RadiancePlayer\" nameSpec=\"Radiance\" level=\"3\"/></Skill></SkillSet>";
+        let gem = main_gem(xml, 1).unwrap();
+        assert_eq!((gem.name.as_str(), gem.level), ("Radiance", 12));
+        assert!(replaced(xml, gem.at, 20).contains("Grants Skill: Level 20 Radiance"));
+        let range = item_skill(xml, "Solar Orb", 6).unwrap();
+        assert_eq!(range.level, 6);
+        assert!(replaced(xml, range.at, 7).contains("Grants Skill: Level 7 Solar Orb"));
+        assert!(item_skill(xml, "Orb", 6).is_none_or(|g| g.name == "Orb"));
+        assert!(item_skill(xml, "", 6).is_none());
     }
 }

@@ -121,14 +121,8 @@ impl Character {
     pub fn ideas(&self) -> Result<Ideas, CheckError> {
         let defence = self.engine.defence().map_err(pob)?;
         let mut options = passives(&self.engine.nodes(PATH, PATH).map_err(pob)?.paths, &defence.stats);
-        // Der stärkste Skill ist der, um den es dem Spieler geht.
-        let groups = self.engine.groups().map_err(pob)?;
-        let main = groups
-            .iter()
-            .filter(|g| g.error.is_none())
-            .max_by(|a, b| (a.combined_dps + a.minion_dps).total_cmp(&(b.combined_dps + b.minion_dps)));
-        if let Some(g) = main.filter(|_| self.has_damage) {
-            options.extend(gems(&self.engine.supports(g.index).map_err(pob)?));
+        if self.has_damage {
+            options.extend(gems(&self.engine.supports(self.main.0).map_err(pob)?));
         }
         // Beides nur Zugabe: ohne sie bleiben die übrigen Ratschläge brauchbar.
         if self.build.level >= ANOINT_LEVEL {
