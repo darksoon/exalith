@@ -28,6 +28,7 @@
     <button id="update-go" class="primary" type="button"></button>
     <progress id="update-progress" max="100" value="0" hidden></progress>
   </div>
+  <p id="key-problem" class="place" role="alert" hidden></p>
   <p id="tree-note" class="place" role="status" hidden></p>
   <form id="build-form" class="build" hidden>
     <h1 data-t="buildTitle"></h1>
@@ -70,6 +71,7 @@
         <button id="plan-stop" class="primary big" type="button" data-t="stop" hidden></button>
       </div>
     </form>
+    <dl id="keys" class="keys"></dl>
     <p id="plan-status" class="hint" role="status"></p>
     <progress id="plan-progress" max="10" value="0" hidden></progress>
     <ol id="plan-list" class="picks"></ol>

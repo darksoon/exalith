@@ -424,6 +424,7 @@ function VX.item(text)
 	for slotName, slot in pairs(items.slots) do
 		local shown = slot.weaponSet or (type(slot.shown) ~= "function" or slot.shown())
 		if items:IsItemValidForSlot(item, slotName) and not slot.inactive
+			and (not slot.nodeId or build.spec.allocNodes[slot.nodeId])
 			and (not slot.weaponSet or slot.weaponSet == weaponSet) and shown then
 			local current = items.items[slot.selItemId]
 			local ok, o = pcall(calcFunc, { repSlotName = slotName, repItem = item }, false)

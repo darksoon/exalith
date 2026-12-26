@@ -362,8 +362,13 @@ impl Default for Rules {
 /// `fits`: `None` ohne Build, leer, wenn das Item an keinen Platz passt.
 pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> Verdict {
     let best = fits.unwrap_or_default().iter().max_by(|a, b| {
-        let key = |f: &Fit| f.change.score(rules.goal, rules.phase);
-        key(a).total_cmp(&key(b))
+        // Ein Platz, an dem man es wirklich tragen kann, geht vor.
+        let key = |f: &Fit| {
+            let score = f.change.score(rules.goal, rules.phase);
+            (f.missing.is_empty() && score >= UPGRADE_FROM, score)
+        };
+        let (a, b) = (key(a), key(b));
+        a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
     });
     let score = best.map(|f| f.change.score(rules.goal, rules.phase));
     let upgrade = score.is_some_and(|s| s >= UPGRADE_FROM);

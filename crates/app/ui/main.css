@@ -216,3 +216,11 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 @media (max-width: 760px) { .kept { grid-template-columns: 1fr auto; } .kept .rating, .kept .worth { grid-column: 1 / -1; } .kept .close { grid-row: 1; grid-column: 2; } .drop { grid-template-columns: 1fr; } }
 .worth .sell { margin-top: 6px; color: var(--text); }
 .worth .sell b { color: var(--ember); }
+
+/* Was man im Spiel drückt, gehört auf die erste Seite. */
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0 0; }
+.keys div { display: flex; align-items: center; gap: 11px; padding: 11px 14px; background: rgb(24 18 15 / 90%); border: 1px solid var(--line); border-radius: 10px; }
+.keys dd { margin: 0; color: var(--muted); line-height: 1.25; }
+kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--ember); border: 1px solid var(--ember); border-radius: 6px; padding: 6px 9px; white-space: nowrap; }
+#key-problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+#key-problem[hidden] { display: none; }

@@ -124,6 +124,7 @@
     async open_trade() {
       parent.postMessage({ demo: "trade" }, location.origin);
     },
+    async open_main() {},
     async open_offer() {
       parent.postMessage({ demo: "trade" }, location.origin);
       return true;

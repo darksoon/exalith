@@ -106,7 +106,10 @@ fn prop_number(item: &ItemData, name: &str) -> Option<f64> {
 /// (never lowered by the roll settings): a gem's level, sockets and quality, and the
 /// area level of a trial key.
 pub fn is_exact_prop(id: &str) -> bool {
-    matches!(id, "gem_level" | "gem_sockets" | "quality" | "area_level")
+    matches!(
+        id,
+        "gem_level" | "gem_sockets" | "rune_sockets" | "quality" | "area_level"
+    )
 }
 
 fn exact_prop_filters(item: &ItemData) -> Vec<PropFilter> {
@@ -118,6 +121,11 @@ fn exact_prop_filters(item: &ItemData) -> Vec<PropFilter> {
         max: None,
     };
     let mut out = Vec::new();
+    if item.rarity == Some(Rarity::Normal) {
+        if let Some(n) = item.sockets.filter(|n| *n > 0) {
+            out.push(row("rune_sockets", f64::from(n), true));
+        }
+    }
     if item.rarity == Some(Rarity::Gem) {
         if let Some(level) = prop_number(item, "Level") {
             out.push(row("gem_level", level, true));
@@ -475,7 +483,7 @@ impl SearchFilters {
                     .item_class
                     .as_deref()
                     .is_some_and(|c| c.starts_with("Waystone") || c.starts_with("Tablet")),
-            corrupted: if item.flags.corrupted { Some(true) } else { None },
+            corrupted: None,
             status: ListingStatus::InstantBuyout,
             max_age_days: defaults.max_age_days,
             stats,
@@ -1128,6 +1136,7 @@ Item Level: 82
     fn runes_disabled_by_default() {
         let f = SearchFilters::from_item(&item("BowThreeAugments"), &FilterDefaults::default());
         assert!(f.stats.iter().filter(|s| s.kind == ModKind::Rune).all(|s| !s.enabled));
-        assert_eq!(f.corrupted, Some(true));
+        // Verderbt oder nicht: gesucht wird unter allen, sonst bleiben nur wenige teure übrig.
+        assert_eq!(f.corrupted, None);
     }
 }

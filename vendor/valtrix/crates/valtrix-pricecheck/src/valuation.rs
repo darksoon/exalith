@@ -368,6 +368,20 @@ fn plan_steps(filters: &SearchFilters, max_steps: usize) -> Vec<PlannedStep> {
         by_class: !filters.use_base_type,
     });
 
+    // Ohne wertvolle Zeile weiß niemand, welche zählt: alle bis auf eine, gleich welche.
+    if key.is_empty() && filler.len() >= 3 {
+        steps.truncate(1);
+        steps.push(PlannedStep {
+            kind: StepKind::Relaxed,
+            stats: Vec::new(),
+            any_of: Some((filler.len() - 1, lowered(&filler, 1.0))),
+            dropped: Vec::new(),
+            by_class: !filters.use_base_type,
+        });
+        steps.truncate(max_steps.max(1));
+        return steps;
+    }
+
     if !anchors.is_empty() {
         let (stats, any_of) = if anchors.len() >= 3 {
             (Vec::new(), Some((anchors.len() - 1, lowered(&anchors, 1.0))))
@@ -463,6 +477,18 @@ pub fn run_valuation(
             .count();
         if index > 0 && close_before >= th.high_min_close + 2 {
             break;
+        }
+        // Genug ebenso Gutes gefunden: Schwächeres würde nur den billigen Rand einer
+        // abgeschnittenen Trefferliste dazumischen, und das Ergebnis hinge am Anfragebudget.
+        if index > 0 {
+            let as_good: HashSet<&str> = scored
+                .iter()
+                .filter(|s| s.step == 0 && s.similarity.score >= th.close_similarity)
+                .map(|s| s.listing.seller.as_str())
+                .collect();
+            if as_good.len() >= th.medium_min_sellers {
+                break;
+            }
         }
         if index > 0 && cfg.save_budget && scored.len() >= th.low_min_analogs && !source.spare_search() {
             // Many checks in a short time: keep the trade API's budget for the next

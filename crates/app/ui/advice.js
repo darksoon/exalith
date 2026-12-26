@@ -118,7 +118,10 @@ function shop(s, act) {
 /** Das Fenster im Spiel: nur, was sofort hilft. */
 export function advice(view, act) {
   const place = [view.place, view.tree].filter(Boolean).map((text) => el("p", { className: "place", textContent: text }));
-  if (view.problem) return [...place, el("p", { textContent: view.problem })];
+  if (view.problem) {
+    return [...place, el("p", { textContent: view.problem }),
+      view.who ? null : el("button", { className: "act", type: "button", textContent: t("loadNow"), onclick: act.main })].filter(Boolean);
+  }
   const trade = [view.shop ? shop(view.shop, act) : null, view.sell?.length ? facts(t("sellNow"), view.sell) : null];
   // Kaufen und Verkaufen warten nicht auf die Rechnung.
   if (!view.advice) return [...place, ...trade, waiting("advising")].filter(Boolean);
@@ -127,8 +130,8 @@ export function advice(view, act) {
   const full = view.shop?.found.length || view.sell?.length;
   return [
     ...place,
-    view.stash?.length ? facts(t("stashNext"), view.stash) : null,
     ...trade,
+    view.stash?.length ? facts(t("stashNext"), view.stash) : null,
     ...weakAndSteps(view.advice),
     view.guide?.length ? facts(t("guideNext"), view.guide) : null,
     ...(full ? [] : p ? [weapon(p, 2), damage(p)] : [view.pending ? waiting("more") : null]),

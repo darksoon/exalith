@@ -43,6 +43,12 @@ function draw(next) {
   for (const [id, error] of [["hotkey", state.hotkey_error], ["advisor-key", state.advisor_key_error], ["keep-key", state.keep_key_error]]) {
     $(`${id}-error`).textContent = error ? t(error === "taken" ? "hotkeyTaken" : "hotkeyError") : "";
   }
+  const keys = [["hotkey", "keyItem", state.hotkey_error], ["advisor_key", "keyAdvisor", state.advisor_key_error], ["keep_key", "keyKeep", state.keep_key_error]];
+  const dead = keys.filter(([, , error]) => error).map(([key]) => s[key]);
+  $("key-problem").hidden = !dead.length;
+  $("key-problem").replaceChildren(el("span", { textContent: t("keyDead", { keys: dead.join(", ") }) }), " ",
+    el("button", { className: "quiet", type: "button", textContent: t("keyChange"), onclick: () => open("settings") }));
+  $("keys").replaceChildren(...keys.map(([key, does]) => el("div", {}, el("dt", {}, el("kbd", { textContent: s[key] })), el("dd", { textContent: t(does) }))));
   const league = $("league").value;
   const leagues = [...new Set([...state.leagues, s.league])].filter(Boolean);
   $("league").replaceChildren(

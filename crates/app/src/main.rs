@@ -10,6 +10,7 @@ mod update;
 mod view;
 
 use std::collections::HashMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
@@ -30,7 +31,7 @@ use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
 use exalith_core::stash::{Added, Kept, Stash};
 use exalith_core::text::{self, Lang};
-use exalith_core::verdict::{Fit, Rules, judge};
+use exalith_core::verdict::{Fit, Phase, Rules, judge};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -369,6 +370,10 @@ fn use_build(
         s.build = new.as_ref().map(|b| b.xml.clone());
         if let Some(file) = file {
             file.clone_into(&mut s.build_file);
+            // Neu gewählter Build: die Stufe sagt, ob er noch in den Akten steckt.
+            if let Some(b) = &new {
+                s.phase = if b.level < 65 { Phase::Campaign } else { Phase::Maps };
+            }
         }
         s.save(&app.path)?;
     }
@@ -912,10 +917,16 @@ fn show_advisor(handle: AppHandle, app: State<'_, App>, width: f64, height: f64)
         window.set_size(LogicalSize::new(width, height))?;
         window.set_position(PhysicalPosition::new(
             f64::from(m.position().x) + (screen.width - width - gap) * scale,
-            f64::from(m.position().y) + (screen.height - height) / 2.0 * scale,
+            // Oben fest: sonst springt das Fenster, sobald ein Abschnitt dazukommt.
+            f64::from(m.position().y) + gap * scale,
         ))?;
     }
     window.show()
+}
+
+#[tauri::command]
+fn open_main(handle: AppHandle) {
+    show_main(&handle);
 }
 
 #[tauri::command]
@@ -1259,7 +1270,12 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
             continue;
         }
         // Erst die sofortige Antwort aus dem Build, dann mit Preis.
-        match check(&item, character.as_ref(), None, rules, &ask.cancel) {
+        let checked = catch_unwind(AssertUnwindSafe(|| {
+            check(&item, character.as_ref(), None, rules, &ask.cancel)
+        }));
+        // Ein Item, an dem die Rechnung zerbricht, darf die Taste nicht für alle weiteren lahmlegen.
+        let checked = checked.unwrap_or_else(|_| Err(CheckError::Pob("Absturz".into())));
+        match checked {
             Ok(c) => {
                 ask.answer(handle, CardView::new(&c, lang, true));
                 price(handle, c, ask, rules, lang);
@@ -1586,6 +1602,7 @@ fn main() {
             advisor,
             show_advisor,
             hide_advisor,
+            open_main,
             hide_card,
             suggest_items,
             suggest_stats,

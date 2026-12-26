@@ -14,7 +14,7 @@ export function reasons(list) {
 /** Beim Merken nur kurz bestätigen: wer seine Truhe durchgeht, drückt die Taste oft hintereinander. */
 function tick(view) {
   const better = ["wear", "careful"].includes(view.kind);
-  const verdict = view.pending ? t("stashWait") : better ? [view.slot, view.note ?? t("stashNow")].filter(Boolean).join(" · ") : view.note;
+  const verdict = view.pending ? t("stashWait") : better ? [view.slot, view.note ?? t(view.kind === "careful" ? "stashNowCareful" : "stashNow")].filter(Boolean).join(" · ") : view.note;
   const node = el("article", { className: "tick" },
     el("div", {}, el("b", { textContent: view.item }), el("p", { textContent: [view.headline, verdict].filter(Boolean).join(" · ") })));
   node.dataset.kind = view.pending ? "" : view.kind;

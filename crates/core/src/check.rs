@@ -333,6 +333,10 @@ impl Market {
             .map(|l| (l.listing.seller.as_str(), l.price_ex))
             .collect();
         let ceiling = ceiling(&as_good).filter(|_| trust == Trust::Low && filters.unique_name.is_none());
+        let ceiling = match self.as_good_in_sum(item, cancel)? {
+            Some(c) => Some(ceiling.map_or(c, |old| old.min(c))),
+            None => ceiling,
+        };
         Ok(found.estimate.map(|e| PriceRange {
             low_ex: ceiling.map_or(e.low_ex, |c| e.low_ex.min(c)),
             high_ex: ceiling.map_or(e.high_ex, |c| e.high_ex.min(c * PATIENCE)),
@@ -340,6 +344,70 @@ impl Market {
             ex_per_divine: found.rates.rate(Currency::Divine),
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
         }))
+    }
+
+    /// Was etwas in der Summe ebenso Gutes kostet: gleicher Waffenschaden, gleiche Verteidigung,
+    /// gleiches Leben und gleiche Widerstände, egal aus welchen Zeilen. Der zweitbilligste Verkäufer.
+    fn as_good_in_sum(&self, item: &ItemData, cancel: &AtomicBool) -> Result<Option<f64>, MarketError> {
+        let gear = item.item_class.as_deref().and_then(category_for_class);
+        let gear = gear.is_some_and(|c| ["weapon.", "armour.", "accessory."].iter().any(|p| c.starts_with(p)));
+        if !gear || item.rarity != Some(Rarity::Rare) {
+            return Ok(None);
+        }
+        let single = SearchFilters::from_item(item, &FilterDefaults::default());
+        let ticks = valtrix_pricecheck::filters::DefaultTicks::Totals;
+        let mut f = SearchFilters::from_item(
+            item,
+            &FilterDefaults {
+                ticks,
+                ..FilterDefaults::default()
+            },
+        );
+        f.use_base_type = false;
+        let in_props = |t: &str| {
+            (item.weapon_stats().is_some()
+                && (t.contains("Physical Damage")
+                    || t.starts_with("Adds #")
+                    || t.contains("Attack Speed")
+                    || t.contains("Critical Hit Chance")))
+                || ["Armour", "Evasion", "Energy Shield"].iter().any(|d| t.contains(d))
+                    && f.props
+                        .iter()
+                        .any(|p| p.enabled && ["ar", "ev", "es"].contains(&p.id.as_str()))
+        };
+        let summed: Vec<usize> = f
+            .totals
+            .iter()
+            .filter(|t| t.enabled)
+            .flat_map(|t| t.parts.clone())
+            .collect();
+        // Was keine Summe enthält, muss das andere Item selbst haben.
+        let keep: Vec<bool> = single
+            .stats
+            .iter()
+            .enumerate()
+            .map(|(i, s)| s.enabled && s.weight >= 0.6 && !summed.contains(&i) && !in_props(&s.template))
+            .collect();
+        for (s, k) in f.stats.iter_mut().zip(keep) {
+            s.enabled |= k;
+        }
+        for p in &mut f.props {
+            p.enabled |= p.id == "crit";
+        }
+        if f.enabled_stats().count() + f.enabled_totals().count() + f.enabled_props().count() == 0 {
+            return Ok(None);
+        }
+        let config = ValuationConfig {
+            max_steps: 1,
+            ..ValuationConfig::default()
+        };
+        let found = run_valuation(&*self.trade, &f, &config, cancel, |_| {})?;
+        let asks: Vec<(&str, f64)> = found
+            .listings
+            .iter()
+            .map(|l| (l.listing.seller.as_str(), l.price_ex))
+            .collect();
+        Ok(ceiling(&asks))
     }
 }
 
@@ -424,7 +492,8 @@ fn valuation(item: &ItemData) -> (SearchFilters, ValuationConfig) {
     }
     // Juwelen etwa haben weder Leben noch Widerstände: ohne Vorgabe käme irgendein billigstes.
     let searched = filters.enabled_stats().count() + filters.enabled_totals().count() + filters.enabled_props().count();
-    if searched == 0 && matches!(item.rarity, Some(Rarity::Magic | Rarity::Rare)) {
+    let jewel = item.item_class.as_deref() == Some("Jewels");
+    if (searched == 0 || jewel) && matches!(item.rarity, Some(Rarity::Magic | Rarity::Rare)) {
         for s in filters.stats.iter_mut().filter(|s| s.item_value.is_some()) {
             s.enabled = true;
         }
