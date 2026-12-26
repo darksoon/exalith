@@ -477,6 +477,10 @@ pub fn problem(e: &CheckError, lang: Lang) -> String {
                 "Der Handelsseite ist diese Suche zu groß. Nimm eine Eigenschaft weg und such noch einmal.",
                 "This search is too complex for the trade site. Remove a modifier and search again.",
             ),
+            MarketError::BadResponse(why) if why.to_lowercase().contains("unknown item") => lang.pick(
+                "Die Handelsseite kennt dieses Item nicht. Drück im Spiel F4 noch einmal; bleibt es dabei, melde es uns.",
+                "The trade site doesn't know this item. Press F4 in the game again; if it stays like this, report it to us.",
+            ),
             MarketError::Cancelled => lang.pick("Abgebrochen.", "Cancelled."),
             _ => lang.pick(
                 "Die Handelsseite antwortet nicht. Bitte später noch einmal.",
@@ -1103,6 +1107,8 @@ mod tests {
             "Query is too complex. Please reduce the amount of filters.".into(),
         ));
         assert!(problem(&big, Lang::En).contains("Remove a modifier"));
+        let unknown = CheckError::Market(MarketError::BadResponse("Unknown item base type".into()));
+        assert!(problem(&unknown, Lang::De).contains("kennt dieses Item nicht"));
     }
 
     #[test]

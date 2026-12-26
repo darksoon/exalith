@@ -122,3 +122,33 @@ fn a_german_tablet_reads_like_the_english_one() {
     assert_eq!(checked.verdict.hint, Some(Hint::NotGear));
     assert!(checked.problems.is_empty());
 }
+
+/// "Außergewöhnliche" (mehr Qualität oder Fassungen) steht vor der Basis und gehört nicht zu ihr.
+#[test]
+fn an_exceptional_base_is_still_gear() {
+    let item = |class: &str, rarity: &str, name: &str| format!("{class}\n{rarity}\n{name}\n--------\n");
+    let de = |name: &str| item("Gegenstandsklasse: Handschuhe", "Seltenheit: Normal", name) + "Gegenstandsstufe: 80\n";
+    let en = |name: &str| item("Item Class: Gloves", "Rarity: Normal", name) + "Item Level: 80\n";
+    for (text, base) in [
+        (de("Außergewöhnliche Kalguur-Stulpen"), "Kalguuran Cuffs"),
+        (de("Kalguur-Stulpen"), "Kalguuran Cuffs"),
+        (
+            de("Außergewöhnliche Runengeschmiedete Kalguur-Stulpen"),
+            "Runeforged Kalguuran Cuffs",
+        ),
+        (en("Exceptional Kalguuran Cuffs"), "Kalguuran Cuffs"),
+        (en("Superior Kalguuran Cuffs"), "Kalguuran Cuffs"),
+    ] {
+        let c = check(&text, None, None, Rules::default(), &AtomicBool::new(false)).unwrap();
+        assert_eq!(c.item.base_type.as_deref(), Some(base), "{text}");
+        assert_ne!(c.verdict.hint, Some(Hint::NotGear), "{text}");
+    }
+    let unidentified = item(
+        "Gegenstandsklasse: Handschuhe",
+        "Seltenheit: Selten",
+        "Außergewöhnliche Kalguur-Stulpen",
+    ) + "Gegenstandsstufe: 80\n--------\nNicht identifiziert\n";
+    let c = check(&unidentified, None, None, Rules::default(), &AtomicBool::new(false)).unwrap();
+    assert_eq!(c.item.base_type.as_deref(), Some("Kalguuran Cuffs"));
+    assert_eq!(c.verdict.hint, Some(Hint::Unidentified));
+}

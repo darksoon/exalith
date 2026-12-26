@@ -217,7 +217,7 @@ fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
             .iter()
             .map(|n| {
                 let bare = unwrap_superior(n, lang).unwrap_or(n);
-                match name_en(bare) {
+                match name_en(bare).or_else(|| col.and_then(|c| base_at_edge(n, c))) {
                     Some(b) => {
                         base_en = Some(b);
                         b.to_owned()
@@ -242,7 +242,7 @@ fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
             .map(|(i, n)| {
                 // The last line is the base type; a single line is an unidentified base.
                 if i + 1 == names.len()
-                    && let Some(b) = name_en(n)
+                    && let Some(b) = name_en(n).or_else(|| col.and_then(|c| base_at_edge(n, c)))
                 {
                     base_en = Some(b);
                     return b.to_owned();
@@ -333,6 +333,29 @@ fn class_of(base: &str) -> Option<&'static str> {
 fn base_inside(name: &str, col: usize) -> Option<&'static str> {
     l10n::names_of(col)
         .filter(|(loc, en)| loc.chars().count() >= 3 && DATA.classes.contains_key(en) && name.contains(loc))
+        .max_by_key(|(loc, _)| loc.len())
+        .map(|(_, en)| en)
+}
+
+/// The base type inside "Außergewöhnliche Kalguur-Stulpen": the client puts words such as
+/// "Exceptional" before the base (behind it in some languages) and inflects them, so the
+/// base is looked for at either end of the name, at a word boundary, instead of the word.
+fn base_at_edge(name: &str, col: usize) -> Option<&'static str> {
+    let word_ends = |rest: &str, last: bool| {
+        let next = if last {
+            rest.chars().next_back()
+        } else {
+            rest.chars().next()
+        };
+        next.is_some_and(char::is_whitespace)
+    };
+    l10n::names_of(col)
+        .filter(|(loc, en)| {
+            loc.chars().count() >= 3
+                && DATA.classes.contains_key(en)
+                && (name.strip_suffix(loc).is_some_and(|r| word_ends(r, true))
+                    || name.strip_prefix(loc).is_some_and(|r| word_ends(r, false)))
+        })
         .max_by_key(|(loc, _)| loc.len())
         .map(|(_, en)| en)
 }

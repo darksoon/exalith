@@ -254,6 +254,14 @@ fn parse_header(lines: &[&str], item: &mut ItemData, warnings: &mut Vec<ParseWar
     Ok(())
 }
 
+/// The base type without the word the client puts before it for quality or extra sockets.
+fn bare_base(name: &str) -> &str {
+    ["Superior ", "Exceptional "]
+        .iter()
+        .find_map(|w| name.strip_prefix(w))
+        .unwrap_or(name)
+}
+
 fn resolve_base_type(item: &mut ItemData, warnings: &mut Vec<ParseWarning>) {
     if item.base_type.is_some() {
         return;
@@ -263,17 +271,17 @@ fn resolve_base_type(item: &mut ItemData, warnings: &mut Vec<ParseWarning>) {
     };
     match item.rarity {
         Some(Rarity::Normal) => {
-            let base = name.strip_prefix("Superior ").unwrap_or(&name).to_owned();
+            let base = bare_base(&name).to_owned();
             item.base_type = Some(base);
             item.name = None;
         }
         Some(Rarity::Rare) | Some(Rarity::Unique) if item.flags.unidentified => {
-            item.base_type = Some(name.strip_prefix("Superior ").unwrap_or(&name).to_owned());
+            item.base_type = Some(bare_base(&name).to_owned());
             item.name = None;
         }
         Some(Rarity::Magic) => {
             if item.flags.unidentified {
-                item.base_type = Some(name.strip_prefix("Superior ").unwrap_or(&name).to_owned());
+                item.base_type = Some(bare_base(&name).to_owned());
                 item.name = None;
                 return;
             }
