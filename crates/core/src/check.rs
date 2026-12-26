@@ -359,7 +359,7 @@ fn missing(needs: &Requirements, level: u32, after: &Stats) -> Vec<Reason> {
         .collect()
 }
 
-fn calculable(slot: &str) -> bool {
+pub(crate) fn calculable(slot: &str) -> bool {
     !slot.starts_with("Flask") && !slot.starts_with("Charm")
 }
 

@@ -13,6 +13,9 @@
 //! * [`cache`]: kurzlebiger Zwischenspeicher
 //! * [`waystone`]: was eine Karte mit dem Build macht
 //! * [`compare`]: der eigene Build neben einem fremden
+//! * [`guide`]: was ein Guide als Nächstes vorsieht
+//! * [`stash`]: gemerkte Items und wann sie etwas bringen
+//! * [`files`]: Ordner von Path of Building und Steam
 //! * [`check`]: verbindet Item, Build und Markt
 
 pub mod advice;
@@ -21,15 +24,19 @@ pub mod cache;
 pub mod catalog;
 pub mod check;
 pub mod compare;
+pub mod files;
+pub mod guide;
 pub mod listing;
 pub mod log;
 pub mod planner;
 pub mod profile;
 pub mod rates;
 pub mod search;
+pub mod stash;
 pub mod text;
 pub mod verdict;
 pub mod waystone;
+mod zip;
 
 pub use valtrix_pobcalc::STACK_SIZE;
 pub use verdict::{Goal, Phase, Verdict, VerdictKind};

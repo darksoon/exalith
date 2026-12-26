@@ -4,11 +4,13 @@ use exalith_core::advice::Ideas;
 use exalith_core::build::Build;
 use exalith_core::check::{CheckError, Checked};
 use exalith_core::compare::Compared;
+use exalith_core::guide::{Ahead, Guide, short_names};
 use exalith_core::planner::Suggestion;
 use exalith_core::profile::{Profile, Sheet};
 use exalith_core::search::Found;
+use exalith_core::stash::{Added, Kept};
 use exalith_core::text::{self, Lang};
-use exalith_core::verdict::{Element, Reason, Rules, Trust, Verdict, VerdictKind};
+use exalith_core::verdict::{Element, Fit, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -37,6 +39,8 @@ pub struct CardView {
     price: Option<PriceView>,
     /// Der Preis wird noch gesucht.
     pending: bool,
+    /// Fürs Merken gibt es keinen Preis.
+    kept: bool,
     problems: Vec<String>,
 }
 
@@ -97,6 +101,7 @@ impl CardView {
                 }
             }),
             pending,
+            kept: false,
             problems: c.problems.iter().map(|p| text::problem(p, lang)).collect(),
         }
     }
@@ -112,7 +117,34 @@ impl CardView {
             replaces: None,
             price: None,
             pending: false,
+            kept: false,
             problems: vec![text::problem(e, lang)],
+        }
+    }
+
+    /// Nichts gemerkt, weil kein Platz mehr ist.
+    pub fn full(added: Added, lang: Lang) -> Self {
+        Self {
+            headline: text::kept(added, lang),
+            problems: vec![text::stash_full(lang)],
+            ..Self::failed(&CheckError::Nothing, lang)
+        }
+    }
+
+    /// Die Antwort auf die Taste „Merken“: was es im Build bringt und ab wann.
+    pub fn kept(added: Added, item: &KeptView, pending: bool, lang: Lang) -> Self {
+        Self {
+            kind: item.kind.unwrap_or(VerdictKind::Unknown),
+            headline: text::kept(added, lang),
+            item: item.name.clone(),
+            reasons: item.reasons.clone(),
+            note: item.when.clone(),
+            slot: item.slot.clone(),
+            replaces: None,
+            price: None,
+            pending,
+            kept: true,
+            problems: Vec::new(),
         }
     }
 }
@@ -269,6 +301,10 @@ pub struct AdvisorView {
     /// Es wird noch gerechnet.
     pub pending: bool,
     pub advice: Option<AdviceView>,
+    /// Die nächsten Schritte laut Guide.
+    pub guide: Vec<Fact>,
+    /// Was aus der Kiste jetzt oder bald ins Spiel gehört.
+    pub stash: Vec<Fact>,
     pub profile: Option<ProfileView>,
 }
 
@@ -424,5 +460,140 @@ impl CompareView {
             more: c.more,
             numbers: c.numbers.iter().map(|d| fact(text::number_pair(d, lang))).collect(),
         }
+    }
+}
+
+fn fact((label, value, rest): (String, String, String)) -> Fact {
+    Fact { label, value, rest }
+}
+
+/// Ein Guide neben dem eigenen Stand.
+#[derive(Debug, Clone, Serialize)]
+pub struct GuideView {
+    title: String,
+    author: String,
+    stages: Vec<String>,
+    stage: usize,
+    /// `None`: kein Build geladen oder nicht lesbar.
+    ahead: Option<AheadView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct AheadView {
+    same_class: bool,
+    class: String,
+    have: usize,
+    of: usize,
+    goals: Vec<Fact>,
+    skills: Vec<Fact>,
+    gear: Vec<Fact>,
+}
+
+impl GuideView {
+    pub fn new(guides: &[Guide], stage: usize, ahead: Option<&Ahead>, lang: Lang) -> Option<Self> {
+        let guide = guides.get(stage)?;
+        Some(Self {
+            title: guide.name.clone(),
+            author: guide.author.clone(),
+            stages: short_names(guides),
+            stage,
+            ahead: ahead.map(|a| AheadView {
+                same_class: a.same_class,
+                class: text::class_name(&guide.ascendancy, lang).to_owned(),
+                have: a.have,
+                of: a.of,
+                goals: a
+                    .goals
+                    .iter()
+                    .map(|g| text::guide_goal(g, lang))
+                    .chain(text::guide_refund(a, lang))
+                    .map(fact)
+                    .collect(),
+                skills: a
+                    .skills
+                    .iter()
+                    .map(|s| fact(text::guide_skill(s, a.level, lang)))
+                    .collect(),
+                gear: a
+                    .gear
+                    .iter()
+                    .map(|g| fact(text::guide_gear(g, a.level, lang)))
+                    .collect(),
+            }),
+        })
+    }
+}
+
+/// Für das Fenster im Spiel: der nächste Knoten, die nächste Gemme, das nächste Item.
+pub fn guide_next(a: &Ahead, lang: Lang) -> Vec<Fact> {
+    let goal = a.goals.first().map(|g| text::guide_goal(g, lang));
+    let skill = a.skills.first().map(|s| text::guide_skill(s, a.level, lang));
+    let gear = a.gear.first().map(|g| text::guide_gear(g, a.level, lang));
+    [goal, skill, gear].into_iter().flatten().map(fact).collect()
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct KeptView {
+    id: u32,
+    name: String,
+    base: String,
+    lines: Vec<String>,
+    /// `None`: noch nicht gerechnet oder kein Build.
+    kind: Option<VerdictKind>,
+    /// Passt an keinen Platz oder lässt sich nicht berechnen.
+    no_slot: bool,
+    slot: Option<String>,
+    reasons: Vec<Line>,
+    /// `Ab Stufe 45`, sonst sofort.
+    when: Option<String>,
+    #[serde(skip)]
+    order: (u8, u32, f64),
+}
+
+impl KeptView {
+    pub fn new(kept: &Kept, fits: Option<&[Fit]>, rules: Rules, level: u32, lang: Lang) -> Option<Self> {
+        let label = kept.label().ok()?;
+        let verdict = fits.filter(|f| !f.is_empty()).map(|f| judge(Some(f), None, rules));
+        let kind = verdict.as_ref().map(|v| v.kind);
+        let better = matches!(kind, Some(VerdictKind::Wear | VerdictKind::Careful));
+        let later = label.level.saturating_sub(level);
+        let score = verdict.as_ref().and_then(|v| v.score).unwrap_or(0.0);
+        let base = text::base_name(&label.base, lang);
+        let name = text::base_name(&label.name, lang);
+        Some(Self {
+            id: kept.id,
+            base: if base == name { String::new() } else { base },
+            name,
+            lines: label.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
+            kind,
+            no_slot: fits.is_some_and(<[Fit]>::is_empty),
+            slot: verdict.as_ref().and_then(|v| slot(v, lang)),
+            reasons: verdict.map(|v| lines(&v.reasons, lang)).unwrap_or_default(),
+            when: text::wear_from(label.level, level, lang),
+            order: (u8::from(!better), later, -score),
+        })
+    }
+
+    /// Erst was sofort hilft, dann was mit der Stufe kommt, dann der Rest.
+    pub fn sort(list: &mut [Self]) {
+        list.sort_by(|a, b| {
+            let first = |k: &Self| (k.order.0, k.order.1);
+            first(a).cmp(&first(b)).then(a.order.2.total_cmp(&b.order.2))
+        });
+    }
+
+    /// Eine Zeile für den Berater, wenn das Item ein Upgrade ist.
+    pub fn next(&self, lang: Lang) -> Option<Fact> {
+        let slot = self.slot.as_ref()?;
+        Some(Fact {
+            label: format!("{slot}: {}", self.name),
+            value: self.when.clone().unwrap_or_else(|| text::wear_now(lang)),
+            rest: self
+                .reasons
+                .iter()
+                .map(|r| r.text.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+        })
     }
 }

@@ -27,10 +27,15 @@ you want to spend. It searches every slot, calculates real listings in your buil
 
 The **advisor** opens with F6 in the game, at the right edge. It shows your biggest weak spots, the three steps that help
 you most (passives, gems, runes, anoints) and what they do, what counts on your weapon, and how your damage grows with the gem level. The app has the longer version under
-“Character”. It is based on the build you loaded, so load it again after changing gear.
+“Character”. It is based on the build you loaded. Pick a build you saved in Path of Building and Exalith follows the
+file: save there again and everything is up to date.
 
-Following a guide? Paste its build under “Character” and Exalith lists what you are still missing, most important first:
-gems, passives, resistances and the modifiers your gear lacks.
+Following a **guide**? Drag its `.build` file, or a ZIP with several stages, into “Guide”. Exalith picks the stage for your
+level, names the next passives, gems and items you still need, and can put the guide into the game's own build planner. You can
+also paste a Path of Building code or link to compare stats, gems and gear modifiers.
+
+**My stash**: hover an item and press F7 to keep it. Exalith tells you from which level it belongs in your build.
+It knows only the items you kept yourself, because the game does not share the stash of PoE 2.
 
 ![Character in Exalith](site/character-en.webp)
 

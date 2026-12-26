@@ -1,0 +1,59 @@
+// „Meine Kiste“: gemerkte Items und ab wann sie in den Build gehören.
+import { t } from "./i18n.js";
+import { el, reasons } from "./render.js";
+
+const { core, event } = window.__TAURI__;
+const $ = (id) => document.getElementById(id);
+let build = false;
+
+function verdict(k) {
+  if (!build) return ["", ""];
+  if (k.no_slot) return ["", t("stashNoSlot")];
+  if (!k.kind) return ["", t("stashWait")];
+  if (k.kind === "wear") return ["wear", k.when ?? t("stashNow")];
+  if (k.kind === "careful") return ["careful", k.when ?? t("stashNowCareful")];
+  return ["", t("rateNo")];
+}
+
+function row(k) {
+  const [kind, text] = verdict(k);
+  const remove = el("button", { className: "close", type: "button", textContent: "×", onclick: () => core.invoke("drop_item", { id: k.id }) });
+  remove.setAttribute("aria-label", `${t("remove")}: ${k.name}`);
+  const rating = el("div", { className: "rating" },
+    text ? el("b", { textContent: text }) : null,
+    k.slot ? el("p", { textContent: k.slot }) : null,
+    kind && k.reasons.length ? reasons(k.reasons) : null);
+  rating.dataset.kind = kind;
+  const item = el("li", { className: "kept" },
+    el("div", {}, el("h3", { textContent: k.name }), k.base ? el("p", { className: "base", textContent: k.base }) : null,
+      k.lines.length ? el("details", {}, el("summary", { textContent: t("mods") }), el("ul", {}, ...k.lines.map((l) => el("li", { textContent: l })))) : null),
+    rating, remove);
+  item.dataset.id = k.id;
+  return item;
+}
+
+async function draw() {
+  const list = await core.invoke("stash");
+  const open = new Set([...$("stash-list").querySelectorAll("details[open]")].map((d) => d.closest("li.kept").dataset.id));
+  $("stash-list").replaceChildren(...list.map(row));
+  for (const li of $("stash-list").children) if (open.has(li.dataset.id)) li.querySelector("details").open = true;
+  $("stash-note").textContent = t(!list.length ? "stashEmpty" : build ? "stashNote" : "stashNoBuild");
+}
+
+export function drawStash(state) {
+  build = !!state.build && !state.build_error;
+  $("stash-hint").textContent = t("stashHint", { hotkey: state.settings.keep_key });
+  draw();
+}
+
+$("keep").onclick = async () => {
+  if (!$("test-form").reportValidity()) return;
+  try {
+    await core.invoke("keep_item", { item: $("test-item").value });
+    $("test-item").value = "";
+    $("test-result").replaceChildren();
+  } catch (message) {
+    $("test-result").replaceChildren(el("p", { className: "error", textContent: message }));
+  }
+};
+event.listen("stash", draw);

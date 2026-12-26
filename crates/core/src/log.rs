@@ -171,50 +171,22 @@ impl Log {
 
 const GAME: &str = "Path of Exile 2/logs/Client.txt";
 
-/// Sucht das Log an den üblichen Orten: eigener Client, Steam und alle Steam-Bibliotheken.
+/// Sucht das Log an den üblichen Orten: eigener Client und alle Steam-Bibliotheken.
 pub fn find() -> Option<PathBuf> {
-    let home = std::env::home_dir().unwrap_or_default();
-    let mut steam = Vec::new();
-    let mut places = Vec::new();
-    if cfg!(windows) {
-        for var in ["ProgramFiles(x86)", "ProgramFiles"] {
-            if let Some(dir) = std::env::var_os(var).map(PathBuf::from) {
-                places.push(dir.join("Grinding Gear Games").join(GAME));
-                steam.push(dir.join("Steam"));
-            }
-        }
-    } else {
-        steam.extend(
-            [
-                ".steam/steam",
-                ".local/share/Steam",
-                ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-                "snap/steam/common/.local/share/Steam",
-            ]
-            .map(|dir| home.join(dir)),
-        );
-    }
-    for dir in steam {
-        let list = std::fs::read_to_string(dir.join("steamapps/libraryfolders.vdf")).unwrap_or_default();
-        places.extend(
-            std::iter::once(dir)
-                .chain(libraries(&list))
-                .map(|library| library.join("steamapps/common").join(GAME)),
-        );
-    }
-    // Wer mehrere hat, spielt mit dem zuletzt geschriebenen.
-    places
+    let own = ["ProgramFiles(x86)", "ProgramFiles"]
+        .iter()
+        .filter(|_| cfg!(windows))
+        .filter_map(std::env::var_os)
+        .map(|dir| PathBuf::from(dir).join("Grinding Gear Games"));
+    let steam = crate::files::steam_libraries()
         .into_iter()
+        .map(|library| library.join("steamapps/common"));
+    // Wer mehrere hat, spielt mit dem zuletzt geschriebenen.
+    own.chain(steam)
+        .map(|dir| dir.join(GAME))
         .filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p)))
         .max()
         .map(|(_, p)| p)
-}
-
-fn libraries(vdf: &str) -> impl Iterator<Item = PathBuf> {
-    vdf.lines().filter_map(|line| {
-        let path = line.trim().strip_prefix("\"path\"")?.trim().trim_matches('"');
-        Some(PathBuf::from(path.replace("\\\\", "\\")))
-    })
 }
 
 #[cfg(test)]
@@ -306,15 +278,5 @@ mod tests {
         assert!(log.read().unwrap(), "neu angefangen");
         assert_eq!(log.place().phase(), Some(Phase::Campaign));
         std::fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn steam_libraries_on_windows_and_linux() {
-        let vdf = "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"D:\\\\Spiele\\\\Steam\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"/mnt/spiele\"\n";
-        let found: Vec<_> = libraries(vdf).collect();
-        assert_eq!(
-            found,
-            [PathBuf::from("D:\\Spiele\\Steam"), PathBuf::from("/mnt/spiele")]
-        );
     }
 }

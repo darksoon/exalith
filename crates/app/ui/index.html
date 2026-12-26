@@ -13,8 +13,9 @@
   <nav role="tablist">
     <button role="tab" id="tab-upgrades" aria-controls="upgrades" aria-selected="true" data-t="upgrades"></button>
     <button role="tab" id="tab-character" aria-controls="character" aria-selected="false" data-t="character"></button>
-    <button role="tab" id="tab-market" aria-controls="market" aria-selected="false" data-t="market"></button>
+    <button role="tab" id="tab-guide" aria-controls="guide" aria-selected="false" data-t="guide"></button>
     <button role="tab" id="tab-test" aria-controls="test" aria-selected="false" data-t="test"></button>
+    <button role="tab" id="tab-market" aria-controls="market" aria-selected="false" data-t="market"></button>
     <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" data-t="settings"></button>
   </nav>
   <button id="build-chip" class="quiet" type="button"></button>
@@ -30,6 +31,12 @@
   <p id="tree-note" class="place" role="status" hidden></p>
   <form id="build-form" class="build" hidden>
     <h1 data-t="buildTitle"></h1>
+    <div id="pob" hidden>
+      <h2 data-t="pobTitle"></h2>
+      <ul id="pob-list"></ul>
+      <p class="hint" data-t="pobHint"></p>
+      <h2 data-t="pobOther"></h2>
+    </div>
     <p class="hint" data-t="buildHint"></p>
     <label for="build-source" data-t="buildLabel"></label>
     <textarea id="build-source" rows="4" spellcheck="false" autocomplete="off" required></textarea>
@@ -70,6 +77,23 @@
 
   <section id="character" role="tabpanel" aria-labelledby="tab-character" hidden>
     <div id="character-view" class="sheet"></div>
+  </section>
+
+  <section id="guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+    <div id="guide-drop" class="drop">
+      <div>
+        <h2 id="guide-title"></h2>
+        <p id="guide-by" class="hint"></p>
+      </div>
+      <label id="guide-stage-row" class="sort" hidden><span data-t="guideStage"></span> <select id="guide-stage"></select></label>
+      <div class="row">
+        <label class="file"><input id="guide-file" type="file" accept=".build,.zip" multiple><span data-t="guidePick"></span></label>
+        <button id="guide-game" class="quiet" type="button" data-t="guideToGame" hidden></button>
+        <button id="guide-remove" class="quiet" type="button" data-t="guideRemove" hidden></button>
+      </div>
+      <p id="guide-status" class="hint" role="status"></p>
+    </div>
+    <div id="guide-view" class="sheet"></div>
     <form id="compare-form">
       <h2 data-t="compareTitle"></h2>
       <label for="compare-source" class="hint" data-t="compareHint"></label>
@@ -121,10 +145,16 @@
     <form id="test-form">
       <p id="test-hint" class="hint"></p>
       <label for="test-item" data-t="testLabel"></label>
-      <textarea id="test-item" rows="14" spellcheck="false" autocomplete="off" required></textarea>
-      <button class="primary" data-t="check"></button>
+      <textarea id="test-item" rows="7" spellcheck="false" autocomplete="off" required></textarea>
+      <div class="row"><button class="primary" data-t="check"></button><button id="keep" class="quiet" type="button" data-t="keep"></button></div>
     </form>
     <div id="test-result" role="status"></div>
+    <div id="stash">
+      <h2 data-t="stashTitle"></h2>
+      <p id="stash-hint" class="hint"></p>
+      <ul id="stash-list" class="picks"></ul>
+      <p id="stash-note" class="note" role="status"></p>
+    </div>
   </section>
 
   <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
@@ -144,6 +174,12 @@
         <input id="advisor-key" required autocomplete="off" spellcheck="false">
         <p class="hint" data-t="advisorKeyHint"></p>
         <p id="advisor-key-error" class="error" role="alert"></p>
+      </div>
+      <div class="field">
+        <label for="keep-key" data-t="keepKey"></label>
+        <input id="keep-key" required autocomplete="off" spellcheck="false">
+        <p class="hint" data-t="keepKeyHint"></p>
+        <p id="keep-key-error" class="error" role="alert"></p>
       </div>
       <div class="field">
         <label for="league" data-t="league"></label>

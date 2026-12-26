@@ -18,3 +18,5 @@ serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 ureq.workspace = true
+directories.workspace = true
+flate2.workspace = true

@@ -92,7 +92,9 @@ export function advice(view) {
   const p = view.profile;
   return [
     ...place,
+    view.stash?.length ? facts(t("stashNext"), view.stash) : null,
     ...weakAndSteps(view.advice),
+    view.guide?.length ? facts(t("guideNext"), view.guide) : null,
     ...(p ? [weapon(p, 2), damage(p)] : [view.pending ? waiting("more") : null]),
     el("p", { className: "note", textContent: t("fromBuild") }),
   ].filter(Boolean);
@@ -109,6 +111,18 @@ export function comparison(view) {
   return [
     el("div", { className: "column" }, facts(t("compareSteps"), view.steps, { sub: view.who, none: t("compareSame") }), ...notes.map((n) => el("p", { className: "note", textContent: n }))),
     el("div", { className: "column" }, el("section", { className: "facts" }, el("h2", { textContent: t("compareNumbers") }), table(["stat", "mine", "theirs"], view.numbers)))];
+}
+
+/** Der eigene Stand neben einer Guide-Datei. */
+export function guide({ ahead: a }) {
+  if (!a) return [el("p", { className: "hint", textContent: t("guideNoBuild") })];
+  const column = (...nodes) => el("div", { className: "column" }, ...nodes);
+  const tree = a.same_class
+    ? facts(t("guideTree"), a.goals, { sub: t("guideTreeSub", a), none: a.have >= a.of ? t("guideTreeDone") : "" })
+    : el("p", { className: "note", textContent: t("guideOther", a) });
+  return [
+    column(tree, facts(t("guideSkills"), a.skills, { none: t("guideSkillsDone") })),
+    column(facts(t("guideGear"), a.gear, { none: t("guideGearDone") }))];
 }
 
 /** Der Reiter: alles. */

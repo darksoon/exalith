@@ -1,26 +1,37 @@
 import { setLang, t } from "./i18n.js";
 import { drawMarket, resetRatings } from "./market.js";
 import { character, comparison } from "./advice.js";
+import { drawGuide } from "./guide.js";
 import { card, el, reasons } from "./render.js";
+import { drawStash } from "./stash.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
-const tabs = ["upgrades", "character", "market", "test", "settings"];
+const tabs = ["upgrades", "character", "guide", "test", "market", "settings"];
 let state;
 let planning = false;
 let picks = [];
 // Gefundene neue Version.
 let newer = null;
+// Meldung zum geladenen Build, solange sie zu sehen ist.
+let unusable = "";
 
 function draw(next) {
   state = next;
   const s = state.settings;
   setLang(s.lang);
   $("build-chip").textContent = state.build?.who ?? t("noBuild");
-  $("build-chip").title = t("changeBuild");
+  const follows = s.build_file?.split(/[\\/]/).at(-1).replace(/\.xml$/, "");
+  $("build-chip").title = follows ? `${t("buildFollows", { name: follows })} ${t("changeBuild")}` : t("changeBuild");
   $("build-chip").setAttribute("aria-label", `${$("build-chip").textContent}. ${t("changeBuild")}`);
-  if (!state.build || state.build_error) $("build-form").hidden = false;
+  if ((!state.build || state.build_error) && $("build-form").hidden) openBuild();
   if (state.build_error) $("build-error").textContent = state.build_error;
+  else if (unusable && $("build-error").textContent === unusable) {
+    $("build-error").textContent = "";
+    // Wer gerade etwas einfügt, soll sein Formular behalten.
+    $("build-form").hidden = !!state.build && !$("build-source").value;
+  }
+  unusable = state.build_error ?? "";
   $("build-cancel").hidden = !state.build;
   document.querySelector(`[name=goal][value=${s.goal}]`).checked = true;
   document.querySelector(`[name=phase][value=${s.phase}]`).checked = true;
@@ -30,6 +41,8 @@ function draw(next) {
   $("lang").value = s.lang;
   $("hotkey").value = s.hotkey;
   $("advisor-key").value = s.advisor_key;
+  $("keep-key").value = s.keep_key;
+  $("keep-key-error").textContent = state.keep_key_error ? t("hotkeyError") : "";
   $("advisor-key-error").textContent = state.advisor_key_error ? t("hotkeyError") : "";
   $("hotkey-error").textContent = state.hotkey_error ? t("hotkeyError") : "";
   const leagues = [...new Set([...state.leagues, s.league])].filter(Boolean);
@@ -47,6 +60,7 @@ function draw(next) {
   $("log-state").textContent = state.log === "off" ? "" : t(state.log === "missing" ? "logMissing" : "logReading");
   $("log-state").classList.toggle("error", state.log === "missing");
   $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
+  drawStash(state);
   if (!$("update-go").hidden) drawUpdate();
   $("version").textContent = `Exalith ${state.version}`;
   if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
@@ -73,35 +87,54 @@ document.querySelector("nav").onkeydown = (e) => {
 };
 
 // Build
-$("build-chip").onclick = () => {
+async function openBuild() {
   $("build-form").hidden = false;
-  $("build-source").focus();
+  const saved = await core.invoke("pob_builds");
+  $("pob").hidden = !saved.length;
+  $("pob-list").replaceChildren(...saved.map((b) => el("li", {}, el("button", {
+    className: "quiet", type: "button", onclick: (e) => loadBuild(e.currentTarget, "follow_build", { path: b.path }),
+  }, el("b", { textContent: b.name }), el("small", { textContent: b.who })))));
+}
+$("build-chip").onclick = async () => {
+  await openBuild();
+  ($("pob-list").querySelector("button") ?? $("build-source")).focus();
 };
 $("build-cancel").onclick = () => { $("build-form").hidden = true; };
-$("build-form").onsubmit = async (e) => {
-  e.preventDefault();
-  const button = e.submitter ?? $("build-form").querySelector(".primary");
+/** Der alte Build gilt nicht mehr, und mit ihm alles, was für ihn gerechnet wurde. */
+function forget() {
+  stopPlan();
+  picks = [];
+  $("plan-list").replaceChildren();
+  resetRatings();
+  $("compare-result").replaceChildren();
+}
+async function loadBuild(button, command, values) {
   button.disabled = true;
-  button.textContent = t("loading");
   $("build-error").textContent = "";
   try {
-    const next = await core.invoke("import_build", { source: $("build-source").value });
+    const next = await core.invoke(command, values);
     $("build-source").value = "";
     $("build-form").hidden = true;
-    stopPlan();
-    picks = [];
-    $("plan-list").replaceChildren();
-    resetRatings();
-    $("compare-result").replaceChildren();
+    forget();
     draw(next);
     $("build-chip").focus();
   } catch (message) {
     $("build-error").textContent = message;
   } finally {
     button.disabled = false;
-    button.textContent = t("load");
   }
+}
+$("build-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const button = e.submitter ?? $("build-form").querySelector(".primary");
+  button.textContent = t("loading");
+  await loadBuild(button, "import_build", { source: $("build-source").value });
+  button.textContent = t("load");
 };
+event.listen("reloaded", async () => {
+  forget();
+  draw(await core.invoke("overview"));
+});
 
 // Planer
 function setPlanning(on) {
@@ -197,7 +230,7 @@ event.listen("card", ({ payload }) => $("test-result").replaceChildren(card(payl
 
 // Einstellungen
 const KEYS = { Control: "", Shift: "", Alt: "", Meta: "", AltGraph: "" };
-for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"]]) $(id).onkeydown = (e) => {
+for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"], ["keep-key", "keep_key"]]) $(id).onkeydown = (e) => {
   if (e.key === "Tab") return;
   e.preventDefault();
   if (e.key in KEYS) return;
@@ -210,8 +243,8 @@ for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"]]
 };
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked });
-  $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.log === "missing" ? "" : t("saved");
+  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, keep_key: $("keep-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked });
+  $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.keep_key_error || state.log === "missing" ? "" : t("saved");
 };
 $("settings-form").oninput = () => { $("settings-status").textContent = ""; };
 
@@ -279,6 +312,7 @@ const drawCharacter = async () => {
   $("tree-note").textContent = view.tree ?? "";
   $("tree-note").hidden = !view.tree;
   $("character-view").replaceChildren(...character(view));
+  await drawGuide();
 };
 event.listen("advisor", drawCharacter);
 event.listen("settings", async () => draw(await core.invoke("overview")));

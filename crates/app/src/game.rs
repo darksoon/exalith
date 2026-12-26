@@ -1,6 +1,7 @@
 //! Der einzige Kontakt zum Spiel: ein Tastendruck des Spielers löst genau ein "Item kopieren"
 //! (Strg+C) aus, und nur, wenn das Spiel im Vordergrund ist. Kein Speicherzugriff, keine Automatik.
 
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 const TITLE: &str = "Path of Exile 2";
@@ -9,6 +10,9 @@ const COPY_WAIT: Duration = Duration::from_millis(600);
 /// Kopiert das Item unter der Maus. Außerhalb des Spiels wird nur die Zwischenablage gelesen:
 /// Strg+C könnte dort etwas anderes auslösen, in einem Terminal zum Beispiel einen Abbruch.
 pub fn copied_item() -> Option<String> {
+    // Prüfen und Merken laufen in eigenen Threads und dürfen sich die Zwischenablage nicht wegnehmen.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     let mut clipboard = arboard::Clipboard::new()
         .inspect_err(|e| tracing::warn!("Zwischenablage: {e}"))
         .ok()?;

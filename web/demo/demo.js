@@ -12,8 +12,8 @@
 
   async function overview() {
     const { overview: made } = await data();
-    settings = { ...made.settings, ...settings };
-    return { ...made, settings, hotkey_error: null, advisor_key_error: null, build_error: null };
+    settings = { keep_key: "F7", ...made.settings, ...settings };
+    return { ...made, settings, hotkey_error: null, advisor_key_error: null, keep_key_error: null, build_error: null };
   }
   const has = (text, typed) => typed.toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
   // Gesucht wird wie in der App in beiden Sprachen.
@@ -65,6 +65,16 @@
     },
     async compare_build() {
       throw say("Das geht in der App: Hier ist nur ein fester Build geladen.", "This works in the app: this demo only comes with one fixed build.");
+    },
+    // Dateien und gemerkte Items gibt es nur auf dem eigenen Rechner.
+    pob_builds: async () => [],
+    guide: async () => null,
+    async load_guide() {
+      throw say("Das geht in der App: Hier ist nur ein fester Build geladen.", "This works in the app: this demo only comes with one fixed build.");
+    },
+    stash: async () => [],
+    async keep_item() {
+      throw say("Deine Kiste gibt es in der App.", "Your stash lives in the app.");
     },
     suggest_items: ({ typed }) => suggest(typed, (one) => one.item),
     suggest_stats: ({ typed }) => suggest(typed, (one) => one.stat),

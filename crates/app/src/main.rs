@@ -8,24 +8,28 @@ mod settings;
 mod update;
 mod view;
 
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use exalith_core::advice::Ideas;
-use exalith_core::build::{self, Build};
+use exalith_core::build::{self, Build, BuildError};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
 use exalith_core::check::{Character, CheckError, Market, TreeFit, check};
 use exalith_core::compare::compare;
+use exalith_core::files;
+use exalith_core::guide::{Ahead, Guide, Stages, planner_dir};
 use exalith_core::listing::Offer;
 use exalith_core::log::{self, Log, Place};
 use exalith_core::planner::{SLOTS, Step, plan};
 use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
+use exalith_core::stash::{Added, Kept, Stash};
 use exalith_core::text;
-use exalith_core::verdict::judge;
+use exalith_core::verdict::{Fit, judge};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -34,7 +38,10 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt as _, ShortcutState};
 use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
-use crate::view::{AdviceView, AdvisorView, CardView, CompareView, FoundView, ProfileView, RatingView, SuggestionView};
+use crate::view::{
+    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, ProfileView, RatingView,
+    SuggestionView, guide_next,
+};
 
 /// Was der Prüf-Thread tun soll.
 enum Job {
@@ -45,6 +52,10 @@ enum Job {
     Text(String, Arc<AtomicBool>),
     /// Ein gefundenes Angebot im eigenen Build rechnen.
     Rate(Box<Offer>, Arc<AtomicBool>),
+    /// Ein frisch gemerktes Item rechnen und die Karte ergänzen.
+    Kept(Added, Kept, Arc<AtomicBool>),
+    /// In der Kiste gibt es etwas zu rechnen.
+    Stash,
 }
 
 /// Was über den geladenen Charakter ausgerechnet ist.
@@ -86,8 +97,14 @@ struct App {
     advising: Mutex<Arc<AtomicBool>>,
     card_at: Mutex<PhysicalPosition<f64>>,
     advisor_at: Mutex<PhysicalPosition<f64>>,
-    hotkey_error: Mutex<Option<String>>,
-    advisor_key_error: Mutex<Option<String>>,
+    /// Item, Berater, Merken: welche Taste sich nicht belegen ließ.
+    key_errors: Mutex<[Option<String>; 3]>,
+    guide: Mutex<Stages>,
+    stash: Mutex<Stash>,
+    /// Was die Items der Kiste im geladenen Build bringen. Fehlt: noch nicht gerechnet.
+    stash_fits: Mutex<HashMap<u32, Vec<Fit>>>,
+    /// Beendet den Beobachter der Datei von Path of Building.
+    watching: Mutex<Arc<AtomicBool>>,
     place: Mutex<Place>,
     log: Mutex<LogState>,
     /// Beendet den Leser des Spiel-Logs.
@@ -103,6 +120,16 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 impl App {
     fn next_check(&self) -> Arc<AtomicBool> {
         renew(&self.checking)
+    }
+
+    fn beside(&self, name: &str) -> PathBuf {
+        self.path.with_file_name(name)
+    }
+
+    /// Die eigene Stufe: das Log weiß es genauer als der Build.
+    fn level(&self) -> u32 {
+        let build = lock(&self.build).as_ref().map_or(1, |b| b.level);
+        lock(&self.place).level().unwrap_or(0).max(build)
     }
 
     /// Leer heißt: die neueste Liga, die die Handelsseite nennt.
@@ -143,6 +170,7 @@ struct Overview {
     categories: Vec<(&'static str, &'static str)>,
     hotkey_error: Option<String>,
     advisor_key_error: Option<String>,
+    keep_key_error: Option<String>,
     build_error: Option<String>,
     log: LogState,
     version: &'static str,
@@ -156,6 +184,7 @@ fn overview_of(app: &App) -> Overview {
         ..lock(&app.settings).clone()
     };
     let lang = settings.lang;
+    let [hotkey_error, advisor_key_error, keep_key_error] = lock(&app.key_errors).clone();
     Overview {
         categories: search::categories(lang),
         settings,
@@ -164,8 +193,9 @@ fn overview_of(app: &App) -> Overview {
         }),
         league: lock(&app.market).league.clone(),
         leagues: lock(&app.catalog).leagues.clone(),
-        hotkey_error: lock(&app.hotkey_error).clone(),
-        advisor_key_error: lock(&app.advisor_key_error).clone(),
+        hotkey_error,
+        advisor_key_error,
+        keep_key_error,
         build_error: lock(&app.build_error).clone(),
         log: *lock(&app.log),
         version: env!("CARGO_PKG_VERSION"),
@@ -187,23 +217,26 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
     }
     settings.league = settings.league.trim().to_owned();
     let old = lock(&app.settings).clone();
-    settings.build.clone_from(&old.build);
-    let keys = |s: &Settings| (s.hotkey.clone(), s.advisor_key.clone());
-    let failed = lock(&app.hotkey_error).is_some() || lock(&app.advisor_key_error).is_some();
+    let keys = |s: &Settings| (s.hotkey.clone(), s.advisor_key.clone(), s.keep_key.clone());
+    let failed = lock(&app.key_errors).iter().any(Option::is_some);
     if keys(&settings) != keys(&old) || failed {
-        let (item, advisor) = register(&handle, &settings);
-        *lock(&app.hotkey_error) = item.err();
-        *lock(&app.advisor_key_error) = advisor.err();
+        *lock(&app.key_errors) = register(&handle, &settings);
     }
     lock(&app.market).set_in_person(settings.in_person);
     if settings.league != old.league {
         app.use_league(&settings.league);
     }
     settings.log_path = settings.log_path.trim().to_owned();
-    settings.save(&app.path).map_err(|e| e.to_string())?;
+    {
+        let mut now = lock(&app.settings);
+        // Erst hier übernehmen: inzwischen kann ein Build geladen worden sein.
+        settings.build.clone_from(&now.build);
+        settings.build_file.clone_from(&now.build_file);
+        settings.save(&app.path).map_err(|e| e.to_string())?;
+        now.clone_from(&settings);
+    }
     let log = |s: &Settings| (s.read_log, s.log_path.clone());
     let restart = log(&settings) != log(&old) || *lock(&app.log) == LogState::Missing;
-    *lock(&app.settings) = settings;
     if restart {
         follow_log(&handle);
     }
@@ -221,16 +254,238 @@ fn import_build(handle: AppHandle, app: State<'_, App>, source: String) -> Resul
     } else {
         Some(build::load(&source).map_err(|e| text::build_problem(&e, lang))?)
     };
+    renew(&app.watching);
+    use_build(&handle, new, Some(""), None).map_err(|e| e.to_string())?;
+    Ok(overview_of(&app))
+}
+
+/// Alles auf einen anderen Build umstellen. `file`: ab jetzt dieser Datei folgen.
+/// Ein abgelöster Beobachter (`stop`) darf nichts mehr ändern.
+fn use_build(
+    handle: &AppHandle,
+    new: Option<Build>,
+    file: Option<&str>,
+    stop: Option<&AtomicBool>,
+) -> std::io::Result<()> {
+    let app = handle.state::<App>();
     let _one = lock(&app.importing);
+    if stop.is_some_and(|s| s.load(Ordering::Relaxed)) {
+        return Ok(());
+    }
     {
         let mut s = lock(&app.settings);
         s.build = new.as_ref().map(|b| b.xml.clone());
-        s.save(&app.path).map_err(|e| e.to_string())?;
+        if let Some(file) = file {
+            file.clone_into(&mut s.build_file);
+        }
+        s.save(&app.path)?;
     }
     lock(&app.build).clone_from(&new);
+    *lock(&app.build_error) = None;
     let _ = app.jobs.send(Job::Load(new.clone()));
-    advise(&handle, new);
+    advise(handle, new);
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct SavedBuild {
+    path: PathBuf,
+    name: String,
+    who: String,
+}
+
+/// Die zuletzt in Path of Building gespeicherten Builds.
+#[tauri::command(async)]
+fn pob_builds(app: State<'_, App>) -> Vec<SavedBuild> {
+    let lang = lock(&app.settings).lang;
+    let newest = files::pob_builds().into_iter().take(6);
+    newest
+        .map(|b| SavedBuild {
+            who: text::who(&b.class, b.level, lang),
+            path: b.path,
+            name: b.name,
+        })
+        .collect()
+}
+
+/// Lädt einen gespeicherten Build und folgt ihm: Speichern in Path of Building reicht dann.
+#[tauri::command(async)]
+fn follow_build(handle: AppHandle, app: State<'_, App>, path: PathBuf) -> Result<Overview, String> {
+    let lang = lock(&app.settings).lang;
+    // Die Oberfläche darf nur nennen, was die Suche selbst gefunden hat.
+    if !files::pob_builds().iter().any(|b| b.path == path) {
+        return Err(text::build_problem(&BuildError::NotABuild, lang));
+    }
+    let xml = files::read_build(&path).map_err(|e| e.to_string())?;
+    let new = build::load(&xml).map_err(|e| text::build_problem(&e, lang))?;
+    renew(&app.watching);
+    use_build(&handle, Some(new), path.to_str(), None).map_err(|e| e.to_string())?;
+    watch_build(&handle);
     Ok(overview_of(&app))
+}
+
+/// Lädt den Build neu, sobald Path of Building seine Datei speichert.
+fn watch_build(handle: &AppHandle) {
+    let app = handle.state::<App>();
+    let stop = renew(&app.watching);
+    let path = PathBuf::from(&lock(&app.settings).build_file);
+    if path.as_os_str().is_empty() {
+        return;
+    }
+    let for_thread = handle.clone();
+    let spawned = std::thread::Builder::new().name("build-datei".into()).spawn(move || {
+        let mut seen = None;
+        while !stop.load(Ordering::Relaxed) {
+            let now = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+            // Eine halb geschriebene Datei ist nicht lesbar: dann beim nächsten Mal wieder versuchen.
+            if now.is_some() && now != seen && reload(&for_thread, &path, &stop) {
+                seen = now;
+            }
+            std::thread::sleep(Duration::from_secs(2));
+        }
+    });
+    if let Err(e) = spawned {
+        tracing::error!("Build-Datei: {e}");
+    }
+}
+
+fn reload(handle: &AppHandle, path: &Path, stop: &AtomicBool) -> bool {
+    let Ok(new) = files::read_build(path)
+        .map_err(drop)
+        .and_then(|xml| build::load(&xml).map_err(drop))
+    else {
+        return false;
+    };
+    let same = lock(&handle.state::<App>().build).as_ref() == Some(&new);
+    if !same {
+        match use_build(handle, Some(new), None, Some(stop)) {
+            Ok(()) => {
+                let _ = handle.emit_to("main", "reloaded", ());
+            }
+            Err(e) => tracing::error!("Build-Datei: {e}"),
+        }
+    }
+    true
+}
+
+/// Der Guide neben dem eigenen Stand.
+#[tauri::command(async)]
+fn guide(app: State<'_, App>) -> Option<GuideView> {
+    let lang = lock(&app.settings).lang;
+    let (guides, stage, ahead) = guide_now(&app)?;
+    GuideView::new(&guides, stage, ahead.as_ref(), lang)
+}
+
+fn guide_now(app: &App) -> Option<(Vec<Guide>, usize, Option<Ahead>)> {
+    let stages = lock(&app.guide).clone();
+    let guides = stages.guides();
+    let level = app.level();
+    let stage = stages.at(&guides, level);
+    let mine = lock(&app.build).clone();
+    let ahead = mine.and_then(|b| guides.get(stage)?.ahead(&b, level).ok());
+    (!guides.is_empty()).then_some((guides, stage, ahead))
+}
+
+fn keep_guide(handle: &AppHandle, app: &App, new: Stages) -> Result<(), String> {
+    {
+        let mut guide = lock(&app.guide);
+        files::save_json(&app.beside("guide.json"), &new).map_err(|e| e.to_string())?;
+        *guide = new;
+    }
+    let _ = handle.emit("advisor", ());
+    Ok(())
+}
+
+/// `.build`-Dateien oder ein ZIP davon, als Bytes: die Oberfläche nennt nie einen Pfad.
+/// Ohne Dateien wird der Guide entfernt.
+#[tauri::command(async)]
+fn load_guide(handle: AppHandle, app: State<'_, App>, files: Vec<Vec<u8>>) -> Result<(), String> {
+    let lang = lock(&app.settings).lang;
+    let new = if files.is_empty() {
+        Stages::default()
+    } else {
+        Stages::read(&files).map_err(|_| text::no_guide(lang))?
+    };
+    keep_guide(&handle, &app, new)
+}
+
+#[tauri::command(async)]
+fn choose_stage(handle: AppHandle, app: State<'_, App>, stage: usize) -> Result<(), String> {
+    let mut new = lock(&app.guide).clone();
+    new.chosen = Some(stage);
+    keep_guide(&handle, &app, new)
+}
+
+/// Legt den Guide in den Ordner, aus dem das Spiel ihn selbst anzeigt.
+#[tauri::command(async)]
+fn guide_to_game(app: State<'_, App>) -> Result<String, String> {
+    let stages = lock(&app.guide).clone();
+    let done = planner_dir()
+        .ok_or_else(|| std::io::ErrorKind::NotFound.into())
+        .and_then(|dir| stages.install(&dir));
+    text::guide_installed(done, lock(&app.settings).lang)
+}
+
+/// Die Kiste, das Nützlichste zuerst.
+#[tauri::command(async)]
+fn stash(app: State<'_, App>) -> Vec<KeptView> {
+    stash_of(&app)
+}
+
+fn stash_of(app: &App) -> Vec<KeptView> {
+    let (lang, rules) = {
+        let s = lock(&app.settings);
+        (s.lang, s.rules())
+    };
+    let level = app.level();
+    let items = lock(&app.stash).items().to_vec();
+    let fits = lock(&app.stash_fits).clone();
+    let views = items.iter().filter_map(|k| {
+        let fits = fits.get(&k.id).map(Vec::as_slice);
+        KeptView::new(k, fits, rules, level, lang)
+    });
+    let mut list: Vec<KeptView> = views.collect();
+    KeptView::sort(&mut list);
+    list
+}
+
+#[tauri::command(async)]
+fn keep_item(handle: AppHandle, app: State<'_, App>, item: &str) -> Result<(), String> {
+    let lang = lock(&app.settings).lang;
+    match keep(&handle, &app, item) {
+        Ok((Added::Full, _)) => Err(format!("{}. {}", text::kept(Added::Full, lang), text::stash_full(lang))),
+        Ok(_) => Ok(()),
+        Err(e) => Err(text::problem(&e, lang)),
+    }
+}
+
+#[tauri::command(async)]
+fn drop_item(handle: AppHandle, app: State<'_, App>, id: u32) -> Result<(), String> {
+    {
+        let mut stash = lock(&app.stash);
+        stash.remove(id);
+        files::save_json(&app.beside("stash.json"), &*stash).map_err(|e| e.to_string())?;
+    }
+    lock(&app.stash_fits).remove(&id);
+    let _ = handle.emit("stash", ());
+    Ok(())
+}
+
+fn keep(handle: &AppHandle, app: &App, item: &str) -> Result<(Added, Option<Kept>), CheckError> {
+    let (added, kept) = {
+        let mut stash = lock(&app.stash);
+        let added = stash.add(item)?;
+        if added == Added::New
+            && let Err(e) = files::save_json(&app.beside("stash.json"), &*stash)
+        {
+            tracing::error!("Kiste: {e}");
+        }
+        let kept = stash.items().iter().find(|k| k.text == item.trim()).cloned();
+        (added, kept)
+    };
+    let _ = app.jobs.send(Job::Stash);
+    let _ = handle.emit("stash", ());
+    Ok((added, kept))
 }
 
 /// Der geladene Build neben einem fremden. Der fremde wird nicht gespeichert.
@@ -334,7 +589,7 @@ fn hide_card(handle: AppHandle, app: State<'_, App>) -> tauri::Result<()> {
     handle.get_webview_window("card").map_or(Ok(()), |c| c.hide())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn advisor(app: State<'_, App>) -> AdvisorView {
     let (lang, rules) = {
         let s = lock(&app.settings);
@@ -344,6 +599,8 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
         Some(b) => (Some(text::who(&b.class, b.level, lang)), b.level),
         None => (None, 0),
     };
+    let next = guide_now(&app).and_then(|(_, _, ahead)| ahead);
+    let stash = stash_of(&app);
     let a = lock(&app.advisor);
     let place = lock(&app.place).too_high().map(|p| text::too_high(p, lang));
     AdvisorView {
@@ -355,6 +612,8 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
         },
         who,
         pending: a.pending,
+        guide: next.map(|a| guide_next(&a, lang)).unwrap_or_default(),
+        stash: stash.iter().filter_map(|k| k.next(lang)).take(3).collect(),
         advice: a.ideas.as_ref().map(|i| AdviceView::new(i, rules, lang)),
         profile: a.profile.as_ref().map(|p| ProfileView::new(p, lang)),
     }
@@ -618,7 +877,19 @@ fn cancel_plan(app: &App) {
 /// Besitzt Path of Building und arbeitet eine Prüfung nach der anderen ab.
 fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
     let mut character = None;
-    while let Ok(job) = jobs.recv() {
+    loop {
+        // Die Kiste rechnet nur, wenn sonst nichts wartet: die Taste im Spiel geht vor.
+        let job = match jobs.try_recv() {
+            Ok(job) => job,
+            Err(TryRecvError::Disconnected) => return,
+            Err(TryRecvError::Empty) => {
+                if rate_stash(handle, character.as_ref()) {
+                    continue;
+                }
+                let Ok(job) = jobs.recv() else { return };
+                job
+            }
+        };
         let (window, item, cancel) = match job {
             Job::Load(build) => {
                 let app = handle.state::<App>();
@@ -628,6 +899,8 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
                     text::build_unusable(lock(&app.settings).lang)
                 });
                 character = loaded.ok().flatten();
+                lock(&app.stash_fits).clear();
+                let _ = handle.emit("stash", ());
                 let _ = handle.emit_to("main", "ready", ());
                 continue;
             }
@@ -638,6 +911,12 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
                 ("card", game::copied_item().unwrap_or_default(), cancel)
             }
             Job::Text(item, cancel) => ("main", item, cancel),
+            Job::Stash => continue,
+            Job::Kept(added, kept, cancel) => {
+                let fits = character.as_ref().map(|c| kept.fits(c).unwrap_or_default());
+                kept_card(handle, added, &kept, fits.as_deref(), false, &cancel);
+                continue;
+            }
             Job::Rate(offer, cancel) => {
                 if let Some(c) = character.as_ref().filter(|_| !cancel.load(Ordering::Relaxed)) {
                     rate(handle, c, &offer);
@@ -669,6 +948,70 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
                 }
             }
         }
+    }
+}
+
+/// Rechnet ein Item der Kiste. `false`: es ist keins mehr offen.
+fn rate_stash(handle: &AppHandle, character: Option<&Character>) -> bool {
+    let Some(character) = character else { return false };
+    let app = handle.state::<App>();
+    let open = |app: &App| {
+        let done = lock(&app.stash_fits);
+        lock(&app.stash)
+            .items()
+            .iter()
+            .find(|k| !done.contains_key(&k.id))
+            .cloned()
+    };
+    let Some(kept) = open(&app) else { return false };
+    let fits = kept.fits(character).unwrap_or_default();
+    lock(&app.stash_fits).insert(kept.id, fits);
+    // Bei vielen Items nicht nach jedem neu zeichnen.
+    let last = open(&app).is_none();
+    if last || lock(&app.stash_fits).len().is_multiple_of(10) {
+        let _ = handle.emit("stash", ());
+    }
+    if last {
+        let _ = handle.emit("advisor", ());
+    }
+    true
+}
+
+/// Merkt sich das Item sofort. Gerechnet wird danach: der Prüf-Thread lädt vielleicht gerade einen Build.
+fn keep_copied(handle: &AppHandle, cancel: Arc<AtomicBool>) {
+    let app = handle.state::<App>();
+    let copied = game::copied_item().unwrap_or_default();
+    match keep(handle, &app, &copied) {
+        Ok((added, Some(kept))) => {
+            let pending = lock(&app.build).is_some();
+            kept_card(handle, added, &kept, None, pending, &cancel);
+            let _ = app.jobs.send(Job::Kept(added, kept, cancel));
+        }
+        Ok((added, None)) => {
+            let lang = lock(&app.settings).lang;
+            show_result(handle, CardView::full(added, lang), &cancel);
+        }
+        Err(e) => {
+            let lang = lock(&app.settings).lang;
+            show_result(handle, CardView::failed(&e, lang), &cancel);
+        }
+    }
+}
+
+fn kept_card(handle: &AppHandle, added: Added, kept: &Kept, fits: Option<&[Fit]>, pending: bool, cancel: &AtomicBool) {
+    let app = handle.state::<App>();
+    let (lang, rules) = {
+        let s = lock(&app.settings);
+        (s.lang, s.rules())
+    };
+    if let Some(view) = KeptView::new(kept, fits, rules, app.level(), lang) {
+        show_result(handle, CardView::kept(added, &view, pending, lang), cancel);
+    }
+}
+
+fn show_result(handle: &AppHandle, card: CardView, cancel: &AtomicBool) {
+    if !cancel.load(Ordering::Relaxed) {
+        let _ = handle.emit_to("card", "card", card);
     }
 }
 
@@ -720,13 +1063,24 @@ fn usable(hotkey: &str) -> bool {
     !special && (function_key || has("Ctrl") || has("Alt")) && !(*key == "C" && has("Ctrl"))
 }
 
-/// Belegt die Tasten für Item und Berater und meldet für jede, ob es geklappt hat.
-fn register(handle: &AppHandle, settings: &Settings) -> (Result<(), String>, Result<(), String>) {
+type OnKey = fn(&AppHandle, ShortcutState);
+
+/// Belegt die Tasten für Item, Berater und Merken und meldet für jede, was nicht geklappt hat.
+fn register(handle: &AppHandle, settings: &Settings) -> [Option<String>; 3] {
     let shortcuts = handle.global_shortcut();
     let _ = shortcuts.unregister_all();
-    let bind = |key: &str, run: fn(&AppHandle, ShortcutState)| {
+    let keys: [(&str, OnKey); 3] = [
+        (&settings.hotkey, item_key),
+        (&settings.advisor_key, advisor_key),
+        (&settings.keep_key, keep_key),
+    ];
+    let bind = |i: usize| {
+        let (key, run) = keys[i];
         if !usable(key) {
             return Err("nicht erlaubt".to_owned());
+        }
+        if keys[..i].iter().any(|(other, _)| *other == key) {
+            return Err("schon vergeben".to_owned());
         }
         shortcuts
             .on_shortcut(key, move |handle, _, event| run(handle, event.state()))
@@ -735,27 +1089,38 @@ fn register(handle: &AppHandle, settings: &Settings) -> (Result<(), String>, Res
                 e.to_string()
             })
     };
-    let item = bind(&settings.hotkey, item_key);
-    let advisor = if settings.advisor_key == settings.hotkey {
-        Err("schon vergeben".to_owned())
-    } else {
-        bind(&settings.advisor_key, advisor_key)
-    };
-    (item, advisor)
+    [0, 1, 2].map(|i| bind(i).err())
 }
 
 fn item_key(handle: &AppHandle, state: ShortcutState) {
+    if let Some(cancel) = let_go(handle, state) {
+        let _ = handle.state::<App>().jobs.send(Job::Hotkey(cancel));
+    }
+}
+
+fn keep_key(handle: &AppHandle, state: ShortcutState) {
+    if let Some(cancel) = let_go(handle, state) {
+        let handle = handle.clone();
+        let spawned = std::thread::Builder::new()
+            .name("merken".into())
+            .spawn(move || keep_copied(&handle, cancel));
+        if let Err(e) = spawned {
+            tracing::error!("Merken: {e}");
+        }
+    }
+}
+
+/// Erst beim Loslassen kopieren: solange die Taste unten ist, leitet X11 alle Tasten
+/// hierher um, und das Spiel bekäme vom Strg+C nichts mit.
+fn let_go(handle: &AppHandle, state: ShortcutState) -> Option<Arc<AtomicBool>> {
     let app = handle.state::<App>();
     if state == ShortcutState::Pressed {
         if let Ok(at) = handle.cursor_position() {
             *lock(&app.card_at) = at;
         }
-        return;
+        return None;
     }
-    // Erst beim Loslassen kopieren: solange die Taste unten ist, leitet X11 alle Tasten
-    // hierher um, und das Spiel bekäme vom Strg+C nichts mit.
-    let cancel = app.next_check();
-    let _ = app.jobs.send(Job::Hotkey(cancel));
+    Some(app.next_check())
 }
 
 /// Beim Loslassen, sonst würde eine gehaltene Taste das Fenster flackern lassen.
@@ -844,6 +1209,15 @@ fn main() {
             save_settings,
             import_build,
             compare_build,
+            pob_builds,
+            follow_build,
+            guide,
+            load_guide,
+            choose_stage,
+            guide_to_game,
+            stash,
+            keep_item,
+            drop_item,
             check_text,
             show_card,
             advisor,
@@ -869,7 +1243,9 @@ fn main() {
             let (jobs, inbox) = channel();
             let _ = jobs.send(Job::Load(build.clone()));
             let for_advisor = build.clone();
-            let (item_key, advisor_key) = register(&handle, &settings);
+            let key_errors = register(&handle, &settings);
+            let guide = files::load_json(&path.with_file_name("guide.json"));
+            let stash = files::load_json(&path.with_file_name("stash.json"));
             let market = Market::new(&settings.league);
             market.set_in_person(settings.in_person);
             app.manage(App {
@@ -889,13 +1265,17 @@ fn main() {
                 place: Mutex::default(),
                 log: Mutex::default(),
                 logging: Mutex::default(),
-                hotkey_error: Mutex::new(item_key.err()),
-                advisor_key_error: Mutex::new(advisor_key.err()),
+                key_errors: Mutex::new(key_errors),
+                guide: Mutex::new(guide),
+                stash: Mutex::new(stash),
+                stash_fits: Mutex::default(),
+                watching: Mutex::default(),
                 settings: Mutex::new(settings),
                 path,
             });
             advise(&handle, for_advisor);
             follow_log(&handle);
+            watch_build(&handle);
             let for_worker = handle.clone();
             std::thread::Builder::new()
                 .name("pruefer".into())

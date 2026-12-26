@@ -1018,6 +1018,8 @@ dependencies = [
 name = "exalith-core"
 version = "0.1.1"
 dependencies = [
+ "directories",
+ "flate2",
  "serde",
  "serde_json",
  "thiserror 2.0.24",

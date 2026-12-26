@@ -13,6 +13,8 @@ use crate::advice::{Action, HitKind, Step, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::compare::Todo;
+use crate::guide::{Ahead, GearGap, Goal, SkillGap};
+use crate::stash::Added;
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
 use crate::waystone::Waystone;
 
@@ -436,7 +438,7 @@ pub fn who(class: &str, level: u32, lang: Lang) -> String {
     format!("{}, {} {level}", class_name(class, lang), lang.pick("Stufe", "level"))
 }
 
-fn class_name(class: &str, lang: Lang) -> &str {
+pub fn class_name(class: &str, lang: Lang) -> &str {
     match lang {
         Lang::De => CLASSES.iter().find(|(en, _)| *en == class).map_or(class, |(_, de)| de),
         Lang::En => class,
@@ -703,6 +705,7 @@ fn gear(id: &str, lang: Lang) -> String {
         "Helm" => ("Helmet", false),
         "BodyArmour" => ("Body Armour", false),
         "Ring2" => ("Ring 2", false),
+        "Ring3" => ("Ring 3", false),
         other => (other, false),
     };
     let name = slot(name, lang);
@@ -711,6 +714,130 @@ fn gear(id: &str, lang: Lang) -> String {
     } else {
         name
     }
+}
+
+fn from_level(level: u32, lang: Lang) -> String {
+    format!("{} {level}", lang.pick("ab Stufe", "from level"))
+}
+
+/// Wann das Item dran ist. `None`: schon jetzt.
+pub fn wear_from(needs: u32, level: u32, lang: Lang) -> Option<String> {
+    (needs > level).then(|| match lang {
+        Lang::De => format!("Ab Stufe {needs}"),
+        Lang::En => format!("From level {needs}"),
+    })
+}
+
+pub fn wear_now(lang: Lang) -> String {
+    lang.pick("jetzt", "now")
+}
+
+pub fn kept(added: Added, lang: Lang) -> String {
+    match added {
+        Added::New => lang.pick("Gemerkt", "Kept"),
+        Added::Already => lang.pick("Schon gemerkt", "Already kept"),
+        Added::Full => lang.pick("Die Kiste ist voll", "The stash is full"),
+    }
+}
+
+pub fn stash_full(lang: Lang) -> String {
+    lang.pick(
+        "Lösch in Exalith unter „Items“ etwas, das du nicht mehr brauchst.",
+        "Remove something you no longer need under “Items” in Exalith.",
+    )
+}
+
+/// Wohin die Guide-Dateien gelegt wurden, oder warum nicht.
+pub fn guide_installed(done: std::io::Result<usize>, lang: Lang) -> Result<String, String> {
+    match (done, lang) {
+        (Ok(_), Lang::De) => Ok("Liegt im Spiel. Dort findest du ihn im Build-Planer.".to_owned()),
+        (Ok(_), Lang::En) => Ok("It's in the game. You find it in the build planner there.".to_owned()),
+        (Err(e), _) if e.kind() == std::io::ErrorKind::NotFound => Err(lang.pick(
+            "Den Ordner des Spiels finde ich nicht. Starte Path of Exile 2 einmal und versuch es dann noch mal.",
+            "I can't find the game's folder. Start Path of Exile 2 once, then try again.",
+        )),
+        (Err(e), Lang::De) => Err(format!("Das Ablegen hat nicht geklappt: {e}")),
+        (Err(e), Lang::En) => Err(format!("Couldn't place the file: {e}")),
+    }
+}
+
+pub fn no_guide(lang: Lang) -> String {
+    lang.pick(
+        "Darin steckt kein Guide. Gebraucht wird eine .build-Datei oder ein ZIP mit solchen Dateien.",
+        "There's no guide in there. It takes a .build file or a ZIP with such files.",
+    )
+}
+
+/// Der nächste Knoten des Guides: Name, Preis in Punkten, was er tut.
+pub fn guide_goal(g: &Goal, lang: Lang) -> (String, String, String) {
+    let mut rest: Vec<String> = Vec::new();
+    if g.ascendancy {
+        rest.push(lang.pick("Aszendenz", "Ascendancy"));
+    }
+    if g.from > 0 {
+        rest.push(from_level(g.from, lang));
+    }
+    rest.extend(g.lines.iter().map(|l| mod_line(l, lang)));
+    let points = match (g.points, lang) {
+        (1, Lang::De) => "1 Punkt".to_owned(),
+        (n, Lang::De) => format!("{n} Punkte"),
+        (1, Lang::En) => "1 point".to_owned(),
+        (n, Lang::En) => format!("{n} points"),
+    };
+    let name = if g.name.is_empty() {
+        lang.pick("Kleine Punkte im Baum", "Small passives")
+    } else {
+        passive(&g.name, lang)
+    };
+    (name, points, rest.join(", "))
+}
+
+pub fn guide_refund(a: &Ahead, lang: Lang) -> Option<(String, String, String)> {
+    let label = match lang {
+        Lang::De => "Punkte, die der Guide nicht hat",
+        Lang::En => "Points the guide doesn't take",
+    };
+    let names: Vec<String> = a.refund_names.iter().map(|n| passive(n, lang)).collect();
+    (a.refund > 0).then(|| (label.to_owned(), a.refund.to_string(), names.join(", ")))
+}
+
+pub fn guide_skill(s: &SkillGap, level: u32, lang: Lang) -> (String, String, String) {
+    let value = if s.from > level {
+        from_level(s.from, lang)
+    } else if s.missing {
+        lang.pick("fehlt", "missing")
+    } else {
+        String::new()
+    };
+    let gems: Vec<String> = s.supports.iter().map(|n| base_name(n, lang)).collect();
+    let rest = if gems.is_empty() {
+        String::new()
+    } else {
+        format!("{}: {}", lang.pick("Dazu", "Add"), gems.join(", "))
+    };
+    (base_name(&s.name, lang), value, rest)
+}
+
+/// Platz, was dorthin soll, und die Hinweise des Autors.
+pub fn guide_gear(g: &GearGap, level: u32, lang: Lang) -> (String, String, String) {
+    let mut notes = g.notes.iter().map(|n| match mod_line(n, lang) {
+        line if line == *n => base_name(n, lang),
+        line => line,
+    });
+    let what = if g.unique.is_empty() {
+        notes.next().unwrap_or_default()
+    } else {
+        base_name(&g.unique, lang)
+    };
+    let mut rest: Vec<String> = notes.collect();
+    if g.from > level {
+        rest.insert(0, from_level(g.from, lang));
+    }
+    (
+        format!("{}: {what}", gear(&g.slot, lang)),
+        String::new(),
+        rest.join(", "),
+    )
 }
 
 /// Das Gebiet liegt zu weit über der eigenen Stufe.

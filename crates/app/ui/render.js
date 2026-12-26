@@ -24,8 +24,8 @@ export function card(view, onClose) {
       el("dd", { textContent: view.price.quick }), el("dd", { textContent: view.price.patient }),
       view.price.rough ? el("div", { className: "rough", textContent: t("rough") }) : null));
   } else if (view.pending) {
-    body.append(el("p", { className: "waiting", textContent: t("pricing") }));
-  } else if (!view.problems.length) {
+    body.append(el("p", { className: "waiting", textContent: t(view.kept ? "stashWait" : "pricing") }));
+  } else if (!view.problems.length && !view.kept) {
     body.append(el("p", { className: "problem", textContent: t("noPrice") }));
   }
   for (const p of view.problems) body.append(el("p", { className: "problem", textContent: p }));

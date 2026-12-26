@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use exalith_core::files::{load_json, save_json};
 use exalith_core::text::Lang;
 use exalith_core::verdict::{Goal, Phase, Rules};
 use serde::{Deserialize, Serialize};
@@ -17,6 +18,8 @@ pub struct Settings {
     pub hotkey: String,
     /// Öffnet und schließt den Berater im Spiel.
     pub advisor_key: String,
+    /// Merkt sich das Item unter der Maus für die Kiste.
+    pub keep_key: String,
     pub budget_divine: f64,
     pub worth_selling_ex: f64,
     /// Auch Verkäufer zeigen, die man anschreiben muss.
@@ -29,6 +32,8 @@ pub struct Settings {
     pub find_updates: bool,
     /// Der geladene Build als PoB-XML.
     pub build: Option<String>,
+    /// Datei von Path of Building, der die App folgt. Leer: keiner.
+    pub build_file: String,
 }
 
 impl Default for Settings {
@@ -40,6 +45,7 @@ impl Default for Settings {
             league: String::new(),
             hotkey: "F4".into(),
             advisor_key: "F6".into(),
+            keep_key: "F7".into(),
             budget_divine: 1.0,
             worth_selling_ex: Rules::default().worth_selling_ex,
             in_person: false,
@@ -47,6 +53,7 @@ impl Default for Settings {
             log_path: String::new(),
             find_updates: true,
             build: None,
+            build_file: String::new(),
         }
     }
 }
@@ -61,25 +68,11 @@ impl Settings {
     }
 
     pub fn load(path: &Path) -> Self {
-        let Ok(text) = std::fs::read_to_string(path) else {
-            return Self::default();
-        };
-        serde_json::from_str(&text).unwrap_or_else(|e| {
-            tracing::warn!("Einstellungen nicht lesbar, nehme Vorgaben: {e}");
-            // Die kaputte Datei nicht überschreiben, vielleicht steckt noch der Build darin.
-            let _ = std::fs::rename(path, path.with_extension("json.defekt"));
-            Self::default()
-        })
+        load_json(path)
     }
 
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        // Erst daneben schreiben: ein Absturz mittendrin kostet dann nicht die alte Datei.
-        let tmp = path.with_extension("json.neu");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
-        std::fs::rename(tmp, path)
+        save_json(path, self)
     }
 }
 

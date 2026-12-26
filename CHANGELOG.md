@@ -10,6 +10,9 @@
 - Linux: `Exalith_0.1.2_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.2_amd64.deb` für Debian und Ubuntu.
 
 **Neu**
+- **Guides folgen:** Zieh eine `.build`-Datei oder ein ZIP mit mehreren Etappen in den neuen Reiter „Guide“. Exalith sagt dir, welche Punkte, Gemmen und Items dir noch fehlen, und legt den Guide auf Wunsch ins Spiel. Auch der Berater (F6) zeigt den nächsten Schritt.
+- **Meine Kiste:** Maus über ein Item, F7 drücken, gemerkt. Exalith sagt dir, ab welcher Stufe es in deinen Build gehört.
+- **Build direkt aus Path of Building:** Gespeicherte Builds stehen zur Auswahl. Speicherst du dort neu, ist der Build in Exalith sofort aktuell.
 - Rechnet mit Path of Building 0.28: „Strahlende Trauer“ und „Schwarzflamme“ zählen jetzt richtig.
 - Ist im Build noch ein schwacher Skill ausgewählt, misst Exalith am klar stärkeren. Vorher waren Urteile und Tipps dann falsch.
 - Schadenskurve auch für Skills, die ein Item gewährt. Die Lebenskurve stimmt nun bei jedem Build.
@@ -23,6 +26,9 @@
 - Linux: `Exalith_0.1.2_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.2_amd64.deb` for Debian and Ubuntu.
 
 **New**
+- **Follow a guide:** drag a `.build` file, or a ZIP with several stages, into the new “Guide” tab. Exalith tells you which points, gems and items you still need, and can put the guide in the game for you. The advisor (F6) shows the next step, too.
+- **My stash:** hover an item, press F7, and it's kept. Exalith tells you from which level it belongs in your build.
+- **Builds straight from Path of Building:** pick one of your saved builds. Save it there again and Exalith is up to date at once.
 - Calculates with Path of Building 0.28: Radiant Grief and Blackflame now count properly.
 - If a build still has a weak skill selected, Exalith measures by the clearly stronger one. Verdicts and advice were wrong in that case.
 - Damage curve for skills granted by items, too. The life curve is now right for every build.
