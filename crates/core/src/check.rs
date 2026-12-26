@@ -236,7 +236,10 @@ impl Market {
                 break;
             }
         }
-        Ok((self.listings(&ids, &query, false, cancel)?, complete))
+        let found = self.listings(&ids, &query, false, cancel)?;
+        // Fehlt beim Abruf eins, ist unklar, ob es verkauft ist.
+        let complete = complete && found.len() == ids.len();
+        Ok((found, complete))
     }
 
     /// `None`, wenn es keine vergleichbaren Angebote gibt.

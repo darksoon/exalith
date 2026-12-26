@@ -1,6 +1,8 @@
 //! Ordner auf dem Rechner des Spielers: Dokumente, Steam und die gespeicherten Builds von Path of Building.
 
+use std::io::{ErrorKind, Write as _};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -73,31 +75,79 @@ pub fn read_build(path: &Path) -> std::io::Result<String> {
     std::fs::read_to_string(path)
 }
 
-/// Liest JSON. Eine kaputte Datei wird beiseitegelegt statt überschrieben.
+/// Dateien, die sich weder lesen noch beiseitelegen ließen. Bis zum nächsten Start fasst sie niemand an.
+static UNTOUCHABLE: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Liest JSON. Was sich nicht lesen lässt, wird beiseitegelegt statt überschrieben.
 pub fn load_json<T: DeserializeOwned + Default>(path: &Path) -> T {
-    let Ok(text) = std::fs::read_to_string(path) else {
-        return T::default();
+    let read = match std::fs::read(path) {
+        Err(e) if e.kind() == ErrorKind::NotFound => return T::default(),
+        read => read.and_then(|bytes| Ok(serde_json::from_slice(&bytes)?)),
     };
-    serde_json::from_str(&text).unwrap_or_else(|e| {
+    read.unwrap_or_else(|e| {
         tracing::warn!("{} nicht lesbar, fange neu an: {e}", path.display());
-        let _ = std::fs::rename(path, path.with_extension("json.defekt"));
+        if let Err(e) = std::fs::rename(path, aside(path)) {
+            tracing::error!("{} bleibt unangetastet: {e}", path.display());
+            UNTOUCHABLE
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(path.to_owned());
+        }
         T::default()
     })
 }
 
+/// Ein freier Name daneben, damit keine frühere Rettung verloren geht.
+fn aside(path: &Path) -> PathBuf {
+    let first = path.with_extension("json.defekt");
+    if first.exists() {
+        return path.with_extension(format!("json.defekt-{}", crate::stash::now()));
+    }
+    first
+}
+
 pub fn save_json(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
+    let blocked = UNTOUCHABLE.lock().unwrap_or_else(PoisonError::into_inner);
+    if blocked.iter().any(|p| p == path) {
+        return Err(ErrorKind::PermissionDenied.into());
+    }
+    drop(blocked);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
     // Erst daneben schreiben: ein Absturz mittendrin kostet dann nicht die alte Datei.
     let tmp = path.with_extension("json.neu");
-    std::fs::write(&tmp, serde_json::to_vec_pretty(value)?)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    // Andere Nutzer des Rechners geht der Inhalt nichts an.
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(&tmp)?.write_all(&serde_json::to_vec_pretty(value)?)?;
     std::fs::rename(tmp, path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_unreadable_is_ever_overwritten() {
+        let dir = std::env::temp_dir().join(format!("exalith-dateien-{}", std::process::id()));
+        let path = dir.join("kiste.json");
+        save_json(&path, &[1, 2]).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        for broken in [&b"[1, \xff]"[..], b"[1,"] {
+            std::fs::write(&path, broken).unwrap();
+            assert!(load_json::<Vec<u32>>(&path).is_empty() && !path.exists());
+        }
+        // Beide kaputten Fassungen sind noch da.
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn steam_libraries_on_windows_and_linux() {

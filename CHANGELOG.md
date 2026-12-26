@@ -13,6 +13,7 @@
 - **Was ist deine Kiste wert?** Zu jedem gemerkten Item holt Exalith nach und nach einen Preis, dazu die Summe. Die Preise bleiben gespeichert: Du siehst, was steigt und was fällt.
 - **Deine Angebote auf einmal:** Mit deinem Kontonamen (Name#1234) kommt in die Kiste, was du öffentlich zum Verkauf anbietest. Daneben steht, was du verlangst.
 - **Kiste auf der Website:** Wenn du magst, schickt die App deine Kiste in dein Konto. Dort siehst du auch am Handy den Wertverlauf, was steigt und was weg kann. Nur du siehst sie.
+- **Sicherer gespeichert:** Eine beschädigte Datei wird nie mehr überschrieben, sondern daneben aufgehoben.
 - **Schneller merken:** F7 zeigt nur noch ein kleines Häkchen, das schnell wieder verschwindet.
 
 ### English
@@ -26,6 +27,7 @@
 - **What is your stash worth?** Exalith looks up a price for every kept item, one after the other, and adds them up. Prices are saved, so you see what rises and what falls.
 - **All your listings at once:** enter your account name (Name#1234) and everything you offer publicly goes into your stash, next to the price you ask.
 - **Your stash on the website:** if you like, the app sends your stash to your account. There you see its value over time, what is rising and what can go, on your phone too. Only you can see it.
+- **Safer files:** a damaged file is never overwritten any more, it is kept next to the new one.
 - **Keep items faster:** F7 now shows just a small tick that goes away quickly.
 
 ## 0.1.2 (Beta)

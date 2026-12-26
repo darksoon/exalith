@@ -1,10 +1,11 @@
 // Die Kiste, wie sie die App schickt. Übernommen wird nur, was hier steht.
-import { Refused, line } from "./http.js";
+import { Refused, line as short } from "./http.js";
 
 const MOST_ITEMS = 300;
 const MOST_LINES = 24;
 const MOST_DAYS = 240;
 
+const line = (value, max) => (typeof value === "string" ? short(value, max) : "");
 const number = (value) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value < 1e9 ? Number(value.toPrecision(6)) : null);
 const list = (value, most) => (Array.isArray(value) ? value.slice(-most) : []);
 // [Tag seit 1970, Divine], aufsteigend und jeder Tag einmal.

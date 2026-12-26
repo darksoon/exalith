@@ -57,9 +57,10 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
-fn answer<T>(result: Result<T, ureq::Error>) -> Result<(), SiteError> {
+fn answer(result: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Result<(), SiteError> {
     match result {
-        Ok(_) => Ok(()),
+        Ok(r) if r.status().is_success() => Ok(()),
+        Ok(r) => Err(SiteError::Network(r.status().to_string())),
         Err(ureq::Error::StatusCode(401 | 403)) => Err(SiteError::Key),
         Err(e) => Err(SiteError::Network(e.to_string())),
     }

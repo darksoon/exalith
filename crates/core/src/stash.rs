@@ -51,6 +51,11 @@ pub struct Listed {
     pub id: String,
     /// Menge und Währung, wie die Handelsseite sie nennt. Leer: ohne Preis.
     pub price: Option<(f64, String)>,
+    /// Wo es gefunden wurde. Ein Blick in eine andere Liga sagt über dieses Angebot nichts.
+    #[serde(default)]
+    pub league: String,
+    #[serde(default)]
+    pub account: String,
 }
 
 /// Der Gesamtwert an einem Tag, in Divine: Exalted verlieren in jeder Liga schnell an Wert.
@@ -127,18 +132,19 @@ impl Stash {
     }
 
     /// Gleicht die Kiste mit den eigenen Angeboten ab und nennt, wie viele neu sind.
-    /// `complete`: was nicht dabei ist, wird nicht mehr angeboten und verschwindet.
-    pub fn sync(&mut self, listings: &[Value], complete: bool) -> usize {
+    /// `complete`: was dieses Konto in dieser Liga nicht mehr anbietet, verschwindet.
+    pub fn sync(&mut self, listings: &[Value], complete: bool, league: &str, account: &str) -> usize {
         let mut seen: HashSet<&str> = HashSet::new();
         let mut new = 0;
         for v in listings {
-            let (Some(id), Some(text)) = (v["id"].as_str(), as_in_game(v)) else {
-                continue;
-            };
+            let Some(id) = v["id"].as_str() else { continue };
             seen.insert(id);
+            let Some(text) = as_in_game(v) else { continue };
             let offer = Listed {
                 id: id.to_owned(),
                 price: asked(v).map(|p| (p.amount, p.currency.trade_id().to_owned())),
+                league: league.to_owned(),
+                account: account.to_lowercase(),
             };
             let same = |k: &Kept| k.offer.as_ref().is_some_and(|o| o.id == id);
             if let Some(known) = self.items.iter_mut().find(|k| same(k)) {
@@ -151,8 +157,13 @@ impl Stash {
             }
         }
         if complete {
-            self.items
-                .retain(|k| k.offer.as_ref().is_none_or(|o| seen.contains(o.id.as_str())));
+            let account = account.to_lowercase();
+            let here = |o: &Listed| o.league == league && o.account == account;
+            self.items.retain(|k| {
+                k.offer
+                    .as_ref()
+                    .is_none_or(|o| !here(o) || seen.contains(o.id.as_str()))
+            });
         }
         new
     }
@@ -372,14 +383,22 @@ mod tests {
         let mut s = Stash::default();
         s.add(ITEM).unwrap();
         let a = ring("a", 50, serde_json::json!({"amount": 3, "currency": "divine"}));
-        assert_eq!(s.sync(&[a.clone(), ring("b", 60, Value::Null)], true), 2);
+        assert_eq!(s.sync(&[a.clone(), ring("b", 60, Value::Null)], true, "L", "Ich#1"), 2);
         assert_eq!(s.items()[1].label().unwrap().level, 36);
         assert_eq!(s.items()[1].offer.as_ref().unwrap().price, Some((3.0, "divine".into())));
         assert_eq!(s.items()[2].offer.as_ref().unwrap().price, None);
-        assert_eq!((s.sync(std::slice::from_ref(&a), false), s.items().len()), (0, 3));
+        assert_eq!(
+            (s.sync(std::slice::from_ref(&a), false, "L", "Ich#1"), s.items().len()),
+            (0, 3)
+        );
         // Verkauft: weg. Selbst gemerkt: bleibt.
-        assert_eq!((s.sync(&[a], true), s.items().len()), (0, 2));
-        assert_eq!((s.sync(&[], true), s.items().len()), (0, 1));
+        assert_eq!((s.sync(&[a], true, "L", "ich#1"), s.items().len()), (0, 2));
+        // Andere Liga, anderes Konto oder ein unlesbares Angebot: sagt nichts über den Verkauf.
+        assert_eq!((s.sync(&[], true, "M", "Ich#1"), s.items().len()), (0, 2));
+        assert_eq!((s.sync(&[], true, "L", "Du#2"), s.items().len()), (0, 2));
+        let odd = serde_json::json!({"id": "a"});
+        assert_eq!((s.sync(&[odd], true, "L", "Ich#1"), s.items().len()), (0, 2));
+        assert_eq!((s.sync(&[], true, "L", "Ich#1"), s.items().len()), (0, 1));
     }
 
     #[test]

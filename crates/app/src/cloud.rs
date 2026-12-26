@@ -24,11 +24,14 @@ const FILE: &str = "website.json";
 #[serde(default)]
 struct Saved {
     key: String,
+    /// Die Kiste wurde absichtlich geleert, das Konto weiß es noch nicht.
+    emptied: bool,
 }
 
 #[derive(Default)]
 struct Status {
     key: String,
+    emptied: bool,
     sent: Option<SystemTime>,
     problem: Option<SiteError>,
 }
@@ -69,11 +72,12 @@ struct Item<'a> {
 
 impl Cloud {
     pub fn new(app: &App, wake: Sender<Duration>) -> Self {
-        let Saved { key } = files::load_json(&app.beside(FILE));
+        let Saved { key, emptied } = files::load_json(&app.beside(FILE));
         let _ = wake.send(WAIT);
         Self {
             status: Mutex::new(Status {
                 key,
+                emptied,
                 ..Status::default()
             }),
             wake,
@@ -87,6 +91,18 @@ impl Cloud {
     /// Die Kiste hat sich geändert.
     pub fn changed(&self) {
         let _ = self.wake.send(WAIT);
+    }
+
+    /// Das letzte Item ist weg. Muss einen Neustart überstehen, sonst bliebe es im Konto stehen.
+    pub fn emptied(&self, app: &App) {
+        let mut status = self.status();
+        if status.key.is_empty() {
+            return;
+        }
+        status.emptied = true;
+        if let Err(e) = save(app, &status.key, true) {
+            tracing::error!("Kiste im Konto: {e}");
+        }
     }
 
     pub fn view(&self, lang: Lang) -> CloudView {
@@ -139,7 +155,10 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
             left = next.min(wait.saturating_sub(started.elapsed()));
         }
         let cloud = handle.state::<Cloud>();
-        let key = cloud.status().key.clone();
+        let (key, emptied) = {
+            let s = cloud.status();
+            (s.key.clone(), s.emptied)
+        };
         if key.is_empty() {
             last.clear();
             continue;
@@ -147,7 +166,7 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
         let app = handle.state::<App>();
         let views = crate::stash_of(&app);
         // Eine leere oder unlesbare Kiste überschreibt nicht, was im Konto schon steht.
-        if views.is_empty() && last.is_empty() {
+        if views.is_empty() && !emptied {
             continue;
         }
         let lang = lock(&app.settings).lang;
@@ -170,6 +189,12 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
             None => {
                 status.sent = Some(SystemTime::now());
                 last = body_id;
+                if status.emptied {
+                    status.emptied = false;
+                    if let Err(e) = save(&app, &key, false) {
+                        tracing::error!("Kiste im Konto: {e}");
+                    }
+                }
             }
             Some(e) => {
                 tracing::warn!("Kiste im Konto: {e}");
@@ -183,8 +208,15 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
     }
 }
 
-fn save(app: &App, key: &str) -> Result<(), String> {
-    files::save_json(&app.beside(FILE), &Saved { key: key.into() }).map_err(|e| e.to_string())
+fn save(app: &App, key: &str, emptied: bool) -> Result<(), String> {
+    files::save_json(
+        &app.beside(FILE),
+        &Saved {
+            key: key.into(),
+            emptied,
+        },
+    )
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command(async)]
@@ -192,7 +224,7 @@ pub fn connect_site(handle: AppHandle, app: State<'_, App>, cloud: State<'_, Clo
     let key = key.trim();
     let lang = lock(&app.settings).lang;
     site::check(SITE, key).map_err(|e| text::site_problem(&e, lang))?;
-    save(&app, key)?;
+    save(&app, key, false)?;
     *cloud.status() = Status {
         key: key.into(),
         ..Status::default()
@@ -205,7 +237,7 @@ pub fn connect_site(handle: AppHandle, app: State<'_, App>, cloud: State<'_, Clo
 /// Vergisst den Schlüssel. Was im Konto steht, löscht man dort.
 #[tauri::command(async)]
 pub fn disconnect_site(handle: AppHandle, app: State<'_, App>, cloud: State<'_, Cloud>) -> Result<(), String> {
-    save(&app, "")?;
+    save(&app, "", false)?;
     *cloud.status() = Status::default();
     let _ = handle.emit("stash", ());
     Ok(())

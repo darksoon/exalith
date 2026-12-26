@@ -570,8 +570,12 @@ fn load_offers(handle: AppHandle, app: State<'_, App>, account: &str) -> Result<
         .map_err(|e| text::problem(&CheckError::Market(e), lang))?;
     let new = {
         let mut stash = lock(&app.stash);
-        let new = stash.sync(&found, complete);
+        let had = !stash.items().is_empty();
+        let new = stash.sync(&found, complete, &market.league, account);
         save_stash(&app, &stash);
+        if had && stash.items().is_empty() {
+            handle.state::<cloud::Cloud>().emptied(&app);
+        }
         new
     };
     let _ = app.jobs.send(Job::Stash);
@@ -614,8 +618,11 @@ fn keep_item(handle: AppHandle, app: State<'_, App>, item: &str) -> Result<(), S
 fn drop_item(handle: AppHandle, app: State<'_, App>, id: u32) -> Result<(), String> {
     {
         let mut stash = lock(&app.stash);
-        stash.remove(id);
+        let had = stash.remove(id);
         files::save_json(&app.beside("stash.json"), &*stash).map_err(|e| e.to_string())?;
+        if had && stash.items().is_empty() {
+            handle.state::<cloud::Cloud>().emptied(&app);
+        }
     }
     lock(&app.stash_fits).remove(&id);
     handle.state::<cloud::Cloud>().changed();

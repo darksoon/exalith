@@ -153,8 +153,10 @@ async function changeBuild(id, request, env) {
   const steps = [env.DB.prepare("UPDATE builds SET title = ?1, about = ?2, video = iif(?3 IS NULL, video, ?4), guide = ifnull(?3, guide), tags = ?5, state = ?6, changes = ?7, updated = ?8 WHERE id = ?9 AND state <> 'blocked'").bind(f.title, f.about, f.guide, f.video, f.tags, f.wish, changes, now, id)];
   if (line(value.code, 10)) {
     const made = await readBuild(value.code, env);
-    steps.push(env.DB.prepare("UPDATE builds SET class = ?, ascendancy = ?, level = ?, skill = ?, data = ?, pob = ? WHERE id = ?").bind(...facts(made), id));
+    steps.push(env.DB.prepare("UPDATE builds SET class = ?, ascendancy = ?, level = ?, skill = ?, data = ?, pob = ? WHERE id = ? AND state <> 'blocked'").bind(...facts(made), id));
   }
+  // Bis hier kann Zeit vergangen sein: Gilt der Schlüssel noch?
+  await owned(id, request, env);
   await env.DB.batch(steps);
   return json({ id });
 }
@@ -240,7 +242,7 @@ async function admin(request, env) {
 }
 
 async function api(path, request, env) {
-  if (request.method !== "GET" || path === "/api/admin") await slow(request, env);
+  if (request.method !== "GET" || ["/api/admin", "/api/stash/app"].includes(path)) await slow(request, env);
   if (path === "/api/creators") return creators(request, env);
   if (path === "/api/admin" && ["GET", "POST"].includes(request.method)) return admin(request, env);
   if (path === "/api/reports" && request.method === "POST") return report(request, env);

@@ -53,9 +53,15 @@ export const hash = async (key) => [...new Uint8Array(await crypto.subtle.digest
 export const line = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max);
 export const prose = (value, max) => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 
+// Bei IPv6 hat jeder Anschluss Milliarden Adressen, gezählt wird deshalb das /64-Netz. "::" steht für ausgelassene Nullen.
+export function network(ip) {
+  if (!ip.includes(":")) return ip;
+  const [start, end] = ip.split("::").map((part) => (part ? part.split(":") : []));
+  const all = end ? [...start, ...Array(Math.max(0, 8 - start.length - end.length)).fill("0"), ...end] : start;
+  return all.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "").toLowerCase()).join(":");
+}
+
 export async function slow(request, env) {
-  const ip = request.headers.get("cf-connecting-ip") ?? "local";
-  // Bei IPv6 hat jeder Anschluss Milliarden Adressen, gezählt wird deshalb das /64-Netz.
-  const { success } = await env.WRITES.limit({ key: ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip });
+  const { success } = await env.WRITES.limit({ key: network(request.headers.get("cf-connecting-ip") ?? "local") });
   if (!success) throw new Refused("slow", 429);
 }

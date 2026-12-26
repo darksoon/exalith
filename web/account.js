@@ -76,11 +76,12 @@ export async function steamReturn(request, env, ask) {
   if (!steam) return to(login.lang, "steam");
 
   const session = secret();
+  const fresh = secret().slice(0, 16);
   const old = cookie(request, "session");
   // Ein batch() ist eine Transaktion: Auch zwei Klicks gleichzeitig ergeben nur ein Konto.
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO users (id, created, seen) SELECT ?1, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM identities WHERE provider = 'steam' AND subject = ?2)").bind(session.slice(0, 16), steam, now),
-    env.DB.prepare("INSERT INTO identities (provider, subject, user, created) SELECT 'steam', ?2, ?1, ?3 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?1)").bind(session.slice(0, 16), steam, now),
+    env.DB.prepare("INSERT INTO users (id, created, seen) SELECT ?1, ?3, ?3 WHERE NOT EXISTS (SELECT 1 FROM identities WHERE provider = 'steam' AND subject = ?2)").bind(fresh, steam, now),
+    env.DB.prepare("INSERT INTO identities (provider, subject, user, created) SELECT 'steam', ?2, ?1, ?3 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?1)").bind(fresh, steam, now),
     env.DB.prepare("DELETE FROM sessions WHERE hash = ?").bind(old ? await hash(old) : ""),
     env.DB.prepare("INSERT INTO sessions (hash, user, created, seen) SELECT ?1, user, ?3, ?3 FROM identities WHERE provider = 'steam' AND subject = ?2").bind(await hash(session), steam, now),
     env.DB.prepare("UPDATE users SET seen = ?2 WHERE id = (SELECT user FROM identities WHERE provider = 'steam' AND subject = ?1)").bind(steam, now),
@@ -133,7 +134,7 @@ async function exported(me, env) {
     env.DB.prepare("SELECT build, created FROM saved WHERE user = ?").bind(me.id),
     env.DB.prepare("SELECT data, updated FROM stashes WHERE user = ?").bind(me.id),
   ]);
-  const answer = json({ account: account.results[0], identities: identities.results, sessions: sessions.results, creators: creators.results, builds: builds.results, saved: saved.results, stashes: stashes.results.map(({ data, updated }) => ({ ...JSON.parse(data ?? "{}"), updated })) });
+  const answer = withStash({ account: account.results[0], identities: identities.results, sessions: sessions.results, creators: creators.results, builds: builds.results, saved: saved.results, stashUpdated: stashes.results[0]?.updated ?? null }, stashes.results[0]?.data);
   answer.headers.set("content-disposition", 'attachment; filename="exalith.json"');
   return answer;
 }
@@ -154,13 +155,18 @@ async function fromApp(request, env) {
     const { data, error } = await reader(env).stash(await text(request.body, MOST_STASH));
     if (error) throw new Refused(error);
     const now = Date.now();
-    await env.DB.batch([
+    const [{ meta }] = await env.DB.batch([
       env.DB.prepare("UPDATE stashes SET data = ?, updated = ? WHERE key_hash = ?").bind(data, now, key),
       env.DB.prepare("UPDATE users SET seen = ? WHERE id = ?").bind(now, row.user),
     ]);
+    // Während des Hochladens gelöscht oder neu verbunden.
+    if (!meta.changes) throw new Refused("key", 403);
   }
   return json({});
 }
+
+// Die Kiste liegt schon als geprüftes JSON da. Sie zu lesen und neu zu schreiben kostet bei großen zu viel Rechenzeit.
+const withStash = (value, data) => new Response(`${JSON.stringify(value).slice(0, -1)},"stash":${data ?? "null"}}`, { headers: { ...Object.fromEntries(json({}).headers) } });
 
 async function stash(me, request, env) {
   if (request.method === "DELETE") {
@@ -168,7 +174,7 @@ async function stash(me, request, env) {
     return json({});
   }
   const row = await env.DB.prepare("SELECT data, updated FROM stashes WHERE user = ?").bind(me.id).first();
-  return json({ connected: Boolean(row), updated: row?.data ? row.updated : null, stash: row?.data ? JSON.parse(row.data) : null });
+  return withStash({ connected: Boolean(row), updated: row?.data ? row.updated : null }, row?.data);
 }
 
 export async function account(path, request, env) {
@@ -213,12 +219,14 @@ export async function account(path, request, env) {
   throw new Refused("missing", 404);
 }
 
-// Täglich: Abgelaufenes weg. Builds vergessener Konten bleiben, sie gehören dann nur noch dem geheimen Link.
+// Täglich: Abgelaufenes weg, auch Profile vergessener Konten. Builds vergessener Konten bleiben, sie gehören dann nur noch dem geheimen Link.
 export async function sweep(env) {
   const now = Date.now();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM logins WHERE expires < ?").bind(now),
     env.DB.prepare("DELETE FROM sessions WHERE seen < ? OR created < ?").bind(now - IDLE, now - LONGEST),
+    env.DB.prepare("DELETE FROM creators WHERE owner IN (SELECT id FROM users WHERE seen < ?)").bind(now - FORGOTTEN),
     env.DB.prepare("DELETE FROM users WHERE seen < ?").bind(now - FORGOTTEN),
+    env.DB.prepare("DELETE FROM reports WHERE done = 1 AND created < ?").bind(now - 365 * DAY),
   ]);
 }
