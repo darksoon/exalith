@@ -18,7 +18,7 @@ use std::time::Duration;
 use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build, BuildError};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
-use exalith_core::check::{Character, CheckError, Market, TreeFit, check};
+use exalith_core::check::{Character, CheckError, Market, MarketError, TreeFit, check};
 use exalith_core::compare::compare;
 use exalith_core::files;
 use exalith_core::guide::{Ahead, Guide, Stages, planner_dir};
@@ -39,7 +39,7 @@ use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
 use crate::view::{
-    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, ProfileView, RatingView,
+    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, ProfileView, RatingView, StashView,
     SuggestionView, guide_next,
 };
 
@@ -89,6 +89,9 @@ struct App {
     /// Bricht die laufende Prüfung ab, wenn eine neue kommt.
     checking: Mutex<Arc<AtomicBool>>,
     planning: Mutex<Option<Arc<AtomicBool>>>,
+    /// Holt gerade Preise für die Kiste. Der Schalter bricht ab.
+    pricing: Mutex<Option<Arc<AtomicBool>>>,
+    pricing_error: Mutex<Option<String>>,
     /// Bricht die laufende Handelssuche ab.
     searching: Mutex<Arc<AtomicBool>>,
     catalog: Mutex<Arc<Catalog>>,
@@ -428,8 +431,151 @@ fn guide_to_game(app: State<'_, App>) -> Result<String, String> {
 
 /// Die Kiste, das Nützlichste zuerst.
 #[tauri::command(async)]
-fn stash(app: State<'_, App>) -> Vec<KeptView> {
-    stash_of(&app)
+fn stash(app: State<'_, App>) -> StashView {
+    let lang = lock(&app.settings).lang;
+    let league = lock(&app.market).league.clone();
+    let items = stash_of(&app);
+    let now = exalith_core::stash::now();
+    let stash = lock(&app.stash);
+    let total = stash.total(&league);
+    StashView {
+        total: text::stash_total(&total, lang),
+        total_note: text::stash_total_note(&total, items.len(), stash.before(&league, now), lang),
+        waiting: stash.unpriced(&league, now).count(),
+        pricing: lock(&app.pricing).is_some(),
+        problem: lock(&app.pricing_error).clone(),
+        items,
+    }
+}
+
+/// Holt die Preise von heute, eins nach dem anderen. Läuft schon einer, macht der weiter.
+#[tauri::command]
+fn price_stash(handle: AppHandle, app: State<'_, App>) {
+    *lock(&app.pricing_error) = None;
+    start_pricing(&handle);
+}
+
+#[tauri::command]
+fn stop_prices(handle: AppHandle, app: State<'_, App>) {
+    if let Some(c) = lock(&app.pricing).take() {
+        c.store(true, Ordering::Relaxed);
+    }
+    let _ = handle.emit("stash", ());
+}
+
+fn start_pricing(handle: &AppHandle) {
+    let app = handle.state::<App>();
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut pricing = lock(&app.pricing);
+        if pricing.is_some() {
+            return;
+        }
+        *pricing = Some(Arc::clone(&cancel));
+    }
+    let for_thread = handle.clone();
+    let spawned = std::thread::Builder::new()
+        .name("kiste-preise".into())
+        .spawn(move || price_all(&for_thread, &cancel));
+    if let Err(e) = spawned {
+        tracing::error!("Preise: {e}");
+        *lock(&app.pricing) = None;
+    }
+}
+
+/// So viele Preisabfragen bleiben für die Taste im Spiel frei.
+const CHECKS_FOR_THE_GAME: u32 = 2;
+
+fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
+    let app = handle.state::<App>();
+    let _ = handle.emit("stash", ());
+    while !cancel.load(Ordering::Relaxed) {
+        let market = Arc::clone(&lock(&app.market));
+        let next = {
+            // Beide Sperren: sonst fände ein gerade gemerktes Item weder diesen Lauf noch einen neuen.
+            let stash = lock(&app.stash);
+            let mut pricing = lock(&app.pricing);
+            let next = stash
+                .unpriced(&market.league, exalith_core::stash::now())
+                .min_by_key(|k| k.worth(&market.league).map_or(0, |w| w.at))
+                .cloned();
+            if next.is_none() && !cancel.load(Ordering::Relaxed) {
+                *pricing = None;
+            }
+            next
+        };
+        let Some(kept) = next else { break };
+        if market.checks_left() <= CHECKS_FOR_THE_GAME {
+            std::thread::sleep(Duration::from_secs(1));
+            continue;
+        }
+        match kept.appraise(&market, cancel) {
+            Ok(worth) => {
+                // Bei einem Ligawechsel mittendrin wäre der Preis aus beiden Ligen gemischt.
+                if lock(&app.market).league == market.league {
+                    let mut stash = lock(&app.stash);
+                    stash.set_price(kept.id, worth);
+                    stash.note_total(&market.league, exalith_core::stash::now());
+                    save_stash(&app, &stash);
+                }
+            }
+            Err(MarketError::RateLimited { .. }) => std::thread::sleep(Duration::from_secs(5)),
+            Err(MarketError::Cancelled) => {}
+            Err(e) => {
+                tracing::warn!("Preise: {e}");
+                let mut pricing = lock(&app.pricing);
+                if !cancel.load(Ordering::Relaxed) {
+                    let lang = lock(&app.settings).lang;
+                    *lock(&app.pricing_error) = Some(text::problem(&CheckError::Market(e), lang));
+                    *pricing = None;
+                }
+                break;
+            }
+        }
+        let _ = handle.emit("stash", ());
+    }
+    let _ = handle.emit("stash", ());
+}
+
+fn save_stash(app: &App, stash: &Stash) {
+    if let Err(e) = files::save_json(&app.beside("stash.json"), stash) {
+        tracing::error!("Kiste: {e}");
+    }
+}
+
+/// Holt, was man selbst öffentlich zum Verkauf anbietet, in die Kiste.
+#[tauri::command(async)]
+fn load_offers(handle: AppHandle, app: State<'_, App>, account: &str) -> Result<String, String> {
+    let account = account.trim();
+    let lang = {
+        let mut s = lock(&app.settings);
+        let known = account
+            .rsplit_once('#')
+            .is_some_and(|(name, n)| !name.is_empty() && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        if !known {
+            return Err(text::account_format(s.lang));
+        }
+        if s.account != account {
+            account.clone_into(&mut s.account);
+            s.save(&app.path).map_err(|e| e.to_string())?;
+        }
+        s.lang
+    };
+    let market = Arc::clone(&lock(&app.market));
+    let (found, complete) = market
+        .sold_by(account, &AtomicBool::new(false))
+        .map_err(|e| text::problem(&CheckError::Market(e), lang))?;
+    let new = {
+        let mut stash = lock(&app.stash);
+        let new = stash.sync(&found, complete);
+        save_stash(&app, &stash);
+        new
+    };
+    let _ = app.jobs.send(Job::Stash);
+    *lock(&app.pricing_error) = None;
+    start_pricing(&handle);
+    let _ = handle.emit("stash", ());
+    Ok(text::offers_loaded(found.len(), new, lang))
 }
 
 fn stash_of(app: &App) -> Vec<KeptView> {
@@ -438,11 +584,12 @@ fn stash_of(app: &App) -> Vec<KeptView> {
         (s.lang, s.rules())
     };
     let level = app.level();
+    let league = lock(&app.market).league.clone();
     let items = lock(&app.stash).items().to_vec();
     let fits = lock(&app.stash_fits).clone();
     let views = items.iter().filter_map(|k| {
         let fits = fits.get(&k.id).map(Vec::as_slice);
-        KeptView::new(k, fits, rules, level, lang)
+        Some(KeptView::new(k, fits, rules, level, lang)?.with_price(k, &league, lang))
     });
     let mut list: Vec<KeptView> = views.collect();
     KeptView::sort(&mut list);
@@ -475,15 +622,14 @@ fn keep(handle: &AppHandle, app: &App, item: &str) -> Result<(Added, Option<Kept
     let (added, kept) = {
         let mut stash = lock(&app.stash);
         let added = stash.add(item)?;
-        if added == Added::New
-            && let Err(e) = files::save_json(&app.beside("stash.json"), &*stash)
-        {
-            tracing::error!("Kiste: {e}");
+        if added == Added::New {
+            save_stash(app, &stash);
         }
         let kept = stash.items().iter().find(|k| k.text == item.trim()).cloned();
         (added, kept)
     };
     let _ = app.jobs.send(Job::Stash);
+    start_pricing(handle);
     let _ = handle.emit("stash", ());
     Ok((added, kept))
 }
@@ -1217,6 +1363,9 @@ fn main() {
             guide_to_game,
             stash,
             keep_item,
+            price_stash,
+            stop_prices,
+            load_offers,
             drop_item,
             check_text,
             show_card,
@@ -1255,6 +1404,8 @@ fn main() {
                 jobs,
                 checking: Mutex::default(),
                 planning: Mutex::default(),
+                pricing: Mutex::default(),
+                pricing_error: Mutex::default(),
                 searching: Mutex::default(),
                 catalog: Mutex::default(),
                 build_error: Mutex::default(),

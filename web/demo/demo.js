@@ -72,9 +72,12 @@
     async load_guide() {
       throw say("Das geht in der App: Hier ist nur ein fester Build geladen.", "This works in the app: this demo only comes with one fixed build.");
     },
-    stash: async () => [],
+    stash: async () => ({ items: [], total: null, total_note: "", waiting: 0, pricing: false, problem: null }),
     async keep_item() {
       throw say("Deine Kiste gibt es in der App.", "Your stash lives in the app.");
+    },
+    async load_offers() {
+      throw say("Deine Angebote holt die App.", "The app gets your listings.");
     },
     suggest_items: ({ typed }) => suggest(typed, (one) => one.item),
     suggest_stats: ({ typed }) => suggest(typed, (one) => one.stat),

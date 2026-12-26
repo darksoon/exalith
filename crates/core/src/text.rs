@@ -15,6 +15,7 @@ use crate::check::CheckError;
 use crate::compare::Todo;
 use crate::guide::{Ahead, GearGap, Goal, SkillGap};
 use crate::stash::Added;
+use crate::stash::{Listed, Total};
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
 use crate::waystone::Waystone;
 
@@ -740,6 +741,103 @@ pub fn kept(added: Added, lang: Lang) -> String {
     }
 }
 
+/// `Zusammen etwa 12 bis 20 Divine`. `None`, solange nichts einen Preis hat.
+pub fn stash_total(t: &Total, lang: Lang) -> Option<String> {
+    let [low, high] = [t.low_ex, t.high_ex].map(|ex| amount(ex, t.ex_per_divine, lang));
+    // Steht beides in einer Währung, reicht sie einmal.
+    let short = low
+        .rsplit_once(' ')
+        .filter(|(_, c)| high.ends_with(c))
+        .map_or(low.as_str(), |(n, _)| n)
+        .to_owned();
+    (t.priced > 0).then(|| match lang {
+        _ if low == high => format!("{} {low}", lang.pick("Zusammen etwa", "About")),
+        Lang::De => format!("Zusammen etwa {short} bis {high}"),
+        Lang::En => format!("About {short} to {high} in total"),
+    })
+}
+
+fn days_ago(days: u64, lang: Lang) -> String {
+    match (lang, days) {
+        (Lang::De, 1) => "gestern".to_owned(),
+        (Lang::De, n) => format!("vor {n} Tagen"),
+        (Lang::En, 1) => "yesterday".to_owned(),
+        (Lang::En, n) => format!("{n} days ago"),
+    }
+}
+
+/// `8 von 10 Items mit Preis, vor 3 Tagen waren es 9 Divine`
+pub fn stash_total_note(t: &Total, items: usize, before: Option<(f64, u64)>, lang: Lang) -> String {
+    let priced = t.priced;
+    let mut s = match lang {
+        Lang::De => format!("{priced} von {items} Items haben einen Preis."),
+        Lang::En => format!("{priced} of {items} items have a price."),
+    };
+    if let Some((divine, days)) = before {
+        let (then, ago) = (
+            amount(divine * t.ex_per_divine, t.ex_per_divine, lang),
+            days_ago(days, lang),
+        );
+        s.push_str(&match lang {
+            Lang::De => format!(" Der Wert {ago}: {then}."),
+            Lang::En => format!(" The value {ago}: {then}."),
+        });
+    }
+    s
+}
+
+/// `+25 %, verglichen mit gestern`
+pub fn trend((change, days): (f64, u64), lang: Lang) -> String {
+    let pct = lang.number((change * 100.0).round());
+    let sign = if change > 0.0 { "+" } else { "" };
+    let ago = days_ago(days, lang);
+    match lang {
+        Lang::De => format!("{sign}{pct} % gegenüber {ago}"),
+        Lang::En => format!("{sign}{pct}% from {ago}"),
+    }
+}
+
+/// Der eigene Preis auf der Handelsseite. Fremde Währungen bleiben, wie sie dort heißen.
+pub fn asking(offer: &Listed, lang: Lang) -> String {
+    let Some((amount, currency)) = &offer.price else {
+        return lang.pick("Steht ohne Preis in deiner Truhe.", "In your stash without a price.");
+    };
+    let price = Currency::from_trade_id(currency).map_or_else(
+        || format!("{} {currency}", lang.number(*amount)),
+        |currency| {
+            listed(
+                Price {
+                    amount: *amount,
+                    currency,
+                },
+                lang,
+            )
+        },
+    );
+    match lang {
+        Lang::De => format!("Du verlangst {price}"),
+        Lang::En => format!("You ask {price}"),
+    }
+}
+
+pub fn account_format(lang: Lang) -> String {
+    lang.pick(
+        "Schreib deinen Kontonamen mit der Nummer, zum Beispiel Name#1234.",
+        "Write your account name with its number, like Name#1234.",
+    )
+}
+
+pub fn offers_loaded(found: usize, new: usize, lang: Lang) -> String {
+    match lang {
+        _ if found == 0 => lang.pick(
+            "Unter diesem Namen steht in dieser Liga nichts zum Verkauf.",
+            "Nothing is for sale under this name in this league.",
+        ),
+        Lang::De => format!("{found} Angebote gefunden, {new} neu in der Kiste."),
+        Lang::En => format!("{found} listings found, {new} new in your stash."),
+    }
+}
+
 pub fn stash_full(lang: Lang) -> String {
     lang.pick(
         "Lösch in Exalith unter „Items“ etwas, das du nicht mehr brauchst.",
@@ -927,6 +1025,26 @@ mod tests {
         assert_eq!(who("Infernalist", 91, Lang::De), "Infernalistin, Stufe 91");
         assert_eq!(who("Neu", 1, Lang::De), "Neu, Stufe 1");
         assert!(!action(&node, Lang::De).contains("Acceleration"));
+    }
+
+    #[test]
+    fn the_stash_total_names_one_currency_once() {
+        let t = |low_ex, high_ex| Total {
+            low_ex,
+            high_ex,
+            ex_per_divine: 100.0,
+            priced: 1,
+        };
+        assert_eq!(
+            stash_total(&t(150.0, 300.0), Lang::De).unwrap(),
+            "Zusammen etwa 1,5 bis 3 Divine"
+        );
+        assert_eq!(
+            stash_total(&t(50.0, 300.0), Lang::En).unwrap(),
+            "About 50 Exalted to 3 Divine in total"
+        );
+        assert_eq!(stash_total(&Total::default(), Lang::De), None);
+        assert_eq!(trend((-0.25, 1), Lang::De), "−25 % gegenüber gestern");
     }
 
     #[test]

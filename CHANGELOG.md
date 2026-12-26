@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.3 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.3_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.3_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.3_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **Was ist deine Kiste wert?** Zu jedem gemerkten Item holt Exalith nach und nach einen Preis, dazu die Summe. Die Preise bleiben gespeichert: Du siehst, was steigt und was fällt.
+- **Deine Angebote auf einmal:** Mit deinem Kontonamen (Name#1234) kommt in die Kiste, was du öffentlich zum Verkauf anbietest. Daneben steht, was du verlangst.
+- **Schneller merken:** F7 zeigt nur noch ein kleines Häkchen, das schnell wieder verschwindet.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.3_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.3_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.3_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **What is your stash worth?** Exalith looks up a price for every kept item, one after the other, and adds them up. Prices are saved, so you see what rises and what falls.
+- **All your listings at once:** enter your account name (Name#1234) and everything you offer publicly goes into your stash, next to the price you ask.
+- **Keep items faster:** F7 now shows just a small tick that goes away quickly.
+
 ## 0.1.2 (Beta)
 
 ### Deutsch

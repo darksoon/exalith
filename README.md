@@ -35,7 +35,9 @@ level, names the next passives, gems and items you still need, and can put the g
 also paste a Path of Building code or link to compare stats, gems and gear modifiers.
 
 **My stash**: hover an item and press F7 to keep it. Exalith tells you from which level it belongs in your build.
-It knows only the items you kept yourself, because the game does not share the stash of PoE 2.
+It also looks up prices, one after the other, adds them up and remembers them, so you see what rises and falls.
+Enter your account name to add everything you offer publicly. The rest you keep one by one: the game does not share the
+stash of PoE 2, and its rules allow one item per key press.
 
 ![Character in Exalith](site/character-en.webp)
 

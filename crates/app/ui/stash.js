@@ -1,10 +1,11 @@
 // „Meine Kiste“: gemerkte Items und ab wann sie in den Build gehören.
 import { t } from "./i18n.js";
-import { el, reasons } from "./render.js";
+import { el, prices, reasons } from "./render.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
 let build = false;
+let pricing = false;
 
 function verdict(k) {
   if (!build) return ["", ""];
@@ -24,16 +25,28 @@ function row(k) {
     k.slot ? el("p", { textContent: k.slot }) : null,
     kind && k.reasons.length ? reasons(k.reasons) : null);
   rating.dataset.kind = kind;
+  const worth = el("div", { className: "worth" },
+    k.price ? prices(k.price) : el("p", { textContent: k.no_price ? t("noPrice") : pricing ? t("pricing") : "" }),
+    k.trend ? el("p", { className: k.trend.good ? "up" : "down", textContent: k.trend.text }) : null);
   const item = el("li", { className: "kept" },
     el("div", {}, el("h3", { textContent: k.name }), k.base ? el("p", { className: "base", textContent: k.base }) : null,
+      k.asking ? el("p", { className: "asking", textContent: k.asking }) : null,
       k.lines.length ? el("details", {}, el("summary", { textContent: t("mods") }), el("ul", {}, ...k.lines.map((l) => el("li", { textContent: l })))) : null),
-    rating, remove);
+    rating, worth, remove);
   item.dataset.id = k.id;
   return item;
 }
 
 async function draw() {
-  const list = await core.invoke("stash");
+  const view = await core.invoke("stash");
+  const list = view.items;
+  pricing = view.pricing;
+  $("stash-sum").hidden = !list.length;
+  $("stash-total").textContent = view.total ?? t("stashNoTotal");
+  $("stash-total-note").textContent = `${view.total_note} ${t("stashAsking")}`;
+  $("stash-prices").hidden = !view.waiting;
+  $("stash-prices").textContent = t(pricing ? "stashStop" : "stashPrices", { n: view.waiting });
+  $("stash-problem").textContent = view.problem ?? "";
   const open = new Set([...$("stash-list").querySelectorAll("details[open]")].map((d) => d.closest("li.kept").dataset.id));
   $("stash-list").replaceChildren(...list.map(row));
   for (const li of $("stash-list").children) if (open.has(li.dataset.id)) li.querySelector("details").open = true;
@@ -42,6 +55,7 @@ async function draw() {
 
 export function drawStash(state) {
   build = !!state.build && !state.build_error;
+  if (document.activeElement !== $("account")) $("account").value = state.settings.account ?? "";
   $("stash-hint").textContent = t("stashHint", { hotkey: state.settings.keep_key });
   draw();
 }
@@ -54,6 +68,22 @@ $("keep").onclick = async () => {
     $("test-result").replaceChildren();
   } catch (message) {
     $("test-result").replaceChildren(el("p", { className: "error", textContent: message }));
+  }
+};
+$("stash-prices").onclick = () => core.invoke(pricing ? "stop_prices" : "price_stash");
+$("account-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const [button, result] = [e.target.querySelector("button"), $("account-result")];
+  button.disabled = true;
+  result.classList.remove("error");
+  result.textContent = t("accountLoading");
+  try {
+    result.textContent = await core.invoke("load_offers", { account: $("account").value });
+  } catch (message) {
+    result.textContent = message;
+    result.classList.add("error");
+  } finally {
+    button.disabled = false;
   }
 };
 event.listen("stash", draw);

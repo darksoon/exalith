@@ -179,7 +179,7 @@ fn pct(old: f64, new: f64) -> f64 {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Trust {
     Low,
@@ -188,7 +188,7 @@ pub enum Trust {
 }
 
 /// Preisspanne in Exalted Orbs. Immer Angebotspreise, nie bestätigte Verkäufe.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct PriceRange {
     pub low_ex: f64,
     pub high_ex: f64,
@@ -201,7 +201,7 @@ pub struct PriceRange {
 
 impl PriceRange {
     /// Womit man rechnen darf: bei einer groben Schätzung nur mit dem schnellen Preis.
-    fn likely_ex(&self) -> f64 {
+    pub(crate) fn likely_ex(&self) -> f64 {
         match self.trust {
             Trust::Low => self.low_ex,
             _ => self.high_ex,

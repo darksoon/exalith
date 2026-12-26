@@ -1,6 +1,8 @@
 //! Ein Angebot der Handelsseite (JSON) als englischer Item-Text, den Path of Building liest.
 
 use serde_json::Value;
+use valtrix_build::game_text::item_class;
+use valtrix_build::{Item, Rarity};
 use valtrix_poe_data::item::Requirements;
 use valtrix_pricecheck::currency::{Currency, Price};
 use valtrix_pricecheck::trade::strip_markup;
@@ -19,17 +21,97 @@ pub struct Offer {
     pub needs: Requirements,
 }
 
+/// Der verlangte Preis. `None` ohne Preis oder in unbekannter Währung.
+pub fn asked(v: &Value) -> Option<Price> {
+    let price = &v["listing"]["price"];
+    Some(Price {
+        amount: price["amount"].as_f64().filter(|a| *a > 0.0)?,
+        currency: Currency::from_trade_id(price["currency"].as_str()?)?,
+    })
+}
+
 /// `None` ohne lesbaren Preis in bekannter Währung oder bei unidentifizierten Items.
 pub fn offer(v: &Value) -> Option<Offer> {
+    let price = asked(v)?;
+    let Copied {
+        name,
+        base,
+        text,
+        lines,
+    } = copied(v)?;
+    Some(Offer {
+        id: v["id"].as_str().unwrap_or_default().to_owned(),
+        name,
+        base,
+        price,
+        text,
+        lines,
+        needs: requirements(&v["item"]),
+    })
+}
+
+/// Das Item eines Angebots, als hätte man es im Spiel kopiert.
+pub struct Copied {
+    pub name: String,
+    pub base: String,
+    pub text: String,
+    pub lines: Vec<String>,
+}
+
+/// Der Text so, wie das Spiel ihn kopiert: mit Klasse und Grundwerten, die der Preischeck braucht.
+/// Path of Building verlangt dagegen die knappe Fassung aus [`copied`].
+pub fn as_in_game(v: &Value) -> Option<String> {
+    let text = copied(v)?.text;
+    let (_, rest) = text.split_once('\n')?;
+    let item = &v["item"];
+    let named = |key: &str| item[key].as_str().unwrap_or_default().to_owned();
+    let class = item_class(&Item {
+        slot: String::new(),
+        name: named("name"),
+        type_line: named("typeLine"),
+        base_type: named("baseType"),
+        rarity: Rarity::Rare,
+        icon: None,
+        item_level: None,
+        level_req: None,
+        corrupted: false,
+        mods: Vec::new(),
+        properties: Vec::new(),
+        socketed: Vec::new(),
+    });
+    let mut out: Vec<String> = class.map(|c| format!("Item Class: {c}")).into_iter().collect();
+    out.push(format!("Rarity: {}", item["rarity"].as_str().unwrap_or("Rare")));
+    let (head, rest) = rest.split_once(SEPARATOR)?;
+    out.push(head.trim_end().to_owned());
+    out.push(SEPARATOR.into());
+    let values: Vec<String> = item["properties"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| {
+            let value = p["values"][0][0].as_str()?;
+            Some(format!("{}: {value}", strip_markup(p["name"].as_str()?)))
+        })
+        .collect();
+    if !values.is_empty() {
+        out.extend(values);
+        out.push(SEPARATOR.into());
+    }
+    // Die Qualität steht jetzt schon bei den Grundwerten.
+    let rest = rest.trim_start();
+    let rest = match rest.split_once(SEPARATOR) {
+        Some((first, after)) if first.starts_with("Quality: ") => after.trim_start(),
+        _ => rest,
+    };
+    out.push(rest.to_owned());
+    Some(out.join("\n"))
+}
+
+pub fn copied(v: &Value) -> Option<Copied> {
     let item = &v["item"];
     if item["identified"] == Value::Bool(false) {
         return None;
     }
-    let price = &v["listing"]["price"];
-    let price = Price {
-        amount: price["amount"].as_f64().filter(|a| *a > 0.0)?,
-        currency: Currency::from_trade_id(price["currency"].as_str()?)?,
-    };
     let base = item["baseType"].as_str().or(item["typeLine"].as_str())?.to_owned();
     let name = item["name"].as_str().unwrap_or_default().to_owned();
     let rarity = item["rarity"].as_str().unwrap_or("Rare");
@@ -49,6 +131,22 @@ pub fn offer(v: &Value) -> Option<Offer> {
     }
     if let Some(n) = item["sockets"].as_array().map(Vec::len).filter(|n| *n > 0) {
         out.push(format!("Sockets: {}", vec!["S"; n].join(" ")));
+        out.push(SEPARATOR.into());
+    }
+    let needs = requirements(item);
+    let attributes = [(needs.str, "Str"), (needs.dex, "Dex"), (needs.int, "Int")];
+    let needs: Vec<String> = needs
+        .level
+        .map(|n| format!("Level {n}"))
+        .into_iter()
+        .chain(
+            attributes
+                .iter()
+                .filter_map(|(n, name)| Some(format!("{} {name}", (*n)?))),
+        )
+        .collect();
+    if !needs.is_empty() {
+        out.push(format!("Requires: {}", needs.join(", ")));
         out.push(SEPARATOR.into());
     }
     if let Some(level) = item["ilvl"].as_u64() {
@@ -86,14 +184,11 @@ pub fn offer(v: &Value) -> Option<Offer> {
         out.push(SEPARATOR.into());
         out.push("Corrupted".into());
     }
-    Some(Offer {
-        id: v["id"].as_str().unwrap_or_default().to_owned(),
+    Some(Copied {
         name,
         base,
-        price,
         text: out.join("\n"),
         lines,
-        needs: requirements(item),
     })
 }
 
@@ -148,6 +243,18 @@ mod tests {
         assert!(o.text.ends_with("Corrupted"));
         assert_eq!((o.needs.level, o.needs.int, o.needs.str), (Some(36), Some(64), None));
         assert_eq!(o.lines, ["+20% to Fire Resistance", "+98 to maximum Life"]);
+    }
+
+    #[test]
+    fn the_price_check_reads_every_line_of_a_listing() {
+        let text = as_in_game(&ring()).unwrap();
+        let item = valtrix_poe_data::parse_item(&text).unwrap().item;
+        assert_eq!(item.item_class.as_deref(), Some("Rings"), "{text}");
+        assert_eq!(item.rarity, Some(valtrix_poe_data::Rarity::Rare));
+        assert_eq!((item.quality, item.item_level), (Some(12), Some(41)));
+        assert_eq!((item.mods.len(), item.requirements.level), (2, Some(36)));
+        assert!(item.flags.corrupted);
+        assert_eq!(text.matches("Quality").count(), 1);
     }
 
     #[test]

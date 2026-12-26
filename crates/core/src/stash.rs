@@ -1,28 +1,82 @@
 //! „Meine Kiste“: Items, die sich der Spieler per Taste gemerkt hat, und wann sie im Build etwas bringen.
 //!
-//! Die Truhe selbst gibt GGG für PoE 2 nicht heraus. Hier steht nur, was der Spieler einzeln kopiert hat.
+//! Die Truhe selbst gibt GGG für PoE 2 nicht heraus. Hier steht, was der Spieler einzeln kopiert hat,
+//! und auf Wunsch, was er öffentlich anbietet.
+
+use std::collections::HashSet;
+use std::sync::atomic::AtomicBool;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use valtrix_poe_data::{ItemData, client_lang, parse_item};
 
-use crate::check::{Character, CheckError};
-use crate::verdict::{Fit, Reason};
+use crate::check::{Character, CheckError, Market, MarketError};
+use crate::listing::{as_in_game, asked};
+use crate::verdict::{Fit, PriceRange, Reason, Trust};
 
 /// Jedes Item wird durchgerechnet, irgendwo muss Schluss sein.
 const MOST: usize = 300;
 const MOST_CHARS: usize = 8000;
+/// So viele Tagespreise bleiben je Item stehen.
+const MOST_DAYS: usize = 60;
+const DAY: u64 = 86_400;
+/// Kleinere Schwankungen sind Rauschen.
+const TREND_FROM: f64 = 0.1;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Kept {
     pub id: u32,
     /// Der kopierte Text, wie ihn das Spiel geliefert hat.
     pub text: String,
+    /// Höchstens einer je Tag und Liga, der neueste zuletzt.
+    pub prices: Vec<Worth>,
+    /// Steht öffentlich zum Verkauf.
+    pub offer: Option<Listed>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Der Preis an einem Tag. Ohne `range` gab es nichts Vergleichbares.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Worth {
+    /// Sekunden seit 1970.
+    pub at: u64,
+    pub league: String,
+    pub range: Option<PriceRange>,
+}
+
+/// Ein eigenes Angebot auf der Handelsseite.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Listed {
+    pub id: String,
+    /// Menge und Währung, wie die Handelsseite sie nennt. Leer: ohne Preis.
+    pub price: Option<(f64, String)>,
+}
+
+/// Der Gesamtwert an einem Tag, in Divine: Exalted verlieren in jeder Liga schnell an Wert.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Day {
+    pub at: u64,
+    pub league: String,
+    pub divine: f64,
+}
+
+/// Was alles zusammen wert ist, in Exalted.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Total {
+    pub low_ex: f64,
+    pub high_ex: f64,
+    pub ex_per_divine: f64,
+    /// So viele Items haben einen Preis.
+    pub priced: usize,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Stash {
     items: Vec<Kept>,
+    /// Gesamtwert, höchstens einer je Tag und Liga.
+    days: Vec<Day>,
     /// Kennungen werden nie wieder vergeben, sonst träfe ein altes Ergebnis ein neues Item.
     last_id: u32,
 }
@@ -67,8 +121,91 @@ impl Stash {
         self.items.push(Kept {
             id,
             text: text.to_owned(),
+            ..Kept::default()
         });
         Ok(Added::New)
+    }
+
+    /// Gleicht die Kiste mit den eigenen Angeboten ab und nennt, wie viele neu sind.
+    /// `complete`: was nicht dabei ist, wird nicht mehr angeboten und verschwindet.
+    pub fn sync(&mut self, listings: &[Value], complete: bool) -> usize {
+        let mut seen: HashSet<&str> = HashSet::new();
+        let mut new = 0;
+        for v in listings {
+            let (Some(id), Some(text)) = (v["id"].as_str(), as_in_game(v)) else {
+                continue;
+            };
+            seen.insert(id);
+            let offer = Listed {
+                id: id.to_owned(),
+                price: asked(v).map(|p| (p.amount, p.currency.trade_id().to_owned())),
+            };
+            let same = |k: &Kept| k.offer.as_ref().is_some_and(|o| o.id == id);
+            if let Some(known) = self.items.iter_mut().find(|k| same(k)) {
+                known.offer = Some(offer);
+            } else if matches!(self.add(&text), Ok(Added::New))
+                && let Some(added) = self.items.last_mut()
+            {
+                added.offer = Some(offer);
+                new += 1;
+            }
+        }
+        if complete {
+            self.items
+                .retain(|k| k.offer.as_ref().is_none_or(|o| seen.contains(o.id.as_str())));
+        }
+        new
+    }
+
+    /// Die Items ohne Preis von heute.
+    pub fn unpriced(&self, league: &str, now: u64) -> impl Iterator<Item = &Kept> {
+        self.items
+            .iter()
+            .filter(move |k| k.worth(league).is_none_or(|w| w.at / DAY < now / DAY))
+    }
+
+    pub fn set_price(&mut self, id: u32, worth: Worth) {
+        if let Some(k) = self.items.iter_mut().find(|k| k.id == id) {
+            k.prices
+                .retain(|w| w.league != worth.league || w.at / DAY != worth.at / DAY);
+            k.prices.push(worth);
+            let old = k.prices.len().saturating_sub(MOST_DAYS);
+            k.prices.drain(..old);
+        }
+    }
+
+    /// Hält den Gesamtwert von heute fest.
+    pub fn note_total(&mut self, league: &str, now: u64) {
+        let t = self.total(league);
+        if t.priced == 0 || t.ex_per_divine <= 0.0 {
+            return;
+        }
+        self.days.retain(|d| d.league != league || d.at / DAY != now / DAY);
+        self.days.push(Day {
+            at: now,
+            league: league.to_owned(),
+            divine: t.high_ex / t.ex_per_divine,
+        });
+        let old = self.days.len().saturating_sub(MOST_DAYS * 4);
+        self.days.drain(..old);
+    }
+
+    /// Der Gesamtwert vom letzten Tag vor heute und wie viele Tage der her ist.
+    pub fn before(&self, league: &str, now: u64) -> Option<(f64, u64)> {
+        let earlier = |d: &&Day| d.league == league && d.at / DAY < now / DAY;
+        let d = self.days.iter().rev().find(earlier)?;
+        Some((d.divine, now / DAY - d.at / DAY))
+    }
+
+    pub fn total(&self, league: &str) -> Total {
+        let mut out = Total::default();
+        for r in self.items.iter().filter_map(|k| k.worth(league)?.range) {
+            out.low_ex += r.low_ex;
+            out.high_ex += r.likely_ex();
+            out.ex_per_divine = r.ex_per_divine;
+            out.priced += 1;
+        }
+        out
     }
 
     /// `true`, wenn es das Item gab.
@@ -79,7 +216,46 @@ impl Stash {
     }
 }
 
+/// Sekunden seit 1970.
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 impl Kept {
+    /// Fragt den Markt. Ohne lesbares Item oder ohne Vergleich bleibt der Preis leer.
+    pub fn appraise(&self, market: &Market, cancel: &AtomicBool) -> Result<Worth, MarketError> {
+        let range = match parse_item(&self.text) {
+            Ok(parsed) if !parsed.item.flags.unidentified => market.price(&parsed.item, cancel)?,
+            _ => None,
+        };
+        Ok(Worth {
+            at: now(),
+            league: market.league.clone(),
+            range,
+        })
+    }
+
+    /// Der neueste Preis in dieser Liga.
+    pub fn worth(&self, league: &str) -> Option<&Worth> {
+        self.prices.iter().rev().find(|w| w.league == league)
+    }
+
+    /// Änderung zum vorigen Preis in Divine und wie viele Tage der her ist. Grobe Schätzungen
+    /// springen von allein, sie zählen nicht.
+    pub fn trend(&self, league: &str) -> Option<(f64, u64)> {
+        let mut sure = self.prices.iter().rev().filter(|w| w.league == league).filter_map(|w| {
+            let r = w.range.filter(|r| r.trust != Trust::Low && r.ex_per_divine > 0.0)?;
+            Some((w.at, r.likely_ex() / r.ex_per_divine))
+        });
+        let (now, new) = sure.next()?;
+        if self.worth(league)?.at != now {
+            return None;
+        }
+        let (then, old) = sure.next()?;
+        let change = new / old - 1.0;
+        (change.is_finite() && change.abs() >= TREND_FROM).then_some((change, now / DAY - then / DAY))
+    }
+
     pub fn label(&self) -> Result<Label, CheckError> {
         Ok(label(&parse_item(&self.text)?.item))
     }
@@ -116,6 +292,77 @@ mod tests {
     use crate::files::{load_json, save_json};
 
     const ITEM: &str = include_str!("../tests/items/dem-schicksal-zum-trotz.txt");
+
+    fn worth(day: u64, league: &str, ex: f64, trust: Trust) -> Worth {
+        Worth {
+            at: day * DAY + 5,
+            league: league.into(),
+            range: Some(PriceRange {
+                low_ex: ex / 2.0,
+                high_ex: ex,
+                trust,
+                ex_per_divine: 100.0,
+                ex_per_chaos: None,
+            }),
+        }
+    }
+
+    #[test]
+    fn prices_stay_one_per_day_and_show_a_trend() {
+        let mut s = Stash::default();
+        s.add(ITEM).unwrap();
+        assert_eq!(s.unpriced("A", DAY).count(), 1);
+        s.set_price(1, worth(3, "A", 100.0, Trust::High));
+        s.set_price(1, worth(3, "A", 200.0, Trust::High));
+        assert_eq!(s.items()[0].prices.len(), 1);
+        assert!(s.unpriced("A", 3 * DAY + 9).next().is_none() && s.unpriced("B", 3 * DAY).next().is_some());
+        assert!(s.unpriced("A", 4 * DAY).next().is_some());
+        assert_eq!(s.items()[0].trend("A"), None);
+        s.set_price(1, worth(5, "A", 300.0, Trust::High));
+        s.set_price(1, worth(5, "B", 1.0, Trust::High));
+        assert_eq!(s.items()[0].trend("A"), Some((0.5, 2)));
+        let t = s.total("A");
+        assert_eq!((t.low_ex, t.high_ex, t.priced), (150.0, 300.0, 1));
+        s.note_total("A", 5 * DAY);
+        assert_eq!(
+            (s.before("A", 5 * DAY + 9), s.before("A", 7 * DAY)),
+            (None, Some((3.0, 2)))
+        );
+        // Eine grobe Schätzung zählt nur mit dem schnellen Preis und nie als Trend.
+        s.set_price(1, worth(6, "A", 900.0, Trust::Low));
+        assert_eq!((s.total("A").high_ex, s.items()[0].trend("A")), (450.0, None));
+        for day in 10..200 {
+            s.set_price(1, worth(day, "A", 1.0, Trust::High));
+        }
+        assert_eq!(s.items()[0].prices.len(), MOST_DAYS);
+    }
+
+    #[test]
+    fn old_files_without_prices_still_load() {
+        let old = r#"{"items":[{"id":4,"text":"x"}],"last_id":4}"#;
+        assert_eq!(serde_json::from_str::<Stash>(old).unwrap().items()[0].id, 4);
+    }
+
+    #[test]
+    fn own_listings_come_and_go() {
+        let ring = |id: &str, life: u32, price: Value| {
+            serde_json::json!({"id": id, "listing": {"price": price}, "item": {"name": "Hate Grip",
+                "typeLine": "Ruby Ring", "baseType": "Ruby Ring", "rarity": "Rare", "ilvl": 41, "identified": true,
+                "requirements": [{"name": "Level", "values": [["36", 0]]}],
+                "explicitMods": [{"description": format!("+{life} to maximum Life")}]}})
+        };
+        let mut s = Stash::default();
+        s.add(ITEM).unwrap();
+        let a = ring("a", 50, serde_json::json!({"amount": 3, "currency": "divine"}));
+        assert_eq!(s.sync(&[a.clone(), ring("b", 60, Value::Null)], true), 2);
+        assert_eq!(s.items()[1].label().unwrap().level, 36);
+        assert_eq!(s.items()[1].offer.as_ref().unwrap().price, Some((3.0, "divine".into())));
+        assert_eq!(s.items()[2].offer.as_ref().unwrap().price, None);
+        assert_eq!((s.sync(std::slice::from_ref(&a), false), s.items().len()), (0, 3));
+        // Verkauft: weg. Selbst gemerkt: bleibt.
+        assert_eq!((s.sync(&[a], true), s.items().len()), (0, 2));
+        assert_eq!((s.sync(&[], true), s.items().len()), (0, 1));
+    }
 
     #[test]
     fn items_are_kept_once_and_survive_a_restart() {

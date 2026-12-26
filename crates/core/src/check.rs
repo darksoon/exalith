@@ -1,7 +1,7 @@
 //! Verbindet Item, Build und Markt. Blockiert bei Netz und Rechnung: auf einem eigenen
 //! Thread mit [`crate::STACK_SIZE`] benutzen.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -14,6 +14,7 @@ use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
 use valtrix_pricecheck::currency::{Currency, Rates, most_common};
 use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters, StatFilter};
 pub use valtrix_pricecheck::market::MarketError;
+use valtrix_pricecheck::ratelimit::checks_available;
 use valtrix_pricecheck::session::is_unsupported_for_valuation;
 use valtrix_pricecheck::trade::TradeMarket;
 use valtrix_pricecheck::valuation::{Confidence, ValuationConfig, run_valuation};
@@ -200,6 +201,42 @@ impl Market {
 
     pub fn ex_per_divine(&self) -> Result<f64, MarketError> {
         Ok(self.rates()?.rate(Currency::Divine))
+    }
+
+    /// So viele Preisabfragen gehen gerade noch, ohne zu warten.
+    pub fn checks_left(&self) -> u32 {
+        checks_available(&self.trade.limits())
+    }
+
+    /// Alles, was ein Konto öffentlich anbietet, und ob das vollständig ist. `account` mit Nummer: `Name#1234`.
+    pub fn sold_by(&self, account: &str, cancel: &AtomicBool) -> Result<(Vec<Value>, bool), MarketError> {
+        let mut ids: Vec<String> = Vec::new();
+        let mut query = String::new();
+        let mut complete = false;
+        // Je Suche kommen höchstens 50 bis 100 Treffer: einmal von unten, einmal von oben.
+        for sort in ["asc", "desc"] {
+            let body = json!({
+                "query": {
+                    "status": {"option": "any"},
+                    "stats": [{"type": "and", "filters": []}],
+                    "filters": {"trade_filters": {"filters": {
+                        "account": {"input": account},
+                        "sale_type": {"option": "any"},
+                    }}},
+                },
+                "sort": {"price": sort},
+            });
+            let (id, total, found) = self.trade.search_ids(&body, cancel)?;
+            query = id;
+            ids.extend(found);
+            let mut seen = HashSet::new();
+            ids.retain(|id| seen.insert(id.clone()));
+            complete = ids.len() >= total;
+            if complete {
+                break;
+            }
+        }
+        Ok((self.listings(&ids, &query, false, cancel)?, complete))
     }
 
     /// `None`, wenn es keine vergleichbaren Angebote gibt.

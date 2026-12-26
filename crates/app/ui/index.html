@@ -152,6 +152,17 @@
     <div id="stash">
       <h2 data-t="stashTitle"></h2>
       <p id="stash-hint" class="hint"></p>
+      <form id="account-form" class="row">
+        <label for="account" data-t="account"></label>
+        <input id="account" autocomplete="off" spellcheck="false" placeholder="Name#1234" maxlength="60" required>
+        <button class="quiet" data-t="accountLoad"></button>
+        <p id="account-result" class="hint" role="status"></p>
+      </form>
+      <div id="stash-sum" class="row" hidden>
+        <div><strong id="stash-total"></strong><p id="stash-total-note" class="hint"></p></div>
+        <button id="stash-prices" class="quiet" type="button"></button>
+      </div>
+      <p id="stash-problem" class="error" role="status"></p>
       <ul id="stash-list" class="picks"></ul>
       <p id="stash-note" class="note" role="status"></p>
     </div>

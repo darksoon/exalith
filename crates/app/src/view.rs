@@ -10,7 +10,7 @@ use exalith_core::profile::{Profile, Sheet};
 use exalith_core::search::Found;
 use exalith_core::stash::{Added, Kept};
 use exalith_core::text::{self, Lang};
-use exalith_core::verdict::{Element, Fit, Reason, Rules, Trust, Verdict, VerdictKind, judge};
+use exalith_core::verdict::{Element, Fit, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -92,14 +92,7 @@ impl CardView {
             note,
             replaces: v.replaces.clone().filter(|_| slot.is_some()),
             slot,
-            price: v.price.map(|p| {
-                let [quick, patient] = text::quick_and_patient(&p, lang);
-                PriceView {
-                    quick,
-                    patient,
-                    rough: p.trust == Trust::Low,
-                }
-            }),
+            price: v.price.map(|p| PriceView::new(&p, lang)),
             pending,
             kept: false,
             problems: c.problems.iter().map(|p| text::problem(p, lang)).collect(),
@@ -161,6 +154,30 @@ pub struct SuggestionView {
     /// Danach wird sortiert.
     value: f64,
     url: String,
+}
+
+impl PriceView {
+    fn new(p: &PriceRange, lang: Lang) -> Self {
+        let [quick, patient] = text::quick_and_patient(p, lang);
+        Self {
+            quick,
+            patient,
+            rough: p.trust == Trust::Low,
+        }
+    }
+}
+
+/// Der Reiter „Items“: alles Gemerkte und was es zusammen wert ist.
+#[derive(Debug, Clone, Serialize)]
+pub struct StashView {
+    pub items: Vec<KeptView>,
+    pub total: Option<String>,
+    pub total_note: String,
+    /// So viele Items warten noch auf ihren Preis von heute.
+    pub waiting: usize,
+    /// Die Preise werden gerade geholt.
+    pub pricing: bool,
+    pub problem: Option<String>,
 }
 
 impl SuggestionView {
@@ -546,6 +563,12 @@ pub struct KeptView {
     reasons: Vec<Line>,
     /// `Ab Stufe 45`, sonst sofort.
     when: Option<String>,
+    price: Option<PriceView>,
+    /// Gesucht, aber nichts Vergleichbares gefunden.
+    no_price: bool,
+    trend: Option<Line>,
+    /// Der eigene Preis, wenn das Item zum Verkauf steht.
+    asking: Option<String>,
     #[serde(skip)]
     order: (u8, u32, f64),
 }
@@ -570,8 +593,24 @@ impl KeptView {
             slot: verdict.as_ref().and_then(|v| slot(v, lang)),
             reasons: verdict.map(|v| lines(&v.reasons, lang)).unwrap_or_default(),
             when: text::wear_from(label.level, level, lang),
+            price: None,
+            no_price: false,
+            trend: None,
+            asking: kept.offer.as_ref().map(|o| text::asking(o, lang)),
             order: (u8::from(!better), later, -score),
         })
+    }
+
+    /// Dazu der Preis in dieser Liga.
+    pub fn with_price(mut self, kept: &Kept, league: &str, lang: Lang) -> Self {
+        let worth = kept.worth(league);
+        self.price = worth.and_then(|w| w.range.as_ref()).map(|p| PriceView::new(p, lang));
+        self.no_price = worth.is_some_and(|w| w.range.is_none());
+        self.trend = kept.trend(league).map(|t| Line {
+            text: text::trend(t, lang),
+            good: t.0 > 0.0,
+        });
+        self
     }
 
     /// Erst was sofort hilft, dann was mit der Stufe kommt, dann der Rest.

@@ -30,6 +30,8 @@ pub struct Settings {
     pub log_path: String,
     /// Beim Start auf GitHub nach einer neuen Version sehen.
     pub find_updates: bool,
+    /// Eigenes Konto auf der Handelsseite, `Name#1234`, für die eigenen Angebote.
+    pub account: String,
     /// Der geladene Build als PoB-XML.
     pub build: Option<String>,
     /// Datei von Path of Building, der die App folgt. Leer: keiner.
@@ -52,6 +54,7 @@ impl Default for Settings {
             read_log: false,
             log_path: String::new(),
             find_updates: true,
+            account: String::new(),
             build: None,
             build_file: String::new(),
         }

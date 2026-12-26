@@ -185,7 +185,22 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 #stash { grid-column: 1 / -1; padding-top: 24px; border-top: 1px solid var(--line); }
 #stash .hint { margin-top: 6px; }
 #stash .note { margin-top: 12px; }
-.kept { display: grid; grid-template-columns: 1fr 250px auto; gap: 4px 22px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 14px 18px; }
+#account-form { margin-top: 16px; gap: 10px 12px; }
+#account-form label { font-weight: 500; }
+#account-form input { width: 200px; }
+#account-form .hint { margin: 0; flex-basis: 100%; }
+#account-form .hint:empty { display: none; }
+#stash-sum { margin-top: 18px; justify-content: space-between; }
+#stash-sum[hidden] { display: none; }
+#stash-sum strong { font-size: 24px; line-height: 1.2; color: var(--ember); }
+#stash-sum .hint { margin-top: 2px; }
+.kept .worth { font-size: 15px; color: var(--muted); }
+.kept .asking { font-size: 15px; }
+.worth .prices { gap: 0 14px; grid-template-columns: auto 1fr; }
+.worth .prices dd { font-size: 18px; white-space: nowrap; }
+.worth .up { color: var(--good); }
+.worth .down { color: var(--warn); }
+.kept { display: grid; grid-template-columns: 1fr 210px 210px auto; gap: 4px 22px; align-items: start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 14px 18px; }
 .kept h3 { font-size: 18px; line-height: 1.25; font-weight: 600; }
 .kept .base, .kept details { color: var(--muted); font-size: 15px; }
 .kept summary { cursor: pointer; width: fit-content; }
@@ -193,4 +208,4 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 .kept .close { background: none; border: 0; font-size: 22px; line-height: 1; padding: 4px 9px; border-radius: 6px; color: var(--muted); }
 .kept .close:hover { background: var(--raised); color: var(--text); }
 @media (max-width: 900px) { .top { flex-wrap: wrap; gap: 8px 18px; } nav { order: 3; flex: 1 0 100%; overflow-x: auto; } #build-chip { margin-left: auto; } }
-@media (max-width: 760px) { .kept { grid-template-columns: 1fr auto; } .kept .rating { grid-column: 1 / -1; grid-row: 2; } .drop { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .kept { grid-template-columns: 1fr auto; } .kept .rating, .kept .worth { grid-column: 1 / -1; } .kept .close { grid-row: 1; grid-column: 2; } .drop { grid-template-columns: 1fr; } }
