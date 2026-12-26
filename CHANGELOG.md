@@ -19,6 +19,7 @@
 - **Attribute stimmen:** Was ein Item selbst an Stärke, Geschick oder Intelligenz gibt, zählt nicht mehr für seine eigene Anforderung. Exalith warnt auch, wenn nach dem Tausch ein anderes Item nicht mehr tragbar wäre, und der Planer schlägt so etwas nicht mehr vor.
 - **Ehrlichere Preise:** Gibt es ebenso gute Items billiger, zieht ein einzelner Wunschpreis die Schätzung nicht mehr hoch. Ist der obere Preis nur geraten, steht dort „unklar“.
 - Der Berater empfiehlt keine Boni mehr, die ohne Mana nicht wirken.
+- **Tafeln haben jetzt einen Preis:** Mit deutschem Spiel fand Exalith für sie keine Angebote. Der Hinweis auf Path of Building ist dort weg.
 
 ### English
 
@@ -37,6 +38,7 @@
 - **Attributes are right:** strength, dexterity or intelligence an item gives no longer counts towards its own requirement. Exalith also warns you when another item could no longer be worn after the swap, and the planner no longer suggests such items.
 - **More honest prices:** if items just as good are listed for less, a single hopeful price no longer pushes the estimate up. If the upper price is only a guess, it says “unclear”.
 - The advisor no longer recommends bonuses that do nothing without mana.
+- **Tablets now have a price:** with a German game client, Exalith found no offers for them. The note about Path of Building is gone there.
 
 ## 0.1.4 (Beta)
 

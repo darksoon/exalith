@@ -297,6 +297,8 @@ pub enum Hint {
     NotCalculable,
     /// Passt an keinen Platz des Builds.
     NoSlot,
+    /// Gar keine Ausrüstung: Tafeln, Prüfungsmünzen, Fruchtkeime.
+    NotGear,
     /// Die Währungsbörse handelt es, der Preis gilt für den ganzen Stapel.
     Exchange { amount: u32 },
 }

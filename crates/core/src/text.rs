@@ -284,6 +284,11 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
     }
 }
 
+/// Für alles, was keine Ausrüstung ist: ohne Preis bleibt nichts zu sagen.
+pub fn no_price(lang: Lang) -> String {
+    lang.pick("Dafür finde ich keinen Preis.", "I can't find a price for this.")
+}
+
 /// Ein Satz, wenn das Urteil keine Gründe nennt.
 pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
     if let Some(Hint::Exchange { amount }) = v.hint {
@@ -313,6 +318,10 @@ pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
                 "Flasks and charms can't be calculated in your build.",
             ),
             Hint::Exchange { .. } => return None,
+            Hint::NotGear => (
+                "Keine Ausrüstung, hier zählt nur der Preis.",
+                "Not equipment, so only the price matters.",
+            ),
             Hint::NoSlot => (
                 "Passt an keinen Platz in deinem Build.",
                 "Doesn't fit any slot in your build.",

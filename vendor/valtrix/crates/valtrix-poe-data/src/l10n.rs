@@ -606,7 +606,7 @@ fn utf8_len(first: u8) -> usize {
 
 /// A trailing ASCII marker the game adds in every language: `(implicit)`, `(rune)`,
 /// `(enchant)`, `(crafted)`, `(fractured)`, `(desecrated)`, `(augmented)`, `(unmet)`.
-fn split_marker(line: &str) -> (&str, Option<&str>) {
+pub(crate) fn split_marker(line: &str) -> (&str, Option<&str>) {
     if line.ends_with(')')
         && let Some(open) = line.rfind(" (")
     {

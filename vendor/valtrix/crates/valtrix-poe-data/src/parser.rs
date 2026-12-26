@@ -138,9 +138,15 @@ fn parse_english(text: &str) -> Result<ParseResult, ParseError> {
             continue;
         }
 
-        if seen_item_level && !advanced && !explicit_plain_taken && is_mod_bearing(&item) {
+        if seen_item_level
+            && !advanced
+            && !explicit_plain_taken
+            && is_mod_bearing(&item)
+            && item.rarity != Some(Rarity::Normal)
+        {
             // Plain format: the first untagged block after the item level holds explicit
-            // (or unique) mods. Later untagged blocks are flavour / usage text.
+            // (or unique) mods. Later untagged blocks are flavour / usage text, and so is the
+            // first one of a normal item: it has no explicit mods.
             explicit_plain_taken = true;
             let kind = if item.rarity == Some(Rarity::Unique) {
                 ModKind::Unique

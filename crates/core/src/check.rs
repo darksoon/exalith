@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 pub use valtrix_pobcalc::TreeFit;
 use valtrix_pobcalc::{Engine, GroupCalc, SlotCompare, Stats};
 use valtrix_poe_data::item::{ModKind, Rarity, Requirements};
+use valtrix_poe_data::trade_data::category_for_class;
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
 use valtrix_pricecheck::currency::{Currency, Rates, most_common};
 use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters, StatFilter};
@@ -507,6 +508,12 @@ pub(crate) fn calculable(slot: &str) -> bool {
     !slot.starts_with("Flask") && !slot.starts_with("Charm")
 }
 
+/// Kann man anlegen oder in den Baum setzen.
+fn is_gear(item: &ItemData) -> bool {
+    let category = item.item_class.as_deref().and_then(category_for_class);
+    category.is_some_and(|c| !c.starts_with("map.") && !c.starts_with("sanctum."))
+}
+
 pub(crate) fn pob(e: impl std::fmt::Display) -> CheckError {
     CheckError::Pob(e.to_string())
 }
@@ -562,17 +569,27 @@ pub fn check(
     let item = parse_item(text)?.item;
     let mut problems = Vec::new();
 
+    let gear = is_gear(&item);
     let map = item.item_class.as_deref().is_some_and(|c| c.starts_with("Waystone"));
     let waystone = character
         .filter(|_| map)
         .and_then(|c| c.waystone(text).map_err(|e| problems.push(e)).ok()?);
     // Unidentifizierte Items haben keine Werte: PoB würde sie als leer und damit schlecht einstufen.
-    let fits = character
-        .filter(|_| !item.flags.unidentified && !map)
-        .and_then(|c| c.fits(&english, &item.requirements).map_err(|e| problems.push(e)).ok());
+    let fits = character.filter(|_| !item.flags.unidentified && !map).and_then(|c| {
+        match c.fits(&english, &item.requirements) {
+            Ok(fits) if gear || !fits.is_empty() => Some(fits),
+            Err(e) if gear => {
+                problems.push(e);
+                None
+            }
+            // Dass Path of Building es nicht kennt, ist hier kein Fehler.
+            _ => None,
+        }
+    });
     let hint = match (&fits, character) {
         _ if item.flags.unidentified => Some(Hint::Unidentified),
         _ if map => Some(Hint::Waystone),
+        (None, _) if !gear => Some(Hint::NotGear),
         (Some(f), _) if f.is_empty() => Some(Hint::NoSlot),
         (Some(f), _) if !f.iter().any(|f| calculable(&f.slot)) => Some(Hint::NotCalculable),
         (Some(_), Some(c)) if !c.has_damage => Some(Hint::NoDamageSkill),

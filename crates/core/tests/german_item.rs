@@ -103,3 +103,22 @@ fn unmet_requirements_and_flasks_are_named() {
         assert_eq!((v.kind, v.hint), (VerdictKind::Unknown, Some(Hint::NotCalculable)));
     });
 }
+
+/// Zwei Zeilen, aber eine Eigenschaft: einzeln kennt sie die Übersetzung nicht.
+#[test]
+fn a_german_tablet_reads_like_the_english_one() {
+    let german = "Gegenstandsklasse: Tafel\nSeltenheit: Normal\nAbgrund-Tafel\n--------\nGegenstandsstufe: 79\n--------\n\
+        Fügt einer Karte Abgründe hinzu (implicit)\n10 Nutzungen übrig (implicit)\n--------\n\
+        Kann in einem persönlichen Kartenapparat verwendet werden, um einer Karte Modifikatoren hinzuzufügen.\n";
+    let checked = check(german, None, None, Rules::default(), &AtomicBool::new(false)).unwrap();
+    let lines: Vec<&str> = checked
+        .item
+        .mods
+        .iter()
+        .flat_map(|m| &m.lines)
+        .map(|l| l.text.as_str())
+        .collect();
+    assert_eq!(lines, ["Adds Abysses to a Map", "10 uses remaining"]);
+    assert_eq!(checked.verdict.hint, Some(Hint::NotGear));
+    assert!(checked.problems.is_empty());
+}

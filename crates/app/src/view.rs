@@ -10,7 +10,7 @@ use exalith_core::profile::{Profile, Sheet};
 use exalith_core::search::Found;
 use exalith_core::stash::{Added, Kept};
 use exalith_core::text::{self, Lang};
-use exalith_core::verdict::{Element, Fit, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
+use exalith_core::verdict::{Element, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use serde::Serialize;
 
 use crate::cloud::CloudView;
@@ -85,7 +85,11 @@ impl CardView {
                 v.kind,
                 text::headline(v.kind, lang),
                 lines(&v.reasons, lang),
-                text::note(v, lang),
+                if v.hint == Some(Hint::NotGear) && v.price.is_none() && !pending && c.problems.is_empty() {
+                    Some(text::no_price(lang))
+                } else {
+                    text::note(v, lang)
+                },
             ),
         };
         Self {

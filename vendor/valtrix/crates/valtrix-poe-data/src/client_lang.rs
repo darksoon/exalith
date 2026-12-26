@@ -172,7 +172,7 @@ fn translate(text: &str, lang: ClientLang) -> String {
         if i == 0 {
             out.extend(header(section, lang));
         } else {
-            out.extend(section.iter().map(|l| line(l, lang)));
+            out.extend(lines(section, lang));
         }
     }
     out.join("\n")
@@ -404,6 +404,36 @@ const FLAG_KEYS: &[&str] = &[
     "UNMODIFIABLE",
     "SANCTIFIED",
 ];
+
+/// The lines of one section. Some modifiers span several lines and only translate as a
+/// whole (a tablet's "Adds Abysses to a Map" with its "10 uses remaining").
+fn lines(section: &[&str], lang: ClientLang) -> Vec<String> {
+    let mut out = Vec::with_capacity(section.len());
+    let mut rest = section;
+    while let Some(first) = rest.first() {
+        let whole = (2..=rest.len().min(4)).rev().find_map(|n| joined(&rest[..n], lang));
+        let taken = whole.as_ref().map_or(1, Vec::len);
+        match whole {
+            Some(whole) => out.extend(whole),
+            None => out.push(line(first, lang)),
+        }
+        rest = &rest[taken..];
+    }
+    out
+}
+
+/// Several lines as one modifier, each with its own marker. `None` if they are not one.
+fn joined(lines: &[&str], lang: ClientLang) -> Option<Vec<String>> {
+    let (bodies, markers): (Vec<_>, Vec<_>) = lines.iter().map(|l| l10n::split_marker(l)).unzip();
+    let english = l10n::english_stat(&bodies.join("\n"), lang.text_col()?)?;
+    let english: Vec<&str> = english.split('\n').collect();
+    (english.len() == lines.len()).then(|| {
+        let marked = english.iter().zip(markers);
+        marked
+            .map(|(l, marker)| marker.map_or_else(|| (*l).to_owned(), |m| format!("{l} {m}")))
+            .collect()
+    })
+}
 
 fn line(l: &str, lang: ClientLang) -> String {
     if l.starts_with('{') && l.ends_with('}') {
