@@ -71,6 +71,20 @@ export function acts(lang) {
   });
 }
 
+const ATLAS = [["Main", "atlasMain"], ["Breach", "atlasBreach"], ["Ritual", "atlasRitual"], ["Delirium", "atlasDelirium"], ["Abyss", "atlasAbyss"], ["Expedition", "atlasExpedition"], ["Incursion", "atlasIncursion"]];
+
+export function atlas(lang) {
+  return layout({
+    lang, path: "/atlas/", title: t("atlasTitle", lang), desc: t("atlasLead", lang), index: true, scripts: ["/atlas.js"], page: "atlas",
+    body: html`<section class="in head"><h1>${t("atlasTitle", lang)}</h1><p>${t("atlasLead", lang)}</p></section>
+<section class="in"><div id="trees" class="phases" role="group" aria-label="${t("atlasTrees", lang)}">${ATLAS.map(([id, key]) => html`<button type="button" data-tree="${id}" aria-pressed="${id === "Main" ? "true" : "false"}">${t(key, lang)} <small></small></button>`)}</div>
+<div id="goals" class="goals" role="group" aria-label="${t("atlasGoal", lang)}" hidden><span>${t("atlasGoal", lang)}</span>${["maps", "bosses", "chests"].map((id) => html`<button type="button" data-goal="${id}" aria-pressed="${id === "maps" ? "true" : "false"}">${t(`atlas_${id}`, lang)}</button>`)}</div></section>
+<section class="in atlasgrid"><div id="atlas" class="atlasmap"><p class="status" id="state" role="status">${t("atlasLoading", lang)}</p></div>
+<div class="atlasside"><article id="next" aria-live="polite" hidden></article><h2>${t("atlasThen", lang)}</h2><ol id="steps"></ol></div></section>
+<section class="in"><p class="small">${t("atlasNote", lang)}</p><p><button class="plainlink" id="reset">${t("atlasReset", lang)}</button></p></section>`,
+  });
+}
+
 // Was der Autor je Akt rät, dazu die festen Belohnungen.
 const campaign = (guide, lang) => html`<ol class="road">${[1, 2, 3, 4, 5, 6].map((act) => {
   const here = ACTS.filter((one) => one.act === act && ["bonus", "points"].includes(one.kind));
@@ -113,7 +127,7 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/atlas/">${t("atlas", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
