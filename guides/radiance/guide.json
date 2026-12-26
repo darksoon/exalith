@@ -1,0 +1,126 @@
+{
+ "id": "radiance27",
+ "order": 1,
+ "patch": "1.0.1",
+ "updated": "2026-12-27T00:00:00Z",
+ "tags": [
+  "easy",
+  "maps",
+  "cheap"
+ ],
+ "skill": "Radiance",
+ "de": {
+  "title": "Strahlendes Licht: Schamane, der nur läuft",
+  "about": "Du läufst, und alles um dich herum brennt. [[Radiance]] kommt vom Helm [[Radiant Grief]] und läuft dauerhaft, du brauchst **keine Angriffstaste**. Der Stab [[The Searing Touch]] lässt das Feuer auf andere Gegner überspringen.\n\nVon elf Aszendenzen, die wir mit denselben Teilen gerechnet haben, liegt der Schamane klar vorn.",
+  "card": {
+   "text": "Hinlaufen, alles brennt. Keine Angriffstaste, zwei billige einzigartige Teile reichen zum Start.",
+   "facts": [
+    [
+     "Tasten",
+     "keine"
+    ],
+    [
+     "Spielbar ab",
+     "Stufe 16"
+    ],
+    [
+     "Boss, Stufe 85",
+     50325
+    ],
+    [
+     "EHP, Stufe 85",
+     9038
+    ]
+   ]
+  },
+  "pros": [
+   "Keine Angriffstaste, sehr entspannt",
+   "Ab Stufe 16 spielbar",
+   "Der Schaden wirkt auf alle Gegner um dich herum",
+   "Kern sind einzigartige Teile, keine perfekten seltenen"
+  ],
+  "cons": [
+   "Schwächer gegen Bosse als unsere anderen beiden Builds",
+   "Du musst nah heran, der Radius ist nur gut 3 Meter",
+   "Bosse bis etwa Stufe 30 dauern lange"
+  ],
+  "play": "- **Laufen:** [[Radiance]] trifft alles in etwa 3,2 bis 3,5 Metern.\n- [[Blasphemy]] mit [[Elemental Weakness]] läuft ab Stufe 40 mit und schwächt die Gegner.\n- **Bei Bossen:** Setz zusätzlich die [[Solar Orb]] vom Stab und bleib in der Nähe.\n- Weich großen Schlägen aus und lauf danach sofort wieder heran.",
+  "gear": "### Das brauchst du\n- **Helm:** [[Radiant Grief]]. Ohne ihn gibt es den Build nicht.\n- **Stab:** [[The Searing Touch]] mit zwei [[Desert Rune]]. Die Runen allein heben den Schaden auf Stufe 85 von 37.000 auf 50.000.\n- **Amulett:** [[Igniferis]].\n\nAlle drei gab es am 27.12.2026 für höchstens 1 Chaossphäre.\n\n- **Rest:** selten, mit Leben und Resistenzen.\n\n### Später besser\n- [[Fireflower]] statt [[Igniferis]] ab Stufe 52, am besten mit +3 oder +4: Der Schaden auf Stufe 85 steigt auf rund 75.000 oder 87.000. Achtung: Jede Entzündung kostet dich etwas Leben, und dir fehlen danach 19 % Feuerresistenz. Gleich die aus und teste es erst in leichten Karten.\n- [[Solerai's Radiance]] bringt nur etwa 3 % Schaden und kostet rund 1.300 EHP. Ein guter seltener Gürtel ist meistens besser.",
+  "stages": [
+   {
+    "title": "Stufe 20",
+    "text": "**294 Schaden am Boss, 420 an normalen Gegnern, 1.644 EHP.**\nHilfsgemmen: [[Searing Flame I]], [[Swift Affliction I]]. Nimm bei Bossen immer die [[Solar Orb]] dazu. Kälte- und Blitzresistenz sind hier noch unter 75 %."
+   },
+   {
+    "title": "Stufe 40",
+    "text": "**2.640 am Boss, 4.203 an normalen Gegnern, 4.145 EHP.** Du musst keinen Punkt umlegen.\nAszendenz: erst [[Turning of the Seasons]], dann [[Wisdom of the Maji]]. Die zweite weckt die versteckten Werte deiner Runen. Neu sind [[Mind Over Matter]], [[Blasphemy]] und [[Elemental Weakness]]."
+   },
+   {
+    "title": "Stufe 65",
+    "text": "**20.864 am Boss, 33.733 an normalen Gegnern, 6.374 EHP.** Drei Punkte umlegen.\nHilfsgemmen: [[Searing Flame III]], [[Swift Affliction I]], [[Ignite II]]. Chaosresistenz ist mit 26 % noch die Schwachstelle."
+   },
+   {
+    "title": "Stufe 85",
+    "text": "**50.325 am Boss, 84.016 an normalen Gegnern, 9.038 EHP.** Kein Punkt umzulegen.\nDazu kommen [[Reactive Growth]], [[Ignite III]] und [[Fire Attunement]]."
+   }
+  ],
+  "more": "### Vor Stufe 16\nMit [[Rolling Magma]] oder [[Fireball]] kommst du gut bis zum Wechsel. Diesen Teil haben wir nicht gerechnet.\n\n### So haben wir gerechnet\nAlle Zahlen kommen aus Path of Building, gegen einen normalen Boss auf Charakterstufe, ohne Schock, Ladungen oder andere Boni aus dem Kampf. Die seltenen Teile sind Zielwerte mit mittleren Werten: So gut passende Teile findest du nicht sofort. Path of Building speichert nur eine Charakterstufe. Wenn du dort eine frühere Etappe ansiehst, stell die Stufe oben von Hand um, sonst stimmen die Zahlen nicht."
+ },
+ "en": {
+  "title": "Radiance: the shaman who just walks",
+  "about": "You walk, and everything around you burns. [[Radiance]] comes from the helmet [[Radiant Grief]] and is always on, so you need **no attack button**. The staff [[The Searing Touch]] makes the fire jump to other enemies.\n\nOf eleven ascendancies we calculated with the same items, the Shaman is clearly ahead.",
+  "card": {
+   "text": "Walk up, everything burns. No attack button, two cheap uniques are enough to start.",
+   "facts": [
+    [
+     "Buttons",
+     "none"
+    ],
+    [
+     "Playable from",
+     "level 16"
+    ],
+    [
+     "Boss, level 85",
+     50325
+    ],
+    [
+     "EHP, level 85",
+     9038
+    ]
+   ]
+  },
+  "pros": [
+   "No attack button, very relaxed",
+   "Playable from level 16",
+   "The damage hits every enemy around you",
+   "Built on uniques, not on perfect rares"
+  ],
+  "cons": [
+   "Weaker against bosses than our other two builds",
+   "You have to get close, the radius is just over 3 metres",
+   "Bosses take a long time until about level 30"
+  ],
+  "play": "- **Walk:** [[Radiance]] hits everything within about 3.2 to 3.5 metres.\n- [[Blasphemy]] with [[Elemental Weakness]] runs along from level 40 and weakens enemies.\n- **On bosses:** also place the [[Solar Orb]] from the staff and stay close.\n- Dodge big hits, then walk straight back in.",
+  "gear": "### What you need\n- **Helmet:** [[Radiant Grief]]. Without it there is no build.\n- **Staff:** [[The Searing Touch]] with two [[Desert Rune]]. The runes alone raise damage at level 85 from 37,000 to 50,000.\n- **Amulet:** [[Igniferis]].\n\nAll three cost 1 Chaos Orb or less on 27 December 2026.\n\n- **The rest:** rares with life and resistances.\n\n### Better later\n- [[Fireflower]] instead of [[Igniferis]] from level 52, ideally with +3 or +4: damage at level 85 rises to about 75,000 or 87,000. Careful: every ignite costs you some life, and you lose 19% fire resistance. Make up for it and try it in easy maps first.\n- [[Solerai's Radiance]] adds only about 3% damage and costs around 1,300 EHP. A good rare belt is usually better.",
+  "stages": [
+   {
+    "title": "Stufe 20",
+    "text": "**294 damage on bosses, 420 on normal enemies, 1,644 EHP.**\nSupports: [[Searing Flame I]], [[Swift Affliction I]]. Always add the [[Solar Orb]] on bosses. Cold and lightning resistance are still below 75% here."
+   },
+   {
+    "title": "Stufe 40",
+    "text": "**2,640 on bosses, 4,203 on normal enemies, 4,145 EHP.** No points to move.\nAscendancy: first [[Turning of the Seasons]], then [[Wisdom of the Maji]]. The second one wakes the hidden stats of your runes. New are [[Mind Over Matter]], [[Blasphemy]] and [[Elemental Weakness]]."
+   },
+   {
+    "title": "Stufe 65",
+    "text": "**20,864 on bosses, 33,733 on normal enemies, 6,374 EHP.** Move three points.\nSupports: [[Searing Flame III]], [[Swift Affliction I]], [[Ignite II]]. Chaos resistance is still the weak spot at 26%."
+   },
+   {
+    "title": "Stufe 85",
+    "text": "**50,325 on bosses, 84,016 on normal enemies, 9,038 EHP.** No points to move.\nAdd [[Reactive Growth]], [[Ignite III]] and [[Fire Attunement]]."
+   }
+  ],
+  "more": "### Before level 16\n[[Rolling Magma]] or [[Fireball]] will carry you to the switch. We did not calculate this part.\n\n### How we calculated\nAll numbers come from Path of Building, against a normal boss at character level, without shock, charges or other bonuses from combat. The rare items are targets with average rolls: you will not find pieces that fit this well right away. Path of Building stores only one character level. If you look at an earlier stage there, change the level at the top by hand, otherwise the numbers are off."
+ }
+}

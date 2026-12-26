@@ -455,3 +455,16 @@ body.stash .head { padding-bottom: 0; }
   #next { order: -1; }
   .atlasside h2 { margin: 0 0 -26px; }
 }
+
+/* Empfohlene Builds */
+.picks { list-style: none; margin: 22px 0 64px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.picks li { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s; }
+.picks li:hover, .picks li:focus-within { border-color: var(--ember); }
+.picks h3 { font-size: 27px; line-height: 1.15; margin: 0; }
+.picks h3 a { text-decoration: none; }
+.picks h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.picks p { margin: 0; font-size: 18px; line-height: 1.45; }
+.picks .who { font-size: 16px; }
+.picks dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.picks dt { color: var(--muted); font-size: 15px; }
+.picks dd { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; }

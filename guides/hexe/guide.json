@@ -1,0 +1,126 @@
+{
+ "id": "bonestorm7",
+ "order": 2,
+ "patch": "1.0.1",
+ "updated": "2026-12-27T00:00:00Z",
+ "tags": [
+  "easy",
+  "maps",
+  "bosses"
+ ],
+ "skill": "Bonestorm",
+ "de": {
+  "title": "Knochensturm: Hexe mit einer Taste",
+  "about": "Halten, zielen, loslassen: [[Bonestorm]] sammelt Knochenstacheln und jagt sie als Salve los. Das ist deine **einzige Angriffstaste**, vom ersten Akt bis in die Karten. Als Lich trägst du dazu einen dicken Energieschild.",
+  "card": {
+   "text": "Halten, zielen, loslassen. Eine Taste, starke Salven und ein dicker Energieschild.",
+   "facts": [
+    [
+     "Tasten",
+     "eine"
+    ],
+    [
+     "Spielbar ab",
+     "Stufe 14"
+    ],
+    [
+     "Boss, Stufe 85",
+     136247
+    ],
+    [
+     "EHP, Stufe 85",
+     14366
+    ]
+   ]
+  },
+  "pros": [
+   "Nur eine Angriffstaste",
+   "Ab Stufe 14 spielbar, fast ohne Umskillen",
+   "Angriff aus der Entfernung",
+   "Gute EHP ab Stufe 65"
+  ],
+  "cons": [
+   "Du musst zielen, große Gruppen dauern länger",
+   "Bis Stufe 40 recht dünn",
+   "Der Stab wird später das teuerste Teil"
+  ],
+  "play": "- **Halten** sammelt Stacheln, **Loslassen** feuert die Salve.\n- **In Karten:** Tausch eine Hilfsgemme gegen [[Chain II]], ab Stufe 85 gegen [[Chain III]]. So springen Stacheln weiter. Tun sie das bei dir nicht, nimm [[Pierce II]].\n- **Bei Bossen:** Tausch zurück. Welche Gemme das ist, steht bei jeder Etappe. Bei den Gemmen ist die Kartenfassung als abgeschaltet markiert.\n- Der Rest läuft von selbst: [[Ravenous Swarm]], [[Arctic Armour]] und [[Alchemist's Boon]].",
+  "gear": "### Der Stab zählt am meisten\n1. Mehr Zauberschaden\n2. + zur Stufe aller physischen Zauberfertigkeiten\n3. Kritische Trefferchance und kritischer Schaden für Zauber\n\n### Der Rest\n- **Amulett:** + zur Stufe aller Projektilfertigkeiten, Zauberschaden, Leben\n- **Helm und Handschuhe:** Leben, Energieschild, kritische Trefferchance\n- **Rüstung und Schuhe:** Leben, Energieschild, Resistenzen, auf den Schuhen Tempo\n- **Ringe:** Leben, Zauberschaden, fehlende Resistenzen",
+  "stages": [
+   {
+    "title": "Stufe 20",
+    "text": "**1.093 Schaden, 1.537 EHP.**\nBoss: [[Considered Casting]], [[Brutality II]]. Karten: [[Chain I]] statt [[Brutality II]].\nDauerhaft: [[Ravenous Swarm]]."
+   },
+   {
+    "title": "Stufe 40",
+    "text": "**8.309 am Boss, 3.885 EHP.** Kein Punkt umzulegen.\nAszendenz: [[Necromantic Conduit]]. Im Baum kommt [[Mind Over Matter]] dazu.\nBoss: zusätzlich [[Deliberation]]. Karten: [[Chain II]] statt [[Deliberation]].\nDauerhaft: dazu [[Arctic Armour]]."
+   },
+   {
+    "title": "Stufe 65",
+    "text": "**46.578 am Boss, 36.580 in der Kartenfassung, 10.188 EHP.** Zwei Punkte umlegen.\nAszendenz: [[Blackened Heart]]. Ab hier trägt der Energieschild dich richtig.\nDauerhaft: dazu [[Alchemist's Boon]]."
+   },
+   {
+    "title": "Stufe 85",
+    "text": "**136.247 am Boss, 112.835 in der Kartenfassung, 14.366 EHP.** Acht Punkte umlegen.\nAszendenz: [[Soulless Form]].\nBoss: fünfte Gemme [[Heavy Projectiles II]]. Karten: dafür [[Chain III]]."
+   }
+  ],
+  "more": "### Vor Stufe 14\n[[Fireball]] ab Stufe 6 passt zum selben Stab und Baum. Diesen Teil haben wir nicht gerechnet.\n\n### Lieber mehr Fläche?\n[[Fireball]] als Infernalistin trifft größere Gruppen und kommt auf Stufe 85 auf rund 116.000 am Boss.\n\n### So haben wir gerechnet\nAlle Zahlen kommen aus Path of Building, gegen einen normalen Boss auf Charakterstufe, ohne Schock, Ladungen oder andere Boni aus dem Kampf. Die seltenen Teile sind Zielwerte mit mittleren Werten: So gut passende Teile findest du nicht sofort. Ob die Stacheln nach ihrer Explosion wirklich weiterspringen, konnten wir nicht prüfen. Path of Building speichert nur eine Charakterstufe. Wenn du dort eine frühere Etappe ansiehst, stell die Stufe oben von Hand um, sonst stimmen die Zahlen nicht."
+ },
+ "en": {
+  "title": "Bonestorm: a one-button witch",
+  "about": "Hold, aim, release: [[Bonestorm]] gathers bone spikes and fires them as a volley. That is your **only attack button**, from the first act into maps. As a Lich you also carry a thick energy shield.",
+  "card": {
+   "text": "Hold, aim, release. One button, strong volleys and a thick energy shield.",
+   "facts": [
+    [
+     "Buttons",
+     "one"
+    ],
+    [
+     "Playable from",
+     "level 14"
+    ],
+    [
+     "Boss, level 85",
+     136247
+    ],
+    [
+     "EHP, level 85",
+     14366
+    ]
+   ]
+  },
+  "pros": [
+   "Only one attack button",
+   "Playable from level 14, almost no respec",
+   "Attacks from range",
+   "Good EHP from level 65"
+  ],
+  "cons": [
+   "You have to aim, big packs take longer",
+   "Rather squishy until level 40",
+   "The staff becomes the most expensive piece later"
+  ],
+  "play": "- **Hold** to gather spikes, **release** to fire the volley.\n- **In maps:** swap one support for [[Chain II]], from level 85 for [[Chain III]]. Spikes then jump on. If they don't for you, use [[Pierce II]].\n- **On bosses:** swap back. Each stage says which gem it is. In the gem list the map setup is marked as disabled.\n- The rest runs by itself: [[Ravenous Swarm]], [[Arctic Armour]] and [[Alchemist's Boon]].",
+  "gear": "### The staff matters most\n1. More spell damage\n2. + to level of all physical spell skills\n3. Critical hit chance and critical damage for spells\n\n### The rest\n- **Amulet:** + to level of all projectile skills, spell damage, life\n- **Helmet and gloves:** life, energy shield, critical hit chance\n- **Body armour and boots:** life, energy shield, resistances, movement speed on boots\n- **Rings:** life, spell damage, missing resistances",
+  "stages": [
+   {
+    "title": "Stufe 20",
+    "text": "**1,093 damage, 1,537 EHP.**\nBoss: [[Considered Casting]], [[Brutality II]]. Maps: [[Chain I]] instead of [[Brutality II]].\nAlways on: [[Ravenous Swarm]]."
+   },
+   {
+    "title": "Stufe 40",
+    "text": "**8,309 on bosses, 3,885 EHP.** No points to move.\nAscendancy: [[Necromantic Conduit]]. [[Mind Over Matter]] joins in the tree.\nBoss: add [[Deliberation]]. Maps: [[Chain II]] instead of [[Deliberation]].\nAlways on: add [[Arctic Armour]]."
+   },
+   {
+    "title": "Stufe 65",
+    "text": "**46,578 on bosses, 36,580 in the map setup, 10,188 EHP.** Move two points.\nAscendancy: [[Blackened Heart]]. From here the energy shield really carries you.\nAlways on: add [[Alchemist's Boon]]."
+   },
+   {
+    "title": "Stufe 85",
+    "text": "**136,247 on bosses, 112,835 in the map setup, 14,366 EHP.** Move eight points.\nAscendancy: [[Soulless Form]].\nBoss: fifth gem [[Heavy Projectiles II]]. Maps: [[Chain III]] in its place."
+   }
+  ],
+  "more": "### Before level 14\n[[Fireball]] from level 6 fits the same staff and tree. We did not calculate this part.\n\n### Want more area?\n[[Fireball]] as an Infernalist hits bigger packs and reaches about 116,000 on bosses at level 85.\n\n### How we calculated\nAll numbers come from Path of Building, against a normal boss at character level, without shock, charges or other bonuses from combat. The rare items are targets with average rolls: you will not find pieces that fit this well right away. We could not check whether the spikes really chain after they explode. Path of Building stores only one character level. If you look at an earlier stage there, change the level at the top by hand, otherwise the numbers are off."
+ }
+}

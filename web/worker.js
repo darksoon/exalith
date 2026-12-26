@@ -266,18 +266,23 @@ async function api(path, request, env) {
 }
 
 // Namen erscheinen öffentlich erst nach Freigabe, auch wenn ein Creator ihn später ändert.
-const LISTED = "SELECT b.id, b.title, b.class, b.ascendancy, b.level, b.skill, b.tags, b.updated, c.handle AS creator, c.name FROM builds b LEFT JOIN creators c ON c.handle = b.creator AND c.state = 'public' WHERE b.state = 'public'";
+const LISTED = "SELECT b.id, b.title, b.class, b.ascendancy, b.level, b.skill, b.tags, b.updated, b.lang, b.other, b.picked, c.handle AS creator, c.name FROM builds b LEFT JOIN creators c ON c.handle = b.creator AND c.state = 'public' WHERE b.state = 'public'";
+// Unsere eigenen Guides gibt es in beiden Sprachen. `other` hält Titel, Text und Guide der zweiten.
+const inLanguage = (row, lang) => ({ ...row, ...(row.lang === lang ? {} : JSON.parse(row.other)) });
 
 async function show(path, lang, url, env) {
   if (path === "/builds/") {
     const q = line(url.searchParams.get("q"), 60);
     // lower() in SQLite kennt keine Umlaute.
-    const small = "lower(replace(replace(replace(b.title || ' ' || b.skill || ' ' || b.ascendancy, 'Ä', 'ä'), 'Ö', 'ö'), 'Ü', 'ü'))";
+    const small = "lower(replace(replace(replace(b.title || ' ' || ifnull(b.other ->> 'title', '') || ' ' || b.skill || ' ' || b.ascendancy, 'Ä', 'ä'), 'Ö', 'ö'), 'Ü', 'ü'))";
     const chosen = BASE_CLASSES.find((name) => name === url.searchParams.get("class")) ?? "";
     const number = Math.min(200, Math.max(1, Math.trunc(Number(url.searchParams.get("page"))) || 1));
-    const { results } = await env.DB.prepare(`${LISTED} AND (?1 = '' OR b.class = ?1) AND (?2 = '' OR instr(${small}, ?2)) ORDER BY b.updated DESC LIMIT ?3 OFFSET ?4`)
-      .bind(chosen, q.toLowerCase(), PAGE + 1, (number - 1) * PAGE).all();
-    return page(list({ lang, builds: results.slice(0, PAGE), q, chosen, page: number, more: results.length > PAGE }));
+    const start = !q && !chosen && number === 1;
+    const [{ results }, picked] = await env.DB.batch([
+      env.DB.prepare(`${LISTED} AND (?1 = '' OR b.class = ?1) AND (?2 = '' OR instr(${small}, ?2)) AND (?5 = 0 OR b.picked = 0) ORDER BY b.updated DESC LIMIT ?3 OFFSET ?4`).bind(chosen, q.toLowerCase(), PAGE + 1, (number - 1) * PAGE, q || chosen ? 0 : 1),
+      env.DB.prepare(`${LISTED.replace("b.other,", "b.other, b.guide,")} AND b.picked > 0 AND ? ORDER BY b.picked`).bind(start ? 1 : 0),
+    ]);
+    return page(list({ lang, picked: picked.results.map((row) => inLanguage(row, lang)), builds: results.slice(0, PAGE).map((row) => inLanguage(row, lang)), q, chosen, page: number, more: results.length > PAGE }));
   }
   if (path === "/builds/new/") return page(buildForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
   if (path === "/creator/") return page(creatorForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));
@@ -293,12 +298,12 @@ async function show(path, lang, url, env) {
   const [, id, rest] = /^\/b\/(\w{10})(\/edit|\/pob)?$/.exec(path) ?? [];
   if (id) {
     const row = await env.DB.prepare(
-      "SELECT b.id, b.title, b.about, b.lang, b.guide, b.class, b.ascendancy, b.level, b.skill, b.data, b.pob, b.changes, b.state, b.updated, c.handle AS creator, c.name, c.links FROM builds b LEFT JOIN creators c ON c.handle = b.creator AND (c.state = 'public' OR (c.state = 'pending' AND b.state <> 'public')) WHERE b.id = ?",
+      "SELECT b.id, b.title, b.about, b.lang, b.guide, b.class, b.ascendancy, b.level, b.skill, b.data, b.pob, b.changes, b.state, b.updated, b.other, b.picked, c.handle AS creator, c.name, c.links FROM builds b LEFT JOIN creators c ON c.handle = b.creator AND (c.state = 'public' OR (c.state = 'pending' AND b.state <> 'public')) WHERE b.id = ?",
     ).bind(id).first();
     if (row?.state === "blocked") return page(message(lang, path, "blocked"), 410);
     if (row && rest === "/pob") return new Response(row.pob, { headers: { "content-type": "text/plain; charset=utf-8", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", "cache-control": "no-cache" } });
     if (row && rest === "/edit") return page(buildForm({ lang, id }));
-    if (row) return page(build({ lang, row, data: JSON.parse(row.data) }), 200, PLAYERS);
+    if (row) return page(build({ lang, row: inLanguage(row, lang), data: JSON.parse(row.data) }), 200, PLAYERS);
   }
   const handle = /^\/c\/([a-z0-9_-]{3,24})$/.exec(path)?.[1];
   if (handle) {
@@ -306,7 +311,7 @@ async function show(path, lang, url, env) {
     if (row?.state === "blocked") return page(message(lang, path, "blocked"), 410);
     if (row) {
       const { results } = await env.DB.prepare(`${LISTED} AND b.creator = ? ORDER BY b.updated DESC LIMIT 100`).bind(handle).all();
-      return page(creator({ lang, row, builds: results }), 200, PLAYERS);
+      return page(creator({ lang, row, builds: results.map((one) => inLanguage(one, lang)) }), 200, PLAYERS);
     }
   }
   return page(message(lang, path, "missing"), 404);

@@ -1,0 +1,126 @@
+{
+ "id": "superslam7",
+ "order": 3,
+ "patch": "1.0.1",
+ "updated": "2026-12-27T00:00:00Z",
+ "tags": [
+  "easy",
+  "maps",
+  "bosses"
+ ],
+ "skill": "Supercharged Slam",
+ "de": {
+  "title": "Hammerschlag: Duellant, der nicht umfällt",
+  "about": "Ein dicker Zweihandstreitkolben und **eine Angriffstaste**. Du levelst ab Stufe 1 mit [[Rolling Slam]], wechselst zu [[Sunder]] und haust ab Stufe 41 mit [[Supercharged Slam]] zu. Der Waffenmeister hat dabei auf Stufe 85 rund 19.500 EHP.\n\nMehr Schaden am Boss macht laut Rechnung [[Eviscerate]], nämlich rund 14 %. Dort hast du aber weniger als halb so viel EHP und musst Raserei-Ladungen aufbauen.",
+  "card": {
+   "text": "Ein Knopf, ein Hammer, sehr viel Rüstung. Vom ersten Akt an derselbe Waffentyp.",
+   "facts": [
+    [
+     "Tasten",
+     "eine"
+    ],
+    [
+     "Spielbar ab",
+     "Stufe 1"
+    ],
+    [
+     "Boss, Stufe 85",
+     168864
+    ],
+    [
+     "EHP, Stufe 85",
+     19452
+    ]
+   ]
+  },
+  "pros": [
+   "Nur eine Angriffstaste, kein genaues Timing",
+   "Von Stufe 1 an derselbe Waffentyp",
+   "Mit Abstand am zähesten von unseren drei Builds",
+   "Große Nachbeben in der Kartenfassung"
+  ],
+  "cons": [
+   "Beim Aufladen läufst du sehr langsam",
+   "Wer von Schwertern kommt, braucht eine neue Waffe",
+   "Am Boss weniger Schaden als Ausweiden"
+  ],
+  "play": "- **Bis Stufe 40:** Einfach draufhauen, erst mit [[Rolling Slam]], ab etwa 31 mit [[Sunder]].\n- **Ab Stufe 41:** [[Supercharged Slam]] kurz halten und loslassen. Bei Bossen kannst du länger aufladen, wenn du sicher stehst.\n- **In Karten:** [[Concentrated Area]] gegen [[Magnified Area II]] tauschen. Der Aufschlag trifft dann 2 Meter weit, das Nachbeben 4 Meter.\n- **Bei Bossen:** Tausch zurück.\n- Die Kartenfassung steht weiter unten bei den Gemmen, dort als abgeschaltet markiert.",
+  "gear": "### Die Waffe zählt am meisten\nNimm einen Zweihandstreitkolben mit:\n1. viel erhöhtem physischem Schaden\n2. + zur Stufe aller Nahkampffertigkeiten\n3. zusätzlichem physischem Schaden oder kritischer Trefferchance\n\n### Der Rest\n- **Amulett und Handschuhe:** + zur Stufe aller Nahkampffertigkeiten, dazu Leben\n- **Helm, Rüstung, Schuhe:** Leben, Rüstung, Resistenzen, auf den Schuhen Tempo\n- **Ringe und Gürtel:** Leben und alles, was an Resistenzen fehlt",
+  "stages": [
+   {
+    "title": "Stufe 20",
+    "text": "**819 Schaden am Boss, 1.880 EHP.**\n[[Rolling Slam]] mit [[Concentrated Area]] und [[Brutality II]]. In Karten und Akten geht [[Magnified Area I]].\nDauerhaft: [[Herald of Ash]]."
+   },
+   {
+    "title": "Stufe 40",
+    "text": "**5.181 am Boss, 3.683 EHP.** Kein Punkt umzulegen.\n[[Sunder]] mit [[Concentrated Area]], [[Brutality II]] und [[Chaos Attunement]].\nAszendenz: [[Manifold Master]] mit [[Weapon Mastery: Conviction]], dann [[Blackguard Training]].\nDauerhaft: dazu [[Overwhelming Presence]]."
+   },
+   {
+    "title": "Stufe 65",
+    "text": "**49.821 am Boss, 17.470 EHP.** Acht Punkte umlegen.\n[[Supercharged Slam]] mit [[Heavy Swing]], [[Brutality II]] und [[Concentrated Area]].\nAszendenz: [[Traditions of Combat]], Wahl Karui-Artefakte.\nDauerhaft: [[Eternal Rage]] statt der beiden anderen. Voller Rausch gibt noch einmal rund 30 % Schaden, das ist hier nicht eingerechnet."
+   },
+   {
+    "title": "Stufe 85",
+    "text": "**168.864 am Boss, 91.330 in der Kartenfassung, 19.452 EHP.** Neun Punkte umlegen.\nBoss: [[Heavy Swing]], [[Pure Brutality]], [[Concentrated Area]], [[Heft]].\nKarten: [[Magnified Area II]] und [[Aftershock II]] statt [[Concentrated Area]] und [[Heft]].\nAszendenz: [[Defensive Styles]], Wahl [[Bait and Switch]]."
+   }
+  ],
+  "more": "### Wichtig beim Baum\n[[Manifold Master]] macht sechs deiner Punkte zu Waffensatz-Punkten. Setz sie in Waffensatz 1, wo dein Streitkolben ist.\n\n### So haben wir gerechnet\nAlle Zahlen kommen aus Path of Building, gegen einen normalen Boss auf Charakterstufe, ohne Schock, Ladungen oder andere Boni aus dem Kampf. Die seltenen Teile sind Zielwerte mit mittleren Werten: So gut passende Teile findest du nicht sofort. Gezählt sind nur der Aufschlag und das eine sichere Nachbeben. **Unsicher ist das Tempo:** Braucht der Schlag im Spiel eine Sekunde extra zum Auslösen, sinkt der Schaden am Boss auf rund 84.000, mit voller Ladung auf rund 137.000. Path of Building speichert nur eine Charakterstufe. Wenn du dort eine frühere Etappe ansiehst, stell die Stufe oben von Hand um, sonst stimmen die Zahlen nicht."
+ },
+ "en": {
+  "title": "Hammer time: a duelist who stays standing",
+  "about": "A big two-handed mace and **one attack button**. You level from level 1 with [[Rolling Slam]], move to [[Sunder]] and swing [[Supercharged Slam]] from level 41. The Master at Arms has about 19,500 EHP at level 85.\n\nBy our numbers [[Eviscerate]] deals about 14% more boss damage. But there you have less than half the EHP and need to build frenzy charges.",
+  "card": {
+   "text": "One button, one hammer, lots of armour. The same weapon type from the first act.",
+   "facts": [
+    [
+     "Buttons",
+     "one"
+    ],
+    [
+     "Playable from",
+     "level 1"
+    ],
+    [
+     "Boss, level 85",
+     168864
+    ],
+    [
+     "EHP, level 85",
+     19452
+    ]
+   ]
+  },
+  "pros": [
+   "Only one attack button, no precise timing",
+   "The same weapon type from level 1",
+   "By far the toughest of our three builds",
+   "Big aftershocks in the map setup"
+  ],
+  "cons": [
+   "You move very slowly while charging up",
+   "Coming from swords, you need a new weapon",
+   "Less boss damage than Eviscerate"
+  ],
+  "play": "- **Until level 40:** just hit things, first with [[Rolling Slam]], from about 31 with [[Sunder]].\n- **From level 41:** hold [[Supercharged Slam]] briefly and release. On bosses you can charge longer when you are safe.\n- **In maps:** swap [[Concentrated Area]] for [[Magnified Area II]]. The impact then reaches 2 metres, the aftershock 4 metres.\n- **On bosses:** swap back.\n- The map setup is listed with the gems further down, marked as disabled.",
+  "gear": "### The weapon matters most\nTake a two-handed mace with:\n1. a lot of increased physical damage\n2. + to level of all melee skills\n3. added physical damage or critical hit chance\n\n### The rest\n- **Amulet and gloves:** + to level of all melee skills, plus life\n- **Helmet, body armour, boots:** life, armour, resistances, movement speed on boots\n- **Rings and belt:** life and whatever resistances you are missing",
+  "stages": [
+   {
+    "title": "Stufe 20",
+    "text": "**819 damage on bosses, 1,880 EHP.**\n[[Rolling Slam]] with [[Concentrated Area]] and [[Brutality II]]. [[Magnified Area I]] works well for clearing.\nAlways on: [[Herald of Ash]]."
+   },
+   {
+    "title": "Stufe 40",
+    "text": "**5,181 on bosses, 3,683 EHP.** No points to move.\n[[Sunder]] with [[Concentrated Area]], [[Brutality II]] and [[Chaos Attunement]].\nAscendancy: [[Manifold Master]] with [[Weapon Mastery: Conviction]], then [[Blackguard Training]].\nAlways on: add [[Overwhelming Presence]]."
+   },
+   {
+    "title": "Stufe 65",
+    "text": "**49,821 on bosses, 17,470 EHP.** Move eight points.\n[[Supercharged Slam]] with [[Heavy Swing]], [[Brutality II]] and [[Concentrated Area]].\nAscendancy: [[Traditions of Combat]], choose Karui Artefacts.\nAlways on: [[Eternal Rage]] instead of the other two. Full rage adds about 30% more damage, which is not included here."
+   },
+   {
+    "title": "Stufe 85",
+    "text": "**168,864 on bosses, 91,330 in the map setup, 19,452 EHP.** Move nine points.\nBoss: [[Heavy Swing]], [[Pure Brutality]], [[Concentrated Area]], [[Heft]].\nMaps: [[Magnified Area II]] and [[Aftershock II]] instead of [[Concentrated Area]] and [[Heft]].\nAscendancy: [[Defensive Styles]], choose [[Bait and Switch]]."
+   }
+  ],
+  "more": "### Important for the tree\n[[Manifold Master]] turns six of your points into weapon set points. Put them in weapon set 1, where your mace is.\n\n### How we calculated\nAll numbers come from Path of Building, against a normal boss at character level, without shock, charges or other bonuses from combat. The rare items are targets with average rolls: you will not find pieces that fit this well right away. Only the impact and its one guaranteed aftershock are counted. **The speed is uncertain:** if the slam needs an extra second to release in the game, boss damage drops to about 84,000, or about 137,000 fully charged. Path of Building stores only one character level. If you look at an earlier stage there, change the level at the top by hand, otherwise the numbers are off."
+ }
+}

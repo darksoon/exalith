@@ -149,7 +149,14 @@ const rows = (builds, lang) => html`<ol class="list">${builds.map((b) => html`<l
   <time datetime="${new Date(b.updated).toISOString()}">${date(b.updated, lang)}</time>
 </li>`)}</ol>`;
 
-export function list({ lang, builds, q, chosen, page, more }) {
+const shortNumber = (n, lang) => new Intl.NumberFormat(lang, { maximumSignificantDigits: 3 }).format(n);
+const picks = (builds, lang) => html`<section class="in"><h2>${t("picked", lang)}</h2><p class="small">${t("pickedLead", lang)}</p><ol class="picks">${builds.map((b) => {
+  const { card = {} } = JSON.parse(b.guide);
+  return html`<li><p class="who">${who(b, lang)}</p><h3><a href="${root(lang)}/b/${b.id}">${b.title}</a></h3><p>${card.text ?? ""}</p>
+<dl>${(card.facts ?? []).map(([key, value]) => html`<div><dt>${key}</dt><dd>${typeof value === "number" ? shortNumber(value, lang) : value}</dd></div>`)}</dl></li>`;
+})}</ol></section>`;
+
+export function list({ lang, picked = [], builds, q, chosen, page, more }) {
   const query = (n) => `?${new URLSearchParams({ q, class: chosen, page: n })}`;
   return layout({
     lang, path: "/builds/", title: t("listTitle", lang), desc: t("listLead", lang), index: !q && !chosen && page === 1, scripts: ["/names.js"],
@@ -157,7 +164,8 @@ export function list({ lang, builds, q, chosen, page, more }) {
 <form class="filter" method="get" role="search"><input type="search" name="q" maxlength="60" value="${q}" placeholder="${t("search", lang)}" aria-label="${t("search", lang)}">
 <select name="class" aria-label="${t("allClasses", lang)}"><option value="">${t("allClasses", lang)}</option>${BASE_CLASSES.map((name) => html`<option value="${name}"${name === chosen ? raw(" selected") : ""}>${className(name, lang)}</option>`)}</select>
 <button class="quiet">${t("find", lang)}</button></form></section>
-<section class="in">${builds.length ? rows(builds, lang) : html`<p class="empty">${t(q || chosen ? "noneFound" : "none", lang)} <a href="${root(lang)}/builds/new/">${t("share", lang)}</a></p>`}
+${picked.length ? picks(picked, lang) : ""}
+<section class="in">${picked.length ? html`<h2>${t("fromPlayers", lang)}</h2>` : ""}${builds.length ? rows(builds, lang) : html`<p class="empty">${t(q || chosen ? "noneFound" : "none", lang)} <a href="${root(lang)}/builds/new/">${t("share", lang)}</a></p>`}
 ${more ? html`<p class="actions"><a class="text" href="${query(page + 1)}">${t("next", lang)}</a></p>` : ""}</section>`,
   });
 }
@@ -167,7 +175,11 @@ ${Object.keys(REASONS).map((key, i) => html`<label class="check"><input type="ra
 <label>${t("reportNote", lang)}<textarea name="note" maxlength="1000" rows="3"></textarea></label>
 <p class="status" role="status"></p><p class="actions"><button class="primary" value="send">${t("reportSend", lang)}</button><button class="quiet" value="cancel" formnovalidate>${t("cancel", lang)}</button></p></form></dialog>`;
 
+// Unsere Guides haben deutsche Etappen: „Stufe 40“ heißt auf Englisch „Level 40“.
+const stageName = (title, lang) => (lang === "en" ? title.replace(/^Stufe (\d+)$/, "Level $1") : title);
+
 export function build({ lang, row, data }) {
+  if (row.picked) for (const one of [...data.specs, ...data.skills, ...data.gear]) one.title = stageName(one.title ?? "", lang);
   const { stats } = data;
   const dps = stats.FullDPS || stats.CombinedDPS || stats.TotalDPS;
   const has = (value) => value !== undefined;
@@ -191,25 +203,26 @@ export function build({ lang, row, data }) {
     body: html`<section class="in head">
 <p class="who">${who(row, lang)}</p><h1>${row.title}</h1>
 ${row.name ? html`<p class="creator"><span>${t("by", lang)} <a href="${root(lang)}/c/${row.creator}">${row.name}</a></span>${channels(JSON.parse(row.links))}</p>` : ""}
-${row.state === "pending" ? html`<p class="notice">${t("waiting", lang)}</p>` : ""}
+${row.picked ? html`<p class="small">${t("pickedNote", lang)}</p>` : ""}${row.state === "pending" ? html`<p class="notice">${t("waiting", lang)}</p>` : ""}
 <p class="actions"><button class="primary" id="download" disabled>${t("download", lang)}</button><button class="quiet" id="copy">${t("copy", lang)}</button><button class="quiet" id="link">${t("link", lang)}</button><button class="quiet" id="save">${t("keep", lang)}</button><a class="quiet" id="edit" href="${root(lang)}/b/${row.id}/edit" hidden>${t("edit", lang)}</a></p>
 <details class="howto"><summary>${t("howto", lang)}</summary><p>${t("howtoText", lang)}</p></details>
 <p class="status" id="status" role="status"></p></section>
 <section class="in"><dl class="values">${values.map(([key, value]) => html`<div><dt>${t(key, lang)}</dt><dd>${value}</dd></div>`)}</dl><p class="small">${t("statsNote", lang)}</p></section>
 ${contents.length > 3 ? html`<nav class="in contents" aria-label="${t("contents", lang)}">${contents.map((key) => html`<a href="#${key === "gems" ? "skills" : key}">${t(key, lang)}</a>`)}</nav>` : ""}
-${overview ? html`<section class="in words" id="overview" lang="${row.lang}"><h2>${t("overview", lang)}</h2>${guide.patch ? html`<p class="small">${t("forVersion", lang)} ${guide.patch}${older(guide.patch) ? html`. <span class="notice">${t("oldVersion", lang)}</span>` : ""}</p>` : ""}${rich(row.about)}
+${overview ? html`<section class="in words" id="overview" lang="${row.picked ? lang : row.lang}"><h2>${t("overview", lang)}</h2>${guide.patch ? html`<p class="small">${t("forVersion", lang)} ${guide.patch}${older(guide.patch) ? html`. <span class="notice">${t("oldVersion", lang)}</span>` : ""}</p>` : ""}${rich(row.about)}
 ${guide.pros || guide.cons ? html`<div class="sides">${points("pros")}${points("cons")}</div>` : ""}${guide.videos ? html`<div class="films">${guide.videos.map((one) => film(one, lang))}</div>` : ""}</section>` : ""}
-${guide.play ? html`<section class="in words" id="play" lang="${row.lang}"><h2>${t("play", lang)}</h2>${words("play")}</section>` : ""}
+${guide.play ? html`<section class="in words" id="play" lang="${row.picked ? lang : row.lang}"><h2>${t("play", lang)}</h2>${words("play")}</section>` : ""}
 <noscript><p class="in">${t("needScript", lang)}</p></noscript>
 <section class="tree" id="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div><a id="plan" class="quiet">${t("openPlan", lang)}</a></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
 <section class="in cols2" id="skills"><div><h2>${t("gems", lang)}</h2><div id="gems"></div></div><div><h2>${t("gear", lang)}</h2><div id="gear"></div></div></section>
-${guide.gear ? html`<section class="in words" id="gearText" lang="${row.lang}"><h2>${t("gearText", lang)}</h2>${words("gear")}</section>` : ""}
-${guide.stages ? html`<section class="in words" id="stages" lang="${row.lang}"><h2>${t("stages", lang)}</h2>${guide.stages.map((stage) => {
+${guide.gear ? html`<section class="in words" id="gearText" lang="${row.picked ? lang : row.lang}"><h2>${t("gearText", lang)}</h2>${words("gear")}</section>` : ""}
+${guide.stages ? html`<section class="in words" id="stages" lang="${row.picked ? lang : row.lang}"><h2>${t("stages", lang)}</h2>${guide.stages.map((from) => {
+      const stage = row.picked ? { ...from, title: stageName(from.title, lang) } : from;
       const spec = data.specs.findIndex((one) => one.title?.toLowerCase() === stage.title.toLowerCase());
       return html`<article class="stage"><header><h3>${stage.title}</h3>${spec >= 0 ? html`<a class="plainlink" href="#tree" data-spec="${spec}">${t("showStage", lang)}</a>` : ""}</header><div>${rich(stage.text, 4)}</div></article>`;
     })}</section>` : ""}
 ${guide.acts || guide.picks ? html`<section class="in words" id="campaign"><h2>${t("campaign", lang)}</h2>${campaign(guide, lang)}</section>` : ""}
-${guide.more ? html`<section class="in words" id="more" lang="${row.lang}"><h2>${t("more", lang)}</h2>${words("more")}</section>` : ""}
+${guide.more ? html`<section class="in words" id="more" lang="${row.picked ? lang : row.lang}"><h2>${t("more", lang)}</h2>${words("more")}</section>` : ""}
 ${changes.length ? html`<section class="in words"><h2>${t("changes", lang)}</h2><dl class="changes">${changes.map((c) => html`<dt>${date(c.at, lang)}</dt><dd>${c.note}</dd>`)}</dl></section>` : ""}
 <section class="in last"><p class="small">${t("updated", lang)}: ${date(row.updated, lang)}</p><button class="plainlink" data-report>${t("report", lang)}</button></section>
 ${reportDialog("build", row.id, lang)}<script type="application/json" id="data">${raw(embed)}</script>`,
@@ -222,7 +235,8 @@ export function creator({ lang, row, builds }) {
     lang, path: `/c/${row.handle}`, title: row.name, desc: row.bio.replace(/\s+/g, " ").slice(0, 180), index: row.state === "public", scripts: ["/names.js", "/report.js", "/film.js"],
     body: html`<section class="in head"><h1>${row.name}</h1><p class="creator">${channels(JSON.parse(row.links))}</p>${paragraphs(row.bio)}${row.state === "pending" ? html`<p class="notice">${t("waitingProfile", lang)}</p>` : ""}</section>
 ${streams.length ? html`<section class="in films">${streams.map((url) => film({ url }, lang))}</section>` : ""}
-<section class="in">${builds.length ? rows(builds, lang) : html`<p class="empty">${t("noBuilds", lang)}</p>`}</section>
+${picked.length ? picks(picked, lang) : ""}
+<section class="in">${picked.length ? html`<h2>${t("fromPlayers", lang)}</h2>` : ""}${builds.length ? rows(builds, lang) : html`<p class="empty">${t("noBuilds", lang)}</p>`}</section>
 <section class="in last"><span></span><button class="plainlink" data-report>${t("report", lang)}</button></section>${reportDialog("creator", row.handle, lang)}`,
   });
 }
