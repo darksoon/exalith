@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.1.7 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.7_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.7_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.7_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **Tasten auf der Startseite:** F4, F6 und F7 stehen jetzt direkt dort. Ist eine Taste schon von einem anderen Programm belegt, siehst du eine Warnung.
+- **Berater ohne Build:** F6 zeigt jetzt einen Knopf, mit dem du deinen Build gleich laden kannst.
+
+**Behoben**
+- **Außergewöhnliche Items werden erkannt:** Bei „Außergewöhnliche Kalguur-Stulpen“ stand bisher „Keine Ausrüstung“ und „Die Handelsseite antwortet nicht“.
+- **Genauere Preise:** Exalith vergleicht jetzt auch die Gesamtstärke eines Items. Mittelmäßige Items wurden bisher teils viel zu hoch geschätzt.
+- **Das Beraterfenster springt nicht mehr:** Es bleibt oben an seinem Platz.
+- **Klarere Meldungen**, wenn die Handelsseite ein Item nicht kennt oder die Wechselkurse fehlen.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.7_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.7_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.7_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **Hotkeys on the start page:** F4, F6 and F7 are now shown right there. If another program already uses one of them, you get a warning.
+- **Advisor without a build:** F6 now shows a button to load your build right away.
+
+**Fixed**
+- **Exceptional items are recognised:** “Exceptional Kalguuran Cuffs” copied from a German client used to say “Not equipment” and “The trade site isn't answering”.
+- **More accurate prices:** Exalith now also compares the overall strength of an item. Mediocre items were sometimes valued far too high.
+- **The advisor window no longer jumps:** it stays in place at the top.
+- **Clearer messages** when the trade site doesn't know an item or exchange rates are missing.
+
 ## 0.1.6 (Beta)
 
 ### Deutsch
