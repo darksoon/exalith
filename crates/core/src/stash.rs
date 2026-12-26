@@ -197,6 +197,14 @@ impl Stash {
         Some((d.divine, now / DAY - d.at / DAY))
     }
 
+    /// Tage seit 1970 und Gesamtwert in Divine, die ältesten zuerst.
+    pub fn history(&self, league: &str) -> impl Iterator<Item = (u64, f64)> {
+        self.days
+            .iter()
+            .filter(move |d| d.league == league)
+            .map(|d| (d.at / DAY, d.divine))
+    }
+
     pub fn total(&self, league: &str) -> Total {
         let mut out = Total::default();
         for r in self.items.iter().filter_map(|k| k.worth(league)?.range) {
@@ -243,10 +251,7 @@ impl Kept {
     /// Änderung zum vorigen Preis in Divine und wie viele Tage der her ist. Grobe Schätzungen
     /// springen von allein, sie zählen nicht.
     pub fn trend(&self, league: &str) -> Option<(f64, u64)> {
-        let mut sure = self.prices.iter().rev().filter(|w| w.league == league).filter_map(|w| {
-            let r = w.range.filter(|r| r.trust != Trust::Low && r.ex_per_divine > 0.0)?;
-            Some((w.at, r.likely_ex() / r.ex_per_divine))
-        });
+        let mut sure = self.sure(league).rev();
         let (now, new) = sure.next()?;
         if self.worth(league)?.at != now {
             return None;
@@ -254,6 +259,19 @@ impl Kept {
         let (then, old) = sure.next()?;
         let change = new / old - 1.0;
         (change.is_finite() && change.abs() >= TREND_FROM).then_some((change, now / DAY - then / DAY))
+    }
+
+    /// Die verlässlichen Preise mit ihrem Zeitpunkt, in Divine, die ältesten zuerst.
+    fn sure(&self, league: &str) -> impl DoubleEndedIterator<Item = (u64, f64)> {
+        self.prices.iter().filter(move |w| w.league == league).filter_map(|w| {
+            let r = w.range.filter(|r| r.trust != Trust::Low && r.ex_per_divine > 0.0)?;
+            Some((w.at, r.likely_ex() / r.ex_per_divine))
+        })
+    }
+
+    /// Wie [`Stash::history`], nur für dieses Item.
+    pub fn history(&self, league: &str) -> impl Iterator<Item = (u64, f64)> {
+        self.sure(league).map(|(at, divine)| (at / DAY, divine))
     }
 
     pub fn label(&self) -> Result<Label, CheckError> {

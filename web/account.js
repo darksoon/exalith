@@ -1,5 +1,5 @@
 // Freiwilliges Konto: Anmeldung, Sitzung, eigene und gemerkte Builds.
-import { Refused, hash, input, json, secret, slow } from "./http.js";
+import { Refused, bearer, hash, input, json, reader, secret, slow, text } from "./http.js";
 import { steamId, steamUrl } from "./steam.js";
 
 const DAY = 86_400_000;
@@ -8,6 +8,7 @@ const LONGEST = 90 * DAY;
 const FORGOTTEN = 730 * DAY;
 const FRESH = 10 * 60_000;
 export const MOST_BUILDS = 100;
+const MOST_STASH = 1_500_000;
 
 const cookie = (request, name) => new RegExp(`(?:^|; )__Host-${name}=([\\w-]{32})(?:;|$)`).exec(request.headers.get("cookie") ?? "")?.[1];
 const setCookie = (name, value, seconds) => `__Host-${name}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${seconds}`;
@@ -123,23 +124,60 @@ async function rotate(me, request, env) {
 }
 
 async function exported(me, env) {
-  const [account, identities, sessions, creators, builds, saved] = await env.DB.batch([
+  const [account, identities, sessions, creators, builds, saved, stashes] = await env.DB.batch([
     env.DB.prepare("SELECT created, seen FROM users WHERE id = ?").bind(me.id),
     env.DB.prepare("SELECT provider, subject, created FROM identities WHERE user = ?").bind(me.id),
     env.DB.prepare("SELECT created, seen FROM sessions WHERE user = ?").bind(me.id),
     env.DB.prepare("SELECT handle, name, bio, links, state, created, updated FROM creators WHERE owner = ?").bind(me.id),
     env.DB.prepare("SELECT id, title, about, guide, lang, video, tags, class, ascendancy, level, skill, pob, changes, creator, state, created, updated FROM builds WHERE owner = ?1 OR creator = (SELECT handle FROM creators WHERE owner = ?1)").bind(me.id),
     env.DB.prepare("SELECT build, created FROM saved WHERE user = ?").bind(me.id),
+    env.DB.prepare("SELECT data, updated FROM stashes WHERE user = ?").bind(me.id),
   ]);
-  const answer = json({ account: account.results[0], identities: identities.results, sessions: sessions.results, creators: creators.results, builds: builds.results, saved: saved.results });
+  const answer = json({ account: account.results[0], identities: identities.results, sessions: sessions.results, creators: creators.results, builds: builds.results, saved: saved.results, stashes: stashes.results.map(({ data, updated }) => ({ ...JSON.parse(data ?? "{}"), updated })) });
   answer.headers.set("content-disposition", 'attachment; filename="exalith.json"');
   return answer;
+}
+
+// Ein neuer Schlüssel löst den alten ab, die Kiste bleibt.
+async function connect(me, env) {
+  const key = secret();
+  await env.DB.prepare("INSERT INTO stashes (user, key_hash, updated) VALUES (?1, ?2, ?3) ON CONFLICT (user) DO UPDATE SET key_hash = ?2").bind(me.id, await hash(key), Date.now()).run();
+  return json({ key }, 201);
+}
+
+// Hier spricht die App, ohne Cookie. GET prüft nur den Schlüssel und gibt nichts heraus.
+async function fromApp(request, env) {
+  const key = await hash(bearer(request));
+  const row = await env.DB.prepare("SELECT user FROM stashes WHERE key_hash = ?").bind(key).first();
+  if (!row) throw new Refused("key", 403);
+  if (request.method === "PUT") {
+    const { data, error } = await reader(env).stash(await text(request.body, MOST_STASH));
+    if (error) throw new Refused(error);
+    const now = Date.now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE stashes SET data = ?, updated = ? WHERE key_hash = ?").bind(data, now, key),
+      env.DB.prepare("UPDATE users SET seen = ? WHERE id = ?").bind(now, row.user),
+    ]);
+  }
+  return json({});
+}
+
+async function stash(me, request, env) {
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM stashes WHERE user = ?").bind(me.id).run();
+    return json({});
+  }
+  const row = await env.DB.prepare("SELECT data, updated FROM stashes WHERE user = ?").bind(me.id).first();
+  return json({ connected: Boolean(row), updated: row?.data ? row.updated : null, stash: row?.data ? JSON.parse(row.data) : null });
 }
 
 export async function account(path, request, env) {
   const { method } = request;
   if (path === "/api/login/steam" && method === "POST") return begin(request, env);
+  if (path === "/api/stash/app" && ["GET", "PUT"].includes(method)) return fromApp(request, env);
   const me = await signedIn(request, env);
+  if (path === "/api/stash" && ["GET", "DELETE"].includes(method)) return stash(me, request, env);
+  if (path === "/api/stash/key" && method === "POST") return connect(me, env);
   if (path === "/api/account" && method === "GET") return overview(me, env);
   if (path === "/api/account/export" && method === "GET") return exported(me, env);
   if (path === "/api/account/claim" && method === "POST") return claim(me, request, env);

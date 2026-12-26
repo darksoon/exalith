@@ -38,6 +38,7 @@ also paste a Path of Building code or link to compare stats, gems and gear modif
 It also looks up prices, one after the other, adds them up and remembers them, so you see what rises and falls.
 Enter your account name to add everything you offer publicly. The rest you keep one by one: the game does not share the
 stash of PoE 2, and its rules allow one item per key press.
+If you like, connect the app to your account on the website and see your stash there too. This is off until you add a key.
 
 ![Character in Exalith](site/character-en.webp)
 

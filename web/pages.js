@@ -284,9 +284,30 @@ export const accountPage = (lang) => layout({
 <noscript><p>${t("accountScript", lang)}</p></noscript></section>
 <div id="mine" class="in" hidden><p id="who" class="small"></p><div id="claim" class="claim" hidden></div>
 <section><h2>${t("mine", lang)}</h2><div id="builds"></div><p class="actions"><a class="quiet" href="${root(lang)}/builds/new/">${t("share", lang)}</a></p></section>
+<section><h2>${t("stashTitle", lang)}</h2><p class="small">${t("stashLead", lang)}</p><p class="actions"><a class="quiet" href="${root(lang)}/stash/">${t("stashOpen", lang)}</a></p></section>
 <section><h2>${t("saved", lang)}</h2><div id="saved"></div></section>
 <section><h2>${t("profile", lang)}</h2><div id="profile"></div></section>
 <section class="ends"><button class="plainlink" id="logout">${t("logout", lang)}</button><button class="plainlink" id="everywhere">${t("everywhere", lang)}</button><a class="plainlink" href="/api/account/export" download>${t("export", lang)}</a><button class="plainlink" id="delete">${t("deleteAccount", lang)}</button></section></div>`,
+});
+
+export const stashPage = (lang) => layout({
+  lang, path: "/stash/", title: t("stashTitle", lang), desc: t("stashLead", lang), scripts: ["/stash.js"], page: "stash",
+  body: html`<section class="in head"><h1>${t("stashTitle", lang)}</h1>
+<div id="signin" hidden><p>${t("stashLead", lang)}</p><p class="actions"><a class="primary" href="${root(lang)}/account/">${t("stashSignin", lang)}</a></p></div>
+<p id="status" class="status" role="status"></p>
+<noscript><p>${t("accountScript", lang)}</p></noscript></section>
+<div id="full" class="in" hidden><p id="total"></p><p id="facts" class="small"></p>
+<section id="history"><h2>${t("stashHistory", lang)}</h2><div id="chart"></div>
+<details><summary>${t("stashTable", lang)}</summary><table><thead><tr><th>${t("stashDay", lang)}</th><th>Divine</th></tr></thead><tbody id="table"></tbody></table></details></section>
+<section><h2>Items</h2><div class="pickers"><div id="kinds" role="group" aria-label="${t("stashShow", lang)}"></div>
+<input id="find" type="search" maxlength="60" placeholder="${t("stashFind", lang)}" aria-label="${t("stashFind", lang)}">
+<select id="sort" aria-label="${t("stashSort", lang)}"><option value="worth">${t("stashByWorth", lang)}</option><option value="use">${t("stashByUse", lang)}</option><option value="name">${t("stashByName", lang)}</option></select></div>
+<ol id="items"></ol><p id="none" class="small" hidden>${t("stashNone", lang)}</p></section></div>
+<section id="connection" class="in" hidden><h2 id="connect-title"></h2>
+<div id="steps"><p>${t("stashLead", lang)}</p><ol><li>${t("stashStep1", lang)}</li><li>${t("stashStep2", lang)}</li><li>${t("stashStep3", lang)}</li></ol></div>
+<div id="key-box" hidden><p>${t("stashKeyNote", lang)}</p><div class="secret"><input id="key" readonly aria-label="${t("stashKey", lang)}"><button class="quiet" id="copy" type="button">${t("stashCopy", lang)}</button></div></div>
+<p class="actions"><button id="make-key" type="button"></button><button class="plainlink" id="reload" type="button">${t("stashReload", lang)}</button><button class="plainlink" id="drop" type="button" hidden>${t("stashDrop", lang)}</button></p>
+<p class="small">${t("stashPrivate", lang)}</p></section>`,
 });
 
 export const tryOut = (lang) => layout({

@@ -40,6 +40,13 @@ export async function input(request) {
   throw new Refused("input");
 }
 
+export const bearer = (request) => {
+  const key = /^Bearer ([\w-]{16,100})$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!key) throw new Refused("key", 401);
+  return key;
+};
+// Rechnet mit 30 Sekunden Rechenzeit statt der 10 ms eines Aufrufs. Lokal kennt wrangler keine Rechtsräume, dort ist JURISDICTION leer.
+export const reader = (env) => (env.JURISDICTION ? env.READER.jurisdiction(env.JURISDICTION) : env.READER).getByName(`reader-${crypto.getRandomValues(new Uint8Array(1))[0] & 3}`);
 export const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_");
 export const hash = async (key) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 

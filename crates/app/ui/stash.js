@@ -37,6 +37,16 @@ function row(k) {
   return item;
 }
 
+function drawSite(site) {
+  for (const id of ["site-key", "site-connect"]) $(id).hidden = site.connected;
+  $("site-key").placeholder = $("site-key").ariaLabel = t("siteField");
+  $("site-end").hidden = !site.connected;
+  $("site-open").textContent = t(site.connected ? "siteShow" : "siteKey");
+  $("site-hint").textContent = !site.connected ? t("siteHint")
+    : site.sent ? t("siteSent", { time: new Date(site.sent).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" }) }) : t("siteWait");
+  if (site.connected) $("site-problem").textContent = site.problem ?? "";
+}
+
 async function draw() {
   const view = await core.invoke("stash");
   const list = view.items;
@@ -47,6 +57,7 @@ async function draw() {
   $("stash-prices").hidden = !view.waiting;
   $("stash-prices").textContent = t(pricing ? "stashStop" : "stashPrices", { n: view.waiting });
   $("stash-problem").textContent = view.problem ?? "";
+  drawSite(view.site);
   const open = new Set([...$("stash-list").querySelectorAll("details[open]")].map((d) => d.closest("li.kept").dataset.id));
   $("stash-list").replaceChildren(...list.map(row));
   for (const li of $("stash-list").children) if (open.has(li.dataset.id)) li.querySelector("details").open = true;
@@ -86,4 +97,23 @@ $("account-form").onsubmit = async (e) => {
     button.disabled = false;
   }
 };
+async function site(command, args) {
+  const buttons = $("site-form").querySelectorAll("button");
+  for (const b of buttons) b.disabled = true;
+  $("site-problem").textContent = "";
+  try {
+    await core.invoke(command, args);
+    $("site-key").value = "";
+  } catch (message) {
+    $("site-problem").textContent = message;
+  } finally {
+    for (const b of buttons) b.disabled = false;
+  }
+}
+$("site-form").onsubmit = (e) => {
+  e.preventDefault();
+  site("connect_site", { key: $("site-key").value });
+};
+$("site-open").onclick = () => core.invoke("open_site");
+$("site-end").onclick = () => site("disconnect_site");
 event.listen("stash", draw);

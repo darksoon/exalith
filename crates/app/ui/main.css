@@ -190,6 +190,11 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 #account-form input { width: 200px; }
 #account-form .hint { margin: 0; flex-basis: 100%; }
 #account-form .hint:empty { display: none; }
+#site-form { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 22px; }
+#site-form h3 { font-size: 20px; font-weight: 600; }
+#site-form .hint { margin-top: 4px; }
+#site-form .row { margin-top: 12px; }
+#site-form input { width: 290px; }
 #stash-sum { margin-top: 18px; justify-content: space-between; }
 #stash-sum[hidden] { display: none; }
 #stash-sum strong { font-size: 24px; line-height: 1.2; color: var(--ember); }

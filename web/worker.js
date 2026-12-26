@@ -2,9 +2,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { MOST_BUILDS, account, steamReturn, sweep, user } from "./account.js";
 import { guide } from "./guide.js";
-import { Refused, hash, input, json, line, prose, secret, slow, text } from "./http.js";
-import { accountPage, acts, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules, tryOut } from "./pages.js";
+import { Refused, bearer, hash, input, json, line, prose, reader, secret, slow, text } from "./http.js";
+import { accountPage, acts, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules, stashPage, tryOut } from "./pages.js";
 import { BadBuild, read } from "./pob.js";
+import { clean } from "./stash.js";
 import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 
 const AGENT = "exalith (+https://github.com/darksoon/exalith)";
@@ -19,6 +20,15 @@ export class Reader extends DurableObject {
       return await read(code);
     } catch (error) {
       if (error instanceof BadBuild) return { error: error.message };
+      throw error;
+    }
+  }
+
+  stash(text) {
+    try {
+      return { data: clean(text) };
+    } catch (error) {
+      if (error instanceof Refused) return { error: error.message };
       throw error;
     }
   }
@@ -42,11 +52,6 @@ function page(body, status = 200, players = "") {
   });
 }
 
-const bearer = (request) => {
-  const key = /^Bearer ([\w-]{16,100})$/.exec(request.headers.get("authorization") ?? "")?.[1];
-  if (!key) throw new Refused("key", 401);
-  return key;
-};
 // Ohne leicht verwechselbare Zeichen.
 const newId = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => "23456789abcdefghjkmnpqrstuvwxyzz"[b & 31]).join("");
 
@@ -74,9 +79,7 @@ async function pobCode(value) {
 
 async function readBuild(value, env) {
   const code = await pobCode(value);
-  // Lokal kennt wrangler keine Rechtsräume, dort ist JURISDICTION leer.
-  const readers = env.JURISDICTION ? env.READER.jurisdiction(env.JURISDICTION) : env.READER;
-  const made = await readers.getByName(`reader-${crypto.getRandomValues(new Uint8Array(1))[0] & 3}`).read(code);
+  const made = await reader(env).read(code);
   if (made.error) throw new Refused(made.error);
   return made;
 }
@@ -242,7 +245,7 @@ async function api(path, request, env) {
   if (path === "/api/admin" && ["GET", "POST"].includes(request.method)) return admin(request, env);
   if (path === "/api/reports" && request.method === "POST") return report(request, env);
   if (path === "/api/builds" && request.method === "POST") return createBuild(request, env);
-  if (/^\/api\/(login|logout|account|saved)(\/|$)/.test(path)) return account(path, request, env);
+  if (/^\/api\/(login|logout|account|saved|stash)(\/|$)/.test(path)) return account(path, request, env);
   const id = /^\/api\/builds\/(\w{10})$/.exec(path)?.[1];
   if (id && request.method === "PUT") return changeBuild(id, request, env);
   if (id && request.method === "GET") {
@@ -276,6 +279,7 @@ async function show(path, lang, url, env) {
   if (path === "/acts/") return page(acts(lang));
   if (path === "/planner/") return page(planner(lang));
   if (path === "/account/") return page(accountPage(lang));
+  if (path === "/stash/") return page(stashPage(lang));
   if (path === "/rules/") return page(rules(lang));
   if (path === "/review/") return page(review(lang));
 
@@ -318,7 +322,7 @@ export default {
       if (isApi) return await api(url.pathname, request, env);
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/planner", "/acts", "/try"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/stash", "/planner", "/acts", "/try"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (!english && wantsEnglish(path, request)) return new Response(null, { status: 302, headers: { location: `/en${path}`, vary: "accept-language, referer", "cache-control": "no-store" } });
       return await show(path, lang, url, env);
     } catch (error) {

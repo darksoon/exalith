@@ -1,6 +1,7 @@
 //! Exalith: Karte im Spiel und Hauptfenster.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cloud;
 #[cfg(test)]
 mod demo;
 mod game;
@@ -431,7 +432,7 @@ fn guide_to_game(app: State<'_, App>) -> Result<String, String> {
 
 /// Die Kiste, das Nützlichste zuerst.
 #[tauri::command(async)]
-fn stash(app: State<'_, App>) -> StashView {
+fn stash(app: State<'_, App>, cloud: State<'_, cloud::Cloud>) -> StashView {
     let lang = lock(&app.settings).lang;
     let league = lock(&app.market).league.clone();
     let items = stash_of(&app);
@@ -444,6 +445,7 @@ fn stash(app: State<'_, App>) -> StashView {
         waiting: stash.unpriced(&league, now).count(),
         pricing: lock(&app.pricing).is_some(),
         problem: lock(&app.pricing_error).clone(),
+        site: cloud.view(lang),
         items,
     }
 }
@@ -517,6 +519,7 @@ fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
                     stash.set_price(kept.id, worth);
                     stash.note_total(&market.league, exalith_core::stash::now());
                     save_stash(&app, &stash);
+                    handle.state::<cloud::Cloud>().changed();
                 }
             }
             Err(MarketError::RateLimited { .. }) => std::thread::sleep(Duration::from_secs(5)),
@@ -572,6 +575,7 @@ fn load_offers(handle: AppHandle, app: State<'_, App>, account: &str) -> Result<
         new
     };
     let _ = app.jobs.send(Job::Stash);
+    handle.state::<cloud::Cloud>().changed();
     *lock(&app.pricing_error) = None;
     start_pricing(&handle);
     let _ = handle.emit("stash", ());
@@ -614,6 +618,7 @@ fn drop_item(handle: AppHandle, app: State<'_, App>, id: u32) -> Result<(), Stri
         files::save_json(&app.beside("stash.json"), &*stash).map_err(|e| e.to_string())?;
     }
     lock(&app.stash_fits).remove(&id);
+    handle.state::<cloud::Cloud>().changed();
     let _ = handle.emit("stash", ());
     Ok(())
 }
@@ -1118,6 +1123,7 @@ fn rate_stash(handle: &AppHandle, character: Option<&Character>) -> bool {
         let _ = handle.emit("stash", ());
     }
     if last {
+        handle.state::<cloud::Cloud>().changed();
         let _ = handle.emit("advisor", ());
     }
     true
@@ -1367,6 +1373,9 @@ fn main() {
             stop_prices,
             load_offers,
             drop_item,
+            cloud::connect_site,
+            cloud::disconnect_site,
+            cloud::open_site,
             check_text,
             show_card,
             advisor,
@@ -1424,6 +1433,12 @@ fn main() {
                 settings: Mutex::new(settings),
                 path,
             });
+            let (wake, changes) = channel();
+            app.manage(cloud::Cloud::new(&handle.state::<App>(), wake));
+            let for_cloud = handle.clone();
+            std::thread::Builder::new()
+                .name("konto".into())
+                .spawn(move || cloud::run(&for_cloud, &changes))?;
             advise(&handle, for_advisor);
             follow_log(&handle);
             watch_build(&handle);

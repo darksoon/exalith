@@ -13,6 +13,8 @@ use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Element, Fit, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use serde::Serialize;
 
+use crate::cloud::CloudView;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Line {
     text: String,
@@ -178,6 +180,7 @@ pub struct StashView {
     /// Die Preise werden gerade geholt.
     pub pricing: bool,
     pub problem: Option<String>,
+    pub site: CloudView,
 }
 
 impl SuggestionView {
@@ -551,12 +554,14 @@ pub fn guide_next(a: &Ahead, lang: Lang) -> Vec<Fact> {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct KeptView {
-    id: u32,
+    pub id: u32,
     name: String,
     base: String,
     lines: Vec<String>,
     /// `None`: noch nicht gerechnet oder kein Build.
     kind: Option<VerdictKind>,
+    /// Bringt im Build etwas. `None`: noch nicht gerechnet oder kein Build.
+    keep: Option<bool>,
     /// Passt an keinen Platz oder lässt sich nicht berechnen.
     no_slot: bool,
     slot: Option<String>,
@@ -589,6 +594,7 @@ impl KeptView {
             name,
             lines: label.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
             kind,
+            keep: fits.map(|_| better),
             no_slot: fits.is_some_and(<[Fit]>::is_empty),
             slot: verdict.as_ref().and_then(|v| slot(v, lang)),
             reasons: verdict.map(|v| lines(&v.reasons, lang)).unwrap_or_default(),

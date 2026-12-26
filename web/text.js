@@ -45,6 +45,29 @@ const TEXT = {
   keyPoints: ["Wichtige Punkte", "Key points"],
   account: ["Konto", "Account"],
   accountTitle: ["Dein Konto", "Your account"],
+  stashTitle: ["Meine Kiste", "My stash"],
+  stashLead: ["Sieh auf jedem Gerät, was deine gemerkten Items wert sind, was steigt und was weg kann.", "See on any device what your kept items are worth, what is rising and what can go."],
+  stashSignin: ["Zur Anmeldung", "Sign in"],
+  stashOpen: ["Kiste öffnen", "Open stash"],
+  stashHistory: ["Wertverlauf", "Value over time"],
+  stashTable: ["Als Tabelle", "As a table"],
+  stashDay: ["Tag", "Day"],
+  stashShow: ["Anzeigen", "Show"],
+  stashFind: ["Name oder Eigenschaft", "Name or modifier"],
+  stashSort: ["Sortieren", "Sort"],
+  stashByWorth: ["Wertvollste zuerst", "Most valuable first"],
+  stashByUse: ["Nützlichste zuerst", "Most useful first"],
+  stashByName: ["Nach Namen", "By name"],
+  stashNone: ["Nichts gefunden.", "Nothing found."],
+  stashStep1: ["Erstelle hier einen Schlüssel und kopiere ihn.", "Create a key here and copy it."],
+  stashStep2: ["Füge ihn in Exalith unter „Items“ bei „Kiste auf der Website“ ein (ab Version 0.1.3).", "Paste it in Exalith under “Items”, next to “Stash on the website” (version 0.1.3 or later)."],
+  stashStep3: ["Lade diese Seite neu. Ab dann schickt die App jede Änderung von selbst.", "Reload this page. From then on the app sends every change by itself."],
+  stashKey: ["Schlüssel für die App", "Key for the app"],
+  stashKeyNote: ["Du siehst ihn nur jetzt. Damit lässt sich die Kiste nur füllen, nicht lesen.", "It is shown only once. It can only fill your stash, not read it."],
+  stashCopy: ["Kopieren", "Copy"],
+  stashReload: ["Neu laden", "Reload"],
+  stashDrop: ["Kiste löschen und App trennen", "Delete stash and disconnect the app"],
+  stashPrivate: ["Nur du siehst deine Kiste.", "Only you can see your stash."],
   accountLead: ["Damit hast du deine Builds auf jedem Gerät und kannst dir andere merken. Es ist freiwillig: Teilen geht weiter ohne.", "Have your builds on every device and save others for later. It's optional: you can still share without one."],
   accountScript: ["Das Konto braucht JavaScript.", "The account needs JavaScript."],
   steam: ["Mit Steam anmelden", "Sign in through Steam"],
@@ -230,7 +253,7 @@ export const RULES = {
 <p>Die Seite läuft bei Cloudflare. Beim Teilen und beim Anlegen eines Profils prüft Cloudflare Turnstile, ob du ein Mensch bist, und verarbeitet dafür technische Daten deines Browsers. Die Datenbank liegt in der EU. Deine IP-Adresse nutzen wir nur für den Moment, um massenhafte Anfragen zu bremsen, und speichern sie nicht.</p>
 <p>Videos von YouTube und Twitch laden erst, wenn du auf Abspielen klickst. Dann bekommt der Anbieter (Google oder Twitch, USA) deine IP-Adresse und technische Daten und kann Cookies setzen. Es gilt dessen Datenschutzerklärung. Welche Belohnungen du auf der Seite „Akte“ abhakst, bleibt in deinem Browser.</p>
 <h2>Konto</h2>
-<p>Ein Konto ist freiwillig. Meldest du dich mit Steam an, speichern wir deine SteamID, wann du das Konto angelegt hast, wann du zuletzt da warst und welche Builds du dir merkst. Name, Bild und Spiele fragen wir nicht ab. Deine SteamID zeigen wir niemandem. Zum Anmelden wechselst du zu Steam (Valve, USA). Valve erfährt dabei, dass du dich bei Exalith anmeldest, und es gilt die Datenschutzerklärung von Valve.</p>
+<p>Ein Konto ist freiwillig. Meldest du dich mit Steam an, speichern wir deine SteamID, wann du das Konto angelegt hast, wann du zuletzt da warst und welche Builds du dir merkst. Name, Bild und Spiele fragen wir nicht ab. Deine SteamID zeigen wir niemandem. Verbindest du die App mit deinem Konto, speichern wir auch deine Kiste: Items, Preise, was du dafür verlangst und den Wertverlauf. Nur du siehst sie, und du kannst sie jederzeit löschen. Zum Anmelden wechselst du zu Steam (Valve, USA). Valve erfährt dabei, dass du dich bei Exalith anmeldest, und es gilt die Datenschutzerklärung von Valve.</p>
 <p>Ohne Anmeldung setzen wir keine Cookies. Beim Anmelden sind es zwei, ohne die es nicht geht: eins für 10 Minuten während der Anmeldung und eins, das dich höchstens 90 Tage angemeldet hält. Verfolgt wirst du damit nicht. Wer zwei Jahre nicht da war, dessen Konto löschen wir. Die Builds bleiben dann über ihren geheimen Link erreichbar.</p>
 <h2>Löschen und deine Rechte</h2>
 <p>Builds, Profil und Konto löschst du jederzeit selbst. Sie verschwinden sofort von der Seite, aus der automatischen Sicherung der Datenbank nach höchstens 30 Tagen. Im Konto kannst du alle deine Daten herunterladen. Schlüssel verloren? Dann schreib uns über das Impressum.</p>
@@ -247,7 +270,7 @@ export const RULES = {
 <p>The site runs on Cloudflare. When you share a build or create a profile, Cloudflare Turnstile checks that you are human and processes technical data from your browser to do so. The database is located in the EU. We use your IP address only in the moment, to slow down mass requests, and don't store it.</p>
 <p>Videos from YouTube and Twitch load only when you press play. The provider (Google or Twitch, USA) then receives your IP address and technical data and can set cookies. Their privacy policy applies. The rewards you tick off on the “Acts” page stay in your browser.</p>
 <h2>Account</h2>
-<p>An account is optional. If you sign in through Steam, we store your SteamID, when you created the account, when you were last here and which builds you saved. We don't ask for your name, picture or games. We show your SteamID to no one. To sign in you go to Steam (Valve, USA). Valve learns that you are signing in to Exalith, and Valve's privacy policy applies there.</p>
+<p>An account is optional. If you sign in through Steam, we store your SteamID, when you created the account, when you were last here and which builds you saved. We don't ask for your name, picture or games. We show your SteamID to no one. If you connect the app to your account, we also store your stash: items, prices, what you ask for them and the value over time. Only you can see it, and you can delete it at any time. To sign in you go to Steam (Valve, USA). Valve learns that you are signing in to Exalith, and Valve's privacy policy applies there.</p>
 <p>We set no cookies unless you sign in. Signing in needs two: one for 10 minutes during sign-in and one that keeps you signed in for up to 90 days. They don't track you. We delete accounts that haven't been used for two years. Their builds stay reachable through their secret links.</p>
 <h2>Deleting and your rights</h2>
 <p>You can delete builds, profile and account yourself at any time. They disappear from the site at once and from the automatic database backup after 30 days at most. In your account you can download all your data. Lost the key? Contact us through the legal notice.</p>

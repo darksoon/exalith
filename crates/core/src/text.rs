@@ -14,8 +14,8 @@ use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::compare::Todo;
 use crate::guide::{Ahead, GearGap, Goal, SkillGap};
-use crate::stash::Added;
-use crate::stash::{Listed, Total};
+use crate::site::SiteError;
+use crate::stash::{Added, Listed, Total};
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
 use crate::waystone::Waystone;
 
@@ -817,6 +817,19 @@ pub fn asking(offer: &Listed, lang: Lang) -> String {
     match lang {
         Lang::De => format!("Du verlangst {price}"),
         Lang::En => format!("You ask {price}"),
+    }
+}
+
+pub fn site_problem(e: &SiteError, lang: Lang) -> String {
+    match e {
+        SiteError::Key => lang.pick(
+            "Dieser Schlüssel gilt nicht. Erstelle im Konto auf der Website einen neuen.",
+            "This key is not valid. Create a new one in your account on the website.",
+        ),
+        SiteError::Network(_) => lang.pick(
+            "Die Website ist gerade nicht erreichbar. Deine Kiste bleibt in der App.",
+            "The website can't be reached right now. Your stash stays in the app.",
+        ),
     }
 }
 
