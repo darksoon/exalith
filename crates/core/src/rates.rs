@@ -1,6 +1,7 @@
 //! Wechselkurse aus GGGs dokumentierter Währungsbörse (stündliche Zusammenfassung).
 
 use std::collections::HashMap;
+use std::sync::{Arc, LazyLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
@@ -49,7 +50,7 @@ fn metadata(c: Currency) -> &'static str {
 }
 
 /// Lädt die letzte volle Stunde. Die Antwort ist rund 4 MB groß: höchstens einmal je Stunde aufrufen.
-pub fn fetch(league: &str) -> Result<Rates, RatesError> {
+pub fn fetch(league: &str) -> Result<Exchange, RatesError> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| RatesError::Format(e.to_string()))?
@@ -69,7 +70,7 @@ pub fn fetch(league: &str) -> Result<Rates, RatesError> {
 }
 
 /// Die jüngste Stunde fehlt manchmal noch, dann tut es auch eine ältere.
-fn newest(league: &str, mut load: impl FnMut(u64) -> Result<String, RatesError>) -> Result<Rates, RatesError> {
+fn newest(league: &str, mut load: impl FnMut(u64) -> Result<String, RatesError>) -> Result<Exchange, RatesError> {
     let mut last = RatesError::League(league.to_owned());
     for back in 1..=3 {
         match load(back).and_then(|text| parse(&text, league)) {
@@ -80,51 +81,99 @@ fn newest(league: &str, mut load: impl FnMut(u64) -> Result<String, RatesError>)
     Err(last)
 }
 
-pub fn parse(json: &str, league: &str) -> Result<Rates, RatesError> {
+/// Kennung der Börse, englischer und deutscher Name, gebaut von `web/tools/items.py`.
+static GOODS: LazyLock<Vec<[&str; 3]>> = LazyLock::new(|| {
+    let table = include_str!("../data/goods.tsv");
+    let row = |l: &'static str| l.split('\t').collect::<Vec<_>>().try_into().ok();
+    table.lines().filter_map(row).collect()
+});
+static NAMES: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
+    // Englisch zuletzt: es gewinnt, falls ein deutscher Name so lautet.
+    let german = GOODS.iter().map(|[_, en, de]| (*de, *en));
+    german.chain(GOODS.iter().map(|[_, en, _]| (*en, *en))).collect()
+});
+
+/// Der englische Name, wenn die Währungsbörse es handelt. Auch die deutschen Namen: neue Items kennt
+/// die Übersetzung des Textes noch nicht.
+pub fn good_name(name: &str) -> Option<&'static str> {
+    NAMES.get(name).copied().filter(|_| !name.is_empty())
+}
+
+/// Die Kurse einer Stunde.
+#[derive(Debug, Clone)]
+pub struct Exchange {
+    pub rates: Rates,
+    /// Exalted je Stück nach englischem Namen. Was kaum gehandelt wurde, fehlt.
+    goods: Arc<HashMap<&'static str, f64>>,
+}
+
+impl Exchange {
+    pub fn new(rates: Rates, goods: HashMap<&'static str, f64>) -> Self {
+        Self {
+            rates,
+            goods: Arc::new(goods),
+        }
+    }
+
+    pub fn each(&self, name: &str) -> Option<f64> {
+        self.goods.get(name).copied()
+    }
+}
+
+pub fn parse(json: &str, league: &str) -> Result<Exchange, RatesError> {
     let digest: Digest = serde_json::from_str(json).map_err(|e| RatesError::Format(e.to_string()))?;
-    let volume = |a: Currency, b: Currency| -> Option<(f64, f64)> {
-        let id = |c| format!("Metadata/Items/Currency/{}", metadata(c));
-        let (a, b) = (id(a), id(b));
-        let m = digest
-            .markets
-            .iter()
-            .find(|m| m.league == league && m.market_pair.contains(&a) && m.market_pair.contains(&b))?;
-        let (va, vb) = (*m.volume_traded.get(&a)?, *m.volume_traded.get(&b)?);
-        (va > 0.0 && vb > 0.0).then_some((va, vb))
-    };
+    let mut traded: HashMap<(&str, &str), (f64, f64)> = HashMap::new();
+    for m in digest.markets.iter().filter(|m| m.league == league) {
+        let [a, b] = &m.market_pair[..] else { continue };
+        let volume = |id: &str| m.volume_traded.get(id).copied().filter(|v| *v > 0.0);
+        if let (Some(va), Some(vb)) = (volume(a), volume(b)) {
+            traded.insert((a, b), (va, vb));
+            traded.insert((b, a), (vb, va));
+        }
+    }
+    let id = |c| format!("Metadata/Items/Currency/{}", metadata(c));
+    let [ex, div, chaos] = [Currency::Exalted, Currency::Divine, Currency::Chaos].map(id);
+    let volume = |a: &str, b: &str| traded.get(&(a, b)).copied();
     // Gehandelte Menge gegen gehandelte Menge: der Durchschnittskurs, unempfindlich gegen Lockangebote.
-    let ex_per_div = volume(Currency::Exalted, Currency::Divine)
+    let ex_per_div = volume(&ex, &div)
         .filter(|(ex, _)| *ex >= MIN_VOLUME)
         .map(|(ex, div)| ex / div)
         .ok_or_else(|| RatesError::League(league.to_owned()))?;
-    let ex_per_chaos = volume(Currency::Exalted, Currency::Chaos).map(|(ex, c)| ex / c);
-
-    let mut ex_per_unit = [0.0; 11];
-    for c in Currency::ALL {
-        let through = |via: Currency, ex_per_via: f64| {
-            volume(via, c)
+    let ex_per_chaos = volume(&ex, &chaos).map(|(ex, c)| ex / c);
+    let each = |good: &str| {
+        let through = |via: &str, ex_per_via: f64| {
+            volume(via, good)
                 .filter(|(v, _)| v * ex_per_via >= MIN_VOLUME)
                 .map(|(v, n)| (v * ex_per_via, v * ex_per_via / n))
         };
-        ex_per_unit[c.index()] = match c {
-            Currency::Exalted => 1.0,
-            Currency::Divine => ex_per_div,
-            _ => [
-                through(Currency::Exalted, 1.0),
-                through(Currency::Divine, ex_per_div),
-                ex_per_chaos.and_then(|r| through(Currency::Chaos, r)),
-            ]
-            .into_iter()
-            .flatten()
-            // Der größte Markt hat den verlässlichsten Kurs.
-            .max_by(|a, b| a.0.total_cmp(&b.0))
-            .map_or(0.0, |(_, rate)| rate),
-        };
+        if good == ex {
+            return Some(1.0);
+        }
+        if good == div {
+            return Some(ex_per_div);
+        }
+        [
+            through(&ex, 1.0),
+            through(&div, ex_per_div),
+            ex_per_chaos.and_then(|r| through(&chaos, r)),
+        ]
+        .into_iter()
+        .flatten()
+        // Der größte Markt hat den verlässlichsten Kurs.
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, rate)| rate)
+    };
+
+    let mut ex_per_unit = [0.0; 11];
+    for c in Currency::ALL {
+        ex_per_unit[c.index()] = each(&id(c)).unwrap_or(0.0);
     }
-    Ok(Rates {
+    let rates = Rates {
         ex_per_unit,
         is_demo: false,
-    })
+    };
+    let goods = GOODS.iter().filter_map(|[id, name, _]| Some((*name, each(id)?)));
+    Ok(Exchange::new(rates, goods.collect()))
 }
 
 #[cfg(test)]
@@ -134,6 +183,9 @@ mod tests {
     const EX: &str = "Metadata/Items/Currency/CurrencyAddModToRare";
     const DIV: &str = "Metadata/Items/Currency/CurrencyModValues";
     const CHAOS: &str = "Metadata/Items/Currency/CurrencyRerollRare";
+
+    const RUNE: &str = "Metadata/Items/SoulCores/RuneFireLesser";
+    const FAINT: &str = "Metadata/Items/SoulCores/RuneColdLesser";
 
     fn market(a: &str, va: f64, b: &str, vb: f64) -> serde_json::Value {
         serde_json::json!({"league": "L", "market_pair": [a, b], "volume_traded": {a: va, b: vb}})
@@ -145,9 +197,18 @@ mod tests {
             market(EX, 30_000.0, DIV, 100.0),
             market(CHAOS, 100.0, EX, 1_500.0),
             market(CHAOS, 2_400_000.0, DIV, 100_000.0),
+            market(RUNE, 10.0, DIV, 1.0),
+            market(FAINT, 10.0, EX, 1.0),
         ]})
         .to_string();
-        let r = parse(&json, "L").unwrap();
+        let all = parse(&json, "L").unwrap();
+        assert_eq!(all.each("Lesser Desert Rune"), Some(30.0));
+        assert_eq!(all.each("Exalted Orb"), Some(1.0));
+        assert_eq!(all.each("Lesser Glacial Rune"), None, "zu wenig gehandelt");
+        assert_eq!(good_name("Lesser Glacial Rune"), Some("Lesser Glacial Rune"));
+        assert_eq!(good_name("Erhabene Sphäre"), Some("Exalted Orb"));
+        assert_eq!(good_name("Ruby Ring"), None);
+        let r = all.rates;
         assert_eq!(r.rate(Currency::Divine), 300.0);
         assert_eq!(r.rate(Currency::Chaos), 12.5);
         assert_eq!(r.rate(Currency::Mirror), 0.0);
@@ -164,7 +225,7 @@ mod tests {
                 Ok(json.clone())
             }
         };
-        assert_eq!(newest("L", load).unwrap().rate(Currency::Divine), 300.0);
+        assert_eq!(newest("L", load).unwrap().rates.rate(Currency::Divine), 300.0);
     }
 
     #[test]

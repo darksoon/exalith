@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 pub use valtrix_pobcalc::TreeFit;
-use valtrix_pobcalc::{Engine, GroupCalc, Stats};
-use valtrix_poe_data::item::{ModKind, Requirements};
+use valtrix_pobcalc::{Engine, GroupCalc, SlotCompare, Stats};
+use valtrix_poe_data::item::{ModKind, Rarity, Requirements};
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
 use valtrix_pricecheck::currency::{Currency, Rates, most_common};
 use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters, StatFilter};
@@ -17,11 +17,12 @@ pub use valtrix_pricecheck::market::MarketError;
 use valtrix_pricecheck::ratelimit::checks_available;
 use valtrix_pricecheck::session::is_unsupported_for_valuation;
 use valtrix_pricecheck::trade::TradeMarket;
-use valtrix_pricecheck::valuation::{Confidence, ValuationConfig, run_valuation};
+use valtrix_pricecheck::valuation::{Confidence, StepKind, ValuationConfig, run_valuation};
 
 use crate::build::Build;
 use crate::cache::Cache;
-use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, judge};
+use crate::rates::{Exchange, good_name};
+use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use crate::waystone::Waystone;
 
 const RATES_FRESH: Duration = Duration::from_secs(3600);
@@ -71,24 +72,24 @@ pub struct Hits {
 #[derive(Default)]
 struct RatesCache {
     /// Kurse je Liga und ab wann neu gefragt wird.
-    known: Mutex<HashMap<String, (Instant, Option<Rates>)>>,
+    known: Mutex<HashMap<String, (Instant, Option<Exchange>)>>,
     /// Es fragt immer nur einer.
     asking: Mutex<()>,
 }
 
 impl RatesCache {
-    fn get(&self, league: &str) -> Option<Rates> {
+    fn get(&self, league: &str) -> Option<Exchange> {
         self.get_with(league, crate::rates::fetch)
     }
 
     fn get_with<E: std::fmt::Display>(
         &self,
         league: &str,
-        fetch: impl FnOnce(&str) -> Result<Rates, E>,
-    ) -> Option<Rates> {
+        fetch: impl FnOnce(&str) -> Result<Exchange, E>,
+    ) -> Option<Exchange> {
         let known = || {
             let map = self.known.lock().unwrap_or_else(PoisonError::into_inner);
-            map.get(league).map(|(until, r)| (Instant::now() < *until, *r))
+            map.get(league).map(|(until, r)| (Instant::now() < *until, r.clone()))
         };
         let old = match known() {
             Some((true, rates)) => return rates,
@@ -112,7 +113,7 @@ impl RatesCache {
             }
         };
         let mut map = self.known.lock().unwrap_or_else(PoisonError::into_inner);
-        map.insert(league.to_owned(), (Instant::now() + keep, rates));
+        map.insert(league.to_owned(), (Instant::now() + keep, rates.clone()));
         rates
     }
 }
@@ -123,7 +124,7 @@ impl Market {
         let league = valtrix_poe_data::trade_data::resolve_league(league).to_owned();
         let rates = Arc::new(RatesCache::default());
         let provider = Arc::clone(&rates);
-        let trade = TradeMarket::new(crate::USER_AGENT, Arc::new(move |l: &str| provider.get(l)))
+        let trade = TradeMarket::new(crate::USER_AGENT, Arc::new(move |l: &str| Some(provider.get(l)?.rates)))
             .with_max_wait(Duration::from_secs(60));
         trade.set_league(&league);
         Self {
@@ -222,6 +223,10 @@ impl Market {
     }
 
     pub fn rates(&self) -> Result<Rates, MarketError> {
+        Ok(self.exchange()?.rates)
+    }
+
+    fn exchange(&self) -> Result<Exchange, MarketError> {
         self.rates.get(&self.league).ok_or(MarketError::NoRates)
     }
 
@@ -271,6 +276,16 @@ impl Market {
 
     /// `None`, wenn es keine vergleichbaren Angebote gibt.
     pub fn price(&self, item: &ItemData, cancel: &AtomicBool) -> Result<Option<PriceRange>, MarketError> {
+        if let Some((name, amount)) = good(item) {
+            let now = self.exchange()?;
+            return Ok(now.each(name).map(|ex| PriceRange {
+                low_ex: ex * f64::from(amount),
+                high_ex: ex * f64::from(amount),
+                trust: Trust::High,
+                ex_per_divine: now.rates.rate(Currency::Divine),
+                ex_per_chaos: None,
+            }));
+        }
         if is_unsupported_for_valuation(item) {
             return Ok(None);
         }
@@ -289,14 +304,54 @@ impl Market {
                 .filter(|l| l.excluded.is_none())
                 .map(|l| l.listing.price.currency),
         );
+        // Die genaue Suche findet nur, was mindestens dieselben Eigenschaften hat.
+        let exact = found.steps.first().is_some_and(|s| s.kind == StepKind::Exact);
+        let as_good: Vec<(&str, f64)> = found
+            .listings
+            .iter()
+            .filter(|l| exact && l.step == 0 && l.excluded.is_none())
+            .map(|l| (l.listing.seller.as_str(), l.price_ex))
+            .collect();
+        let ceiling = ceiling(&as_good).filter(|_| trust == Trust::Low && filters.unique_name.is_none());
         Ok(found.estimate.map(|e| PriceRange {
-            low_ex: e.low_ex,
-            high_ex: e.high_ex,
+            low_ex: ceiling.map_or(e.low_ex, |c| e.low_ex.min(c)),
+            high_ex: ceiling.map_or(e.high_ex, |c| e.high_ex.min(c * PATIENCE)),
             trust,
             ex_per_divine: found.rates.rate(Currency::Divine),
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
         }))
     }
+}
+
+/// Name und Menge, wenn die Währungsbörse es handelt: Währung, Runen, Essenzen, Fragmente.
+pub(crate) fn good(item: &ItemData) -> Option<(&'static str, u32)> {
+    if matches!(
+        item.rarity,
+        Some(Rarity::Normal | Rarity::Magic | Rarity::Rare | Rarity::Unique)
+    ) {
+        return None;
+    }
+    let names = [Some(item.display_name()), item.base_type.as_deref()];
+    let name = names.into_iter().flatten().find_map(good_name)?;
+    // `1.204/20`, in jeder Sprache mit eigenem Tausendertrenner.
+    let stack = item.properties.iter().find_map(|p| {
+        let (now, most) = p.value.as_deref()?.split_once('/')?;
+        most.trim().parse::<u32>().ok()?;
+        now.replace(|c: char| !c.is_ascii_digit(), "").parse().ok()
+    });
+    Some((name, stack.unwrap_or(1).max(1)))
+}
+
+/// So viel mehr bekommt man mit Geduld höchstens als für das, was es ebenso gut schon gibt.
+const PATIENCE: f64 = 1.5;
+
+/// Niemand zahlt mehr, als ein ebenso gutes Item kostet. Ein einzelner Preis kann ein Lockangebot
+/// sein, darum zählt der zweitbilligste Verkäufer. Angebote: Verkäufer und Preis.
+fn ceiling(as_good: &[(&str, f64)]) -> Option<f64> {
+    let mut sorted = as_good.to_vec();
+    sorted.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let first = sorted.first()?.0;
+    sorted.iter().find(|(seller, _)| *seller != first).map(|(_, ex)| *ex)
 }
 
 /// Eigenschaften, für die bei einem einzigartigen Item niemand mehr bezahlt.
@@ -406,7 +461,7 @@ impl Character {
             .into_iter()
             .map(|s| Fit {
                 change: Change::between(&compared.base, &s.stats),
-                missing: missing(needs, self.build.level, &s.stats),
+                missing: missing(needs, self.build.level, &compared.base, &s),
                 slot: s.slot,
                 replaces: s.replaced,
             })
@@ -414,23 +469,38 @@ impl Character {
     }
 }
 
-fn missing(needs: &Requirements, level: u32, after: &Stats) -> Vec<Reason> {
+/// Was zum Tragen fehlt, auch bei dem, was man schon trägt: ein Tausch kann einem anderen Item die
+/// Attribute nehmen. Was das neue Item selbst an Attributen gibt, zählt für seine eigene
+/// Anforderung nicht.
+fn missing(needs: &Requirements, level: u32, before: &Stats, new: &SlotCompare) -> Vec<Reason> {
     let level = needs
         .level
         .filter(|l| *l > level)
         .map(|level| Reason::NeedsLevel { level });
-    let attributes = [
-        (Attribute::Strength, needs.str, after.str),
-        (Attribute::Dexterity, needs.dex, after.dex),
-        (Attribute::Intelligence, needs.int, after.int),
-    ];
+    let written = [needs.str, needs.dex, needs.int].map(|n| f64::from(n.unwrap_or(0)));
+    let all = lacking(&new.stats);
+    let already = lacking(before);
+    let have = [new.stats.str, new.stats.dex, new.stats.int];
+    let attributes = [Attribute::Strength, Attribute::Dexterity, Attribute::Intelligence];
     level
         .into_iter()
-        .chain(attributes.into_iter().filter_map(|(attribute, need, have)| {
-            let missing = f64::from(need?) - have;
+        .chain(attributes.into_iter().enumerate().filter_map(|(i, attribute)| {
+            let item = written[i].max(new.needs[i]) - (have[i] - new.own[i]);
+            // Fehlte es vorher schon genauso, liegt es nicht am Tausch.
+            let others = if all[i] > already[i] { all[i] } else { 0.0 };
+            let missing = item.max(others);
             (missing > 0.0).then_some(Reason::NeedsAttribute { attribute, missing })
         }))
         .collect()
+}
+
+/// Stärke, Geschick, Intelligenz: was zur höchsten Anforderung im Build fehlt.
+pub(crate) fn lacking(s: &Stats) -> [f64; 3] {
+    [
+        (s.need_str - s.str).max(0.0),
+        (s.need_dex - s.dex).max(0.0),
+        (s.need_int - s.int).max(0.0),
+    ]
 }
 
 pub(crate) fn calculable(slot: &str) -> bool {
@@ -461,6 +531,12 @@ impl Checked {
         }
         match market.price(&self.item, cancel) {
             Ok(price) => {
+                if let (Some(_), Some((_, amount))) = (price, good(&self.item)) {
+                    self.verdict.kind = VerdictKind::Trade;
+                    self.verdict.hint = Some(Hint::Exchange { amount });
+                    self.verdict.price = price;
+                    return;
+                }
                 self.verdict = Verdict {
                     hint: self.verdict.hint,
                     ..judge(self.fits.as_deref(), price, rules)
@@ -543,6 +619,33 @@ mod tests {
         assert_eq!(config.similarity.roll_elasticity, 0.0);
     }
 
+    /// Gefunden am 26.12.2026: ein Schwert für 1 Divine galt als bis zu 10 Divine wert.
+    #[test]
+    fn as_good_for_less_caps_the_price() {
+        let asks = [("c", 3019.0), ("a", 377.0), ("b", 380.0), ("d", 13962.0)];
+        assert_eq!(ceiling(&asks), Some(380.0));
+        // Zweimal derselbe Verkäufer ist noch kein Markt.
+        assert_eq!(ceiling(&[("a", 1.0), ("a", 2.0), ("b", 400.0)]), Some(400.0));
+        assert_eq!(ceiling(&[("a", 1.0)]), None);
+        assert_eq!(ceiling(&[]), None);
+    }
+
+    #[test]
+    fn stacks_are_counted_in_any_language() {
+        let amount = |text: &str| {
+            let item = parse_item(text).unwrap().item;
+            good(&item).map(|(name, n)| (name.to_owned(), n))
+        };
+        let german = "Gegenstandsklasse: Stapelbare Währung\nSeltenheit: Währung\nErhabene Sphäre\n--------\nStapelgröße: 1.281/20\n--------\nText";
+        assert_eq!(amount(german), Some(("Exalted Orb".into(), 1281)));
+        let one = "Item Class: Augment\nRarity: Currency\nLesser Desert Rune\n--------\nText";
+        assert_eq!(amount(one), Some(("Lesser Desert Rune".into(), 1)));
+        assert_eq!(
+            amount("Item Class: Rings\nRarity: Rare\nEmber Loop\nRuby Ring\n--------\nItem Level: 80"),
+            None
+        );
+    }
+
     fn stand_in(base: &str, league: &str) -> Market {
         let mut market = Market::new(league);
         let trade = TradeMarket::new("test", Arc::new(|_: &str| None)).with_api_base(&format!("{base}/api/trade2"));
@@ -588,16 +691,17 @@ mod tests {
         let cache = RatesCache::default();
         let ago = Instant::now();
         let put = |r| cache.known.lock().unwrap().insert("A".into(), (ago, r));
-        put(Some(Rates::DEMO));
+        let demo = || Some(Exchange::new(Rates::DEMO, HashMap::new()));
+        put(demo());
         assert!(cache.get_with("A", |_| Err("aus")).is_some());
         let until = cache.known.lock().unwrap()["A"].0;
         assert!(until <= Instant::now() + RATES_RETRY);
         // Während einer fragt, bekommen andere sofort die alten.
-        put(Some(Rates::DEMO));
+        put(demo());
         let _busy = cache.asking.lock().unwrap();
         assert!(
             cache
-                .get_with("A", |_| -> Result<Rates, &str> { panic!("doppelt gefragt") })
+                .get_with("A", |_| -> Result<Exchange, &str> { panic!("doppelt gefragt") })
                 .is_some()
         );
     }

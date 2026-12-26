@@ -9,6 +9,7 @@ let pricing = false;
 
 function verdict(k) {
   if (!build) return ["", ""];
+  if (k.amount) return ["", k.piece ?? `${k.amount} ×`];
   if (k.no_slot) return ["", t("stashNoSlot")];
   if (!k.kind) return ["", t("stashWait")];
   if (k.kind === "wear") return ["wear", k.when ?? t("stashNow")];
@@ -27,6 +28,7 @@ function row(k) {
   rating.dataset.kind = kind;
   const worth = el("div", { className: "worth" },
     k.price ? prices(k.price) : el("p", { textContent: k.no_price ? t("noPrice") : pricing ? t("pricing") : "" }),
+    k.sell ? el("p", { className: "sell" }, el("b", { textContent: `${t("sellFor")} ${k.sell.value}` }), ` ${k.sell.rest}`) : null,
     k.trend ? el("p", { className: k.trend.good ? "up" : "down", textContent: k.trend.text }) : null);
   const item = el("li", { className: "kept" },
     el("div", {}, el("h3", { textContent: k.name }), k.base ? el("p", { className: "base", textContent: k.base }) : null,

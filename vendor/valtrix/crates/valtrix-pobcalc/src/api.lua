@@ -51,7 +51,23 @@ local function snap(o)
 		str = num(o.Str),
 		dex = num(o.Dex),
 		int = num(o.Int),
+		-- Added for Exalith: the highest requirement of all worn items and gems.
+		need_str = num(o.ReqStr),
+		need_dex = num(o.ReqDex),
+		need_int = num(o.ReqInt),
 	}
+end
+
+-- Added for Exalith: the attributes an item gives itself. The game does not count them
+-- towards its own requirements.
+local function own_attributes(item)
+	local own = { Str = 0, Dex = 0, Int = 0 }
+	for _, mod in ipairs(item.modList or item.baseModList or {}) do
+		if own[mod.name] and mod.type == "BASE" and type(mod.value) == "number" and #mod == 0 then
+			own[mod.name] = own[mod.name] + mod.value
+		end
+	end
+	return own
 end
 
 -- Average hit per damage type. Attacks keep their numbers per hand.
@@ -365,16 +381,26 @@ function VX.item(text)
 				if current then names[1] = plain(current.name) end
 				local off = lost_offhand(item, slotName)
 				if off then names[#names + 1] = plain(off.name) end
+				local own = own_attributes(item)
+				local function need(attr) return num(o[attr .. "RequirementsOn" .. slotName]) end
 				out.slots[#out.slots + 1] = {
 					slot = slotName,
 					replaced = names[1] and table.concat(names, " + ") or nil,
 					stats = snap(o),
+					own = { own.Str, own.Dex, own.Int },
+					needs = { need("Str"), need("Dex"), need("Int") },
 				}
 			end
 		end
 	end
 	table.sort(out.slots, function(a, b) return a.slot < b.slot end)
 	return out
+end
+
+-- Added for Exalith: the build with nothing in the given slot.
+function VX.without(slotName)
+	local calcFunc = calcs():GetMiscCalculator()
+	return snap(calcFunc({ repSlotName = slotName }, false))
 end
 
 -- Added for Exalith: the build inside a map. The map's modifiers are added to the

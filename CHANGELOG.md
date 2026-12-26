@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.5 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.5_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.5_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.5_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **„Kauf das hier“ im Spiel:** F6 sucht auf Knopfdruck Upgrades für deinen Build und zeigt die drei besten mit Preis, Gewinn und Knopf zum Angebot.
+- **„Verkauf das hier“:** Exalith sagt dir, was aus deiner Kiste weg kann, zu welchem Preis, und wann du ihn senken solltest.
+- **Währung, Runen und Essenzen haben jetzt einen Wert:** F4 und die Kiste zeigen Menge und Kurs der Währungsbörse. Noch einmal F7 auf denselben Stapel aktualisiert die Menge.
+- **Kiste auf der Website:** Karten mit den Grafiken aus dem Spiel, nach Ausrüstung, Währung und Runen sortiert.
+
+**Behoben**
+- **Attribute stimmen:** Was ein Item selbst an Stärke, Geschick oder Intelligenz gibt, zählt nicht mehr für seine eigene Anforderung. Exalith warnt auch, wenn nach dem Tausch ein anderes Item nicht mehr tragbar wäre, und der Planer schlägt so etwas nicht mehr vor.
+- **Ehrlichere Preise:** Gibt es ebenso gute Items billiger, zieht ein einzelner Wunschpreis die Schätzung nicht mehr hoch. Ist der obere Preis nur geraten, steht dort „unklar“.
+- Der Berater empfiehlt keine Boni mehr, die ohne Mana nicht wirken.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.5_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.5_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.5_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **“Buy this” in the game:** at the press of a button, F6 finds upgrades for your build and shows the best three with price, gain and a button to the offer.
+- **“Sell this”:** Exalith tells you what can go from your stash, at what price, and when to lower it.
+- **Currency, runes and essences now have a value:** F4 and the stash show the amount and the currency exchange rate. Press F7 on the same stack again to update the amount.
+- **Stash on the website:** cards with the game's item art, grouped into gear, currency and runes.
+
+**Fixed**
+- **Attributes are right:** strength, dexterity or intelligence an item gives no longer counts towards its own requirement. Exalith also warns you when another item could no longer be worn after the swap, and the planner no longer suggests such items.
+- **More honest prices:** if items just as good are listed for less, a single hopeful price no longer pushes the estimate up. If the upper price is only a guess, it says “unclear”.
+- The advisor no longer recommends bonuses that do nothing without mana.
+
 ## 0.1.4 (Beta)
 
 ### Deutsch

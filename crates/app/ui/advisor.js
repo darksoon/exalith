@@ -10,12 +10,18 @@ function hide() {
   core.invoke("hide_advisor");
 }
 
+const act = {
+  search: () => core.invoke("start_plan"),
+  stop: () => core.invoke("stop_plan"),
+  offer: (url) => core.invoke("open_trade", { url }),
+};
+
 async function draw() {
   const view = await core.invoke("advisor");
   setLang((await core.invoke("overview")).settings.lang);
   const close = el("button", { className: "close", type: "button", textContent: "×", onclick: hide });
   close.setAttribute("aria-label", t("close"));
-  root.replaceChildren(el("header", {}, el("span", { textContent: view.who ?? "Exalith" }), close), ...advice(view));
+  root.replaceChildren(el("header", {}, el("span", { textContent: view.who ?? "Exalith" }), close), ...advice(view, act));
   const box = root.getBoundingClientRect();
   // Zwischenzeitlich geschlossen: nicht wieder aufmachen.
   if (open) await core.invoke("show_advisor", { width: Math.ceil(box.width), height: Math.ceil(box.height) });

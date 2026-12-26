@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use valtrix_pobcalc::TradeWeights;
 use valtrix_pricecheck::currency::{Currency, Price, Rates};
 
-use crate::check::{Character, CheckError, Market, pob};
+use crate::check::{Character, CheckError, Market, lacking, pob};
 use crate::listing::{Offer, offer};
 use crate::verdict::{Goal, Rules, Verdict, VerdictKind, judge};
 
@@ -156,10 +156,19 @@ fn best_for_slot(
         return Ok(None);
     }
 
+    // Gab das alte Teil Attribute, die der Build braucht, muss das neue sie auch mitbringen.
+    let short = lacking(&character.engine.without(slot).map_err(pob)?);
     let max_ex = budget_divine * ex_per_divine;
     let search = |need: usize, min_ex: f64| {
         let need = need.min(stats.len());
-        let body = query(&weights.category, &stats, need, (min_ex, max_ex), character.build.level);
+        let body = query(
+            &weights.category,
+            &stats,
+            need,
+            short,
+            (min_ex, max_ex),
+            character.build.level,
+        );
         market
             .hits(&body, false, cancel)
             .map(|(_, h)| (h.query_id, h.total, h.ids))
@@ -260,15 +269,31 @@ fn wanted(weights: &TradeWeights, goal: Goal) -> Vec<(String, f64)> {
     out
 }
 
-fn query(category: &str, stats: &[(String, f64)], need: usize, price_ex: (f64, f64), level: u32) -> Value {
+fn query(
+    category: &str,
+    stats: &[(String, f64)],
+    need: usize,
+    attributes: [f64; 3],
+    price_ex: (f64, f64),
+    level: u32,
+) -> Value {
     let filters: Vec<Value> = stats
         .iter()
         .map(|(id, min)| json!({"id": id, "value": {"min": min}}))
         .collect();
+    let must: Vec<Value> = ["strength", "dexterity", "intelligence"]
+        .iter()
+        .zip(attributes)
+        .filter(|(_, min)| *min > 0.0)
+        .map(|(name, min)| json!({"id": format!("pseudo.pseudo_total_{name}"), "value": {"min": min.ceil()}}))
+        .collect();
     json!({
         "query": {
             "status": {"option": "securable"},
-            "stats": [{"type": "count", "value": {"min": need}, "filters": filters}],
+            "stats": [
+                {"type": "count", "value": {"min": need}, "filters": filters},
+                {"type": "and", "filters": must},
+            ],
             "filters": {
                 "type_filters": {"filters": {
                     "category": {"option": category},
@@ -311,6 +336,7 @@ mod tests {
             "accessory.ring",
             &[("explicit.stat_1".into(), 12.0)],
             1,
+            [0.0, 6.2, 0.0],
             (239.7, 599.2),
             64,
         );
@@ -321,5 +347,9 @@ mod tests {
         );
         assert_eq!(f["req_filters"]["filters"]["lvl"]["max"], 64);
         assert_eq!(q["query"]["stats"][0]["type"], "count");
+        assert_eq!(
+            q["query"]["stats"][1]["filters"],
+            json!([{"id": "pseudo.pseudo_total_dexterity", "value": {"min": 7.0}}])
+        );
     }
 }

@@ -9,6 +9,8 @@
   const data = () => load(settings.lang);
   const say = (de, en) => (settings.lang === "de" ? de : en);
   let run = 0;
+  const shop = { found: [], searching: null, done: false, problem: null };
+  const shown = () => ({ ...shop, found: [...shop.found].sort((a, b) => b.value - a.value).slice(0, 3), budget: `${settings.budget_divine ?? 1} Divine` });
 
   async function overview() {
     const { overview: made } = await data();
@@ -30,17 +32,24 @@
     const mine = ++run;
     const { [`plan-${settings.goal}`]: plan } = await data();
     const slots = new Set();
+    Object.assign(shop, { found: [], searching: "", done: false });
     for (const [i, slot] of plan.slots.entries()) {
       if (mine !== run) return;
       emit("plan", { step: "searching", slot, index: i + 1, total: plan.slots.length });
+      shop.searching = slot;
+      emit("advisor");
       await wait(260);
       for (const suggestion of plan.found.filter((one) => one.slot === slot && one.divine <= settings.budget_divine)) {
         if (mine !== run) return;
         slots.add(slot);
+        shop.found.push(suggestion);
         emit("plan", { step: "found", suggestion });
       }
     }
-    if (mine === run) emit("plan", { step: "done", problem: null, empty: plan.slots.filter((slot) => !slots.has(slot)) });
+    if (mine !== run) return;
+    Object.assign(shop, { searching: null, done: true });
+    emit("advisor");
+    emit("plan", { step: "done", problem: null, empty: plan.slots.filter((slot) => !slots.has(slot)) });
   }
   async function find({ find: wanted }) {
     const { finds } = await data();
@@ -90,7 +99,7 @@
     async advisor() {
       const made = await data();
       const { settings: now, build } = await overview();
-      return { who: build.who, place: null, tree: null, problem: null, pending: false, advice: made[`advice-${now.goal}`], profile: made.profile };
+      return { who: build.who, place: null, tree: null, problem: null, pending: false, advice: made[`advice-${now.goal}`], profile: made.profile, shop: shown(), sell: [] };
     },
     async check_text({ item }) {
       const { cards } = await data();
@@ -105,6 +114,8 @@
     },
     async stop_plan() {
       run++;
+      shop.searching = null;
+      emit("advisor");
     },
     // Auf der Website gibt es nichts zu aktualisieren.
     async find_update() {

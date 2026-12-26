@@ -84,18 +84,41 @@ const weapon = (p, most) => (p.scaling.length
   ? facts(t("onWeapon"), p.scaling.slice(0, most), { sub: t("onWeaponHint", { weapon: p.weapon }) }) : null);
 const waiting = (key) => el("p", { className: "waiting", textContent: t(key) });
 
+/** Drei Käufe mit Knopf zum Angebot. Gesucht wird nur, wenn der Spieler es will. */
+function shop(s, act) {
+  const busy = s.searching != null;
+  const button = busy ? el("button", { className: "act", type: "button", textContent: t("stop"), onclick: act.stop })
+    : el("button", { className: "act", type: "button", textContent: t(s.done || s.found.length ? "shopAgain" : "search"), onclick: act.search });
+  const buy = (one) => el("li", {},
+    el("span", {}, el("em", { textContent: one.slot }), one.title, one.base !== one.title ? el("i", { textContent: one.base }) : null),
+    el("b", { textContent: one.price }),
+    el("small", { textContent: one.reasons.map((r) => r.text).join(", ") }),
+    el("button", { className: "act", type: "button", textContent: t("toOffer"), onclick: () => act.offer(one.url) }));
+  const status = busy ? t(s.searching ? "shopSearching" : "starting", { slot: s.searching })
+    : s.problem ?? (s.done && !s.found.length ? t("planNone") : t("shopBudget", { budget: s.budget }));
+  return el("section", { className: "facts shop" },
+    el("div", { className: "again" }, el("h2", { textContent: t("shop") }), button),
+    el("p", { className: "sub", role: "status", textContent: status }),
+    s.found.length ? el("ul", {}, ...s.found.map(buy)) : null);
+}
+
 /** Das Fenster im Spiel: nur, was sofort hilft. */
-export function advice(view) {
+export function advice(view, act) {
   const place = [view.place, view.tree].filter(Boolean).map((text) => el("p", { className: "place", textContent: text }));
   if (view.problem) return [...place, el("p", { textContent: view.problem })];
-  if (!view.advice) return [...place, waiting("advising")];
+  const trade = [view.shop ? shop(view.shop, act) : null, view.sell?.length ? facts(t("sellNow"), view.sell) : null];
+  // Kaufen und Verkaufen warten nicht auf die Rechnung.
+  if (!view.advice) return [...place, ...trade, waiting("advising")].filter(Boolean);
   const p = view.profile;
+  // Im Spiel ist die Höhe knapp: Waffe und Kurve stehen auch im Reiter „Charakter“.
+  const full = view.shop?.found.length || view.sell?.length;
   return [
     ...place,
     view.stash?.length ? facts(t("stashNext"), view.stash) : null,
+    ...trade,
     ...weakAndSteps(view.advice),
     view.guide?.length ? facts(t("guideNext"), view.guide) : null,
-    ...(p ? [weapon(p, 2), damage(p)] : [view.pending ? waiting("more") : null]),
+    ...(full ? [] : p ? [weapon(p, 2), damage(p)] : [view.pending ? waiting("more") : null]),
     el("p", { className: "note", textContent: t("fromBuild") }),
   ].filter(Boolean);
 }

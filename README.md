@@ -62,6 +62,7 @@ The pages live in `web/` (Cloudflare Worker with D1) and `site/`. Run them local
 --local` and `npx wrangler dev`; `.dev.vars` needs `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` (Cloudflare's test keys work),
 `ADMIN_KEY` and an empty `JURISDICTION`. `web/tools/repoe.sh <folder>` fetches the game texts and
 `python3 web/tools/data.py <tree export folder> <text folder>` (needs Pillow) rebuilds `site/data/` and `site/tree/`.
+Run `web/tools/items.py` after it: it rebuilds the item art in `site/items/`, the item names and the list of goods on the currency exchange.
 
 ## Status
 

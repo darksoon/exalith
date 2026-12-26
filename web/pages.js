@@ -302,7 +302,7 @@ export const stashPage = (lang) => layout({
 <section><h2>Items</h2><div class="pickers"><div id="kinds" role="group" aria-label="${t("stashShow", lang)}"></div>
 <input id="find" type="search" maxlength="60" placeholder="${t("stashFind", lang)}" aria-label="${t("stashFind", lang)}">
 <select id="sort" aria-label="${t("stashSort", lang)}"><option value="worth">${t("stashByWorth", lang)}</option><option value="use">${t("stashByUse", lang)}</option><option value="name">${t("stashByName", lang)}</option></select></div>
-<ol id="items"></ol><p id="none" class="small" hidden>${t("stashNone", lang)}</p></section></div>
+<div id="items"></div><p id="none" class="small" hidden>${t("stashNone", lang)}</p></section></div>
 <section id="connection" class="in" hidden><h2 id="connect-title"></h2>
 <div id="steps"><p>${t("stashLead", lang)}</p><ol><li>${t("stashStep1", lang)}</li><li>${t("stashStep2", lang)}</li><li>${t("stashStep3", lang)}</li></ol></div>
 <div id="key-box" hidden><p>${t("stashKeyNote", lang)}</p><div class="secret"><input id="key" readonly aria-label="${t("stashKey", lang)}"><button class="quiet" id="copy" type="button">${t("stashCopy", lang)}</button></div></div>

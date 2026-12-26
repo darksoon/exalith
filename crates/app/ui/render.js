@@ -22,6 +22,7 @@ function tick(view) {
 }
 
 export function prices(price) {
+  if (price.single) return el("dl", { className: "prices" }, el("dt", { textContent: t("valued") }), el("dd", { textContent: price.quick }));
   return el("dl", { className: "prices" },
     el("dt", { textContent: t("quick") }), el("dt", { textContent: t("patient") }),
     el("dd", { textContent: price.quick }), el("dd", { textContent: price.patient }),

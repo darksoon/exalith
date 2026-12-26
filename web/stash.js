@@ -37,6 +37,9 @@ export function clean(text) {
     high: number(item.high),
     rough: item.rough === true,
     asking: line(item.asking, 120),
+    amount: Number.isInteger(item.amount) && item.amount > 0 && item.amount < 1e6 ? item.amount : null,
+    piece: line(item.piece, 80),
+    sell: item.sell && typeof item.sell === "object" ? { value: line(item.sell.value, 60), rest: line(item.sell.rest, 240) } : null,
     prices: history(item.prices, 60),
   })).filter((item) => item.name);
   return JSON.stringify({ lang: value.lang === "en" ? "en" : "de", league: line(value.league, 80), rate: number(value.rate), items, days: history(value.days, MOST_DAYS) });

@@ -10,8 +10,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use valtrix_poe_data::{ItemData, client_lang, parse_item};
+use valtrix_pricecheck::currency::Currency;
 
-use crate::check::{Character, CheckError, Market, MarketError};
+use crate::check::{Character, CheckError, Market, MarketError, good};
 use crate::listing::{as_in_game, asked};
 use crate::verdict::{Fit, PriceRange, Reason, Trust};
 
@@ -56,6 +57,31 @@ pub struct Listed {
     pub league: String,
     #[serde(default)]
     pub account: String,
+    /// Seit wann dieser Preis zu sehen ist, Sekunden seit 1970. 0: unbekannt.
+    #[serde(default)]
+    pub since: u64,
+}
+
+/// Was beim Verkaufen als Nächstes zu tun ist.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Sale {
+    pub step: SaleStep,
+    /// Zu diesem Preis, in Exalted.
+    pub at_ex: f64,
+    pub ex_per_divine: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SaleStep {
+    /// Einstellen und, wenn es liegen bleibt, auf `then_ex` senken.
+    Offer {
+        then_ex: Option<f64>,
+    },
+    /// Teurer als Vergleichbares.
+    TooHigh,
+    /// Der Preis ist möglich, aber seit einem Tag kauft niemand.
+    Waiting,
+    TooLow,
 }
 
 /// Der Gesamtwert an einem Tag, in Divine: Exalted verlieren in jeder Liga schnell an Wert.
@@ -90,6 +116,8 @@ pub struct Stash {
 pub enum Added {
     New,
     Already,
+    /// Dieselbe Tauschware mit anderer Menge.
+    Counted,
     Full,
 }
 
@@ -133,7 +161,26 @@ impl Stash {
         if text.is_empty() || text.len() > MOST_CHARS {
             return Err(CheckError::Nothing);
         }
-        let key = key(&parse_item(text)?.item);
+        let item = parse_item(text)?.item;
+        if let Some((name, amount)) = good(&item)
+            && let Some((known, before)) = self.items.iter_mut().find_map(|k| {
+                let n = k.stack().filter(|(known, _)| known == name)?.1;
+                Some((k, n))
+            })
+        {
+            if known.text == text {
+                return Ok(Added::Already);
+            }
+            text.clone_into(&mut known.text);
+            // Die Preise gelten für den ganzen Stapel. Mehr Stück sind keine Wertsteigerung.
+            let factor = f64::from(amount) / f64::from(before);
+            for range in known.prices.iter_mut().filter_map(|w| w.range.as_mut()) {
+                range.low_ex *= factor;
+                range.high_ex *= factor;
+            }
+            return Ok(Added::Counted);
+        }
+        let key = key(&item);
         if self.items.iter().any(|k| k.text == text) || (key.is_some() && keys.contains(&key)) {
             return Ok(Added::Already);
         }
@@ -165,10 +212,15 @@ impl Stash {
                 price: asked(v).map(|p| (p.amount, p.currency.trade_id().to_owned())),
                 league: league.to_owned(),
                 account: account.to_lowercase(),
+                since: now(),
             };
             let same = |k: &Kept| k.offer.as_ref().is_some_and(|o| o.id == id);
             if let Some(known) = self.items.iter_mut().find(|k| same(k)) {
-                known.offer = Some(offer);
+                let since = known.offer.take().filter(|o| o.price == offer.price).map(|o| o.since);
+                known.offer = Some(Listed {
+                    since: since.filter(|s| *s > 0).unwrap_or(offer.since),
+                    ..offer
+                });
                 continue;
             }
             match self.add_to(&text, &mut keys) {
@@ -334,6 +386,54 @@ impl Kept {
         self.sure(league).map(|(at, divine)| (at / DAY, divine))
     }
 
+    /// `None`: nichts zu tun, zu wenig wert oder kein Preis von heute oder gestern.
+    pub fn sale(&self, league: &str, now: u64, worth_from_ex: f64) -> Option<Sale> {
+        let worth = self.worth(league).filter(|w| now.saturating_sub(w.at) < 2 * DAY)?;
+        let range = worth.range?;
+        if range.likely_ex() < worth_from_ex || self.stack().is_some() {
+            return None;
+        }
+        let low = range.low_ex;
+        let high = if range.guessed() { low } else { range.high_ex };
+        let (step, at_ex) = match &self.offer {
+            None => {
+                let then_ex = (low < high * 0.9).then_some(low);
+                (SaleStep::Offer { then_ex }, high)
+            }
+            Some(o) => {
+                let (amount, currency) = o.price.as_ref().filter(|_| o.league == league)?;
+                let asked = amount
+                    * match Currency::from_trade_id(currency)? {
+                        Currency::Exalted => 1.0,
+                        Currency::Divine => range.ex_per_divine,
+                        Currency::Chaos => range.ex_per_chaos?,
+                        _ => return None,
+                    };
+                let waited = o.since > 0 && now.saturating_sub(o.since) >= DAY;
+                if asked > high * 1.25 {
+                    (SaleStep::TooHigh, high)
+                } else if waited && asked > low * 1.1 {
+                    (SaleStep::Waiting, low)
+                } else if range.trust != Trust::Low && asked < low * 0.8 {
+                    (SaleStep::TooLow, low)
+                } else {
+                    return None;
+                }
+            }
+        };
+        Some(Sale {
+            step,
+            at_ex,
+            ex_per_divine: range.ex_per_divine,
+        })
+    }
+
+    /// Englischer Name und Menge, wenn die Währungsbörse es handelt.
+    pub fn stack(&self) -> Option<(String, u32)> {
+        let item = parse_item(&self.text).ok()?.item;
+        good(&item).map(|(name, amount)| (name.to_owned(), amount))
+    }
+
     pub fn label(&self) -> Result<Label, CheckError> {
         Ok(label(&parse_item(&self.text)?.item))
     }
@@ -404,6 +504,67 @@ mod tests {
                 ex_per_chaos: None,
             }),
         }
+    }
+
+    #[test]
+    fn currency_is_kept_once_with_its_amount() {
+        let orbs = |n| {
+            format!(
+                "Item Class: Stackable Currency\nRarity: Currency\nExalted Orb\n--------\nStack Size: {n}/20\n--------\nText"
+            )
+        };
+        let mut s = Stash::default();
+        assert_eq!(s.add(&orbs(100)).unwrap(), Added::New);
+        s.set_price(1, worth(3, "A", 100.0, Trust::High));
+        assert_eq!(s.add(&orbs(100)).unwrap(), Added::Already);
+        assert_eq!(s.add(&orbs(300)).unwrap(), Added::Counted);
+        assert_eq!(s.items().len(), 1);
+        assert_eq!(s.items()[0].stack(), Some(("Exalted Orb".into(), 300)));
+        assert_eq!(s.total("A").high_ex, 300.0);
+        assert_eq!(s.items()[0].sale("A", 3 * DAY + 9, 5.0), None);
+    }
+
+    #[test]
+    fn selling_starts_high_and_comes_down() {
+        let day = |d: u64| d * DAY + 10;
+        let mut k = Kept {
+            prices: vec![worth(5, "A", 200.0, Trust::High)],
+            ..Kept::default()
+        };
+        let step = |k: &Kept, at| k.sale("A", at, 5.0).map(|s| (s.step, s.at_ex));
+        assert_eq!(
+            step(&k, day(5)),
+            Some((SaleStep::Offer { then_ex: Some(100.0) }, 200.0))
+        );
+        assert_eq!(k.sale("A", day(5), 500.0), None, "lohnt nicht");
+        assert_eq!(step(&k, day(8)), None, "der Preis ist zu alt");
+        assert_eq!(k.sale("B", day(5), 5.0), None);
+
+        let mut ask = |amount: f64, currency: &str, since| {
+            k.offer = Some(Listed {
+                id: "x".into(),
+                price: Some((amount, currency.into())),
+                league: "A".into(),
+                account: String::new(),
+                since,
+            });
+            step(&k, day(6))
+        };
+        assert_eq!(ask(8.0, "divine", day(6)), Some((SaleStep::TooHigh, 200.0)));
+        assert_eq!(ask(2.0, "divine", day(6)), None);
+        assert_eq!(ask(2.0, "divine", day(5)), Some((SaleStep::Waiting, 100.0)));
+        assert_eq!(ask(50.0, "exalted", day(6)), Some((SaleStep::TooLow, 100.0)));
+        assert_eq!(ask(50.0, "chaos", day(6)), None, "ohne Kurs kein Rat");
+
+        // Eine geratene Obergrenze ist kein Preis zum Einstellen.
+        k.offer = None;
+        k.prices[0].range = k.prices[0].range.map(|r| PriceRange {
+            low_ex: 12.0,
+            high_ex: 3774.0,
+            trust: Trust::Low,
+            ..r
+        });
+        assert_eq!(step(&k, day(5)), Some((SaleStep::Offer { then_ex: None }, 12.0)));
     }
 
     #[test]

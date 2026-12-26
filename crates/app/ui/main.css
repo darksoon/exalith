@@ -214,3 +214,5 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 .kept .close:hover { background: var(--raised); color: var(--text); }
 @media (max-width: 900px) { .top { flex-wrap: wrap; gap: 8px 18px; } nav { order: 3; flex: 1 0 100%; overflow-x: auto; } #build-chip { margin-left: auto; } }
 @media (max-width: 760px) { .kept { grid-template-columns: 1fr auto; } .kept .rating, .kept .worth { grid-column: 1 / -1; } .kept .close { grid-row: 1; grid-column: 2; } .drop { grid-template-columns: 1fr; } }
+.worth .sell { margin-top: 6px; color: var(--text); }
+.worth .sell b { color: var(--ember); }

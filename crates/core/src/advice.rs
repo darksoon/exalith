@@ -4,7 +4,7 @@
 use serde::Serialize;
 use valtrix_pobcalc::{Anoints, Defence, GemUp, NodeGain, Runes, Stats, SupportRank};
 
-use crate::check::{Character, CheckError, pob};
+use crate::check::{Character, CheckError, lacking, pob};
 use crate::verdict::{Change, Element, Phase, Rules};
 
 const RESIST_CAP: f64 = 75.0;
@@ -229,7 +229,7 @@ fn passives(paths: &[NodeGain], base: &Stats) -> Vec<Idea> {
     paths
         .iter()
         // Juwelenplätze sind leer wertlos, und kleine Knoten haben keine merkbaren Namen.
-        .filter(|n| matches!(n.kind.as_str(), "Notable" | "Keystone"))
+        .filter(|n| matches!(n.kind.as_str(), "Notable" | "Keystone") && works(&n.lines, &n.stats))
         .map(|n| Idea {
             action: Action::Passive {
                 name: n.name.clone(),
@@ -247,12 +247,24 @@ fn extra(found: Result<Vec<Idea>, valtrix_pobcalc::Error>) -> Vec<Idea> {
         .unwrap_or_default()
 }
 
+/// Ohne Mana, etwa mit Blutmagie, gilt man im Spiel als bei wenig Mana. Path of Building rechnet
+/// Boni „nicht bei wenig Mana“ trotzdem ein.
+fn works(lines: &[String], after: &Stats) -> bool {
+    after.mana >= 1.0 || !lines.iter().any(|l| l.contains("not on Low Mana"))
+}
+
+/// Nach dem Tausch muss alles Getragene noch passen.
+fn wearable(before: &Stats, after: &Stats) -> bool {
+    lacking(after).iter().zip(lacking(before)).all(|(new, old)| *new <= old)
+}
+
 fn anoints(a: &Anoints) -> Vec<Idea> {
     if !a.amulet {
         return Vec::new();
     }
     a.nodes
         .iter()
+        .filter(|n| works(&n.lines, &n.stats))
         // Verglichen mit heute: die jetzige Salbung geht dabei verloren.
         .map(|n| Idea {
             action: Action::Anoint { name: n.name.clone() },
@@ -265,6 +277,7 @@ fn anoints(a: &Anoints) -> Vec<Idea> {
 fn runes(r: &Runes) -> Vec<Idea> {
     r.options
         .iter()
+        .filter(|o| wearable(&r.base, &o.stats))
         .map(|o| Idea {
             action: Action::Rune {
                 name: o.name.clone(),

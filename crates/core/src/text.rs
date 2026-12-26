@@ -15,7 +15,7 @@ use crate::check::CheckError;
 use crate::compare::Todo;
 use crate::guide::{Ahead, GearGap, Goal, SkillGap};
 use crate::site::SiteError;
-use crate::stash::{Added, Listed, Total};
+use crate::stash::{Added, Listed, Sale, SaleStep, Total};
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
 use crate::waystone::Waystone;
 
@@ -85,6 +85,7 @@ pub fn headline(kind: VerdictKind, lang: Lang) -> String {
         VerdictKind::Wear => lang.pick("Anziehen", "Wear it"),
         VerdictKind::Careful => lang.pick("Vorsicht", "Careful"),
         VerdictKind::Sell => lang.pick("Verkaufen", "Sell it"),
+        VerdictKind::Trade => lang.pick("Tauschware", "For trading"),
         VerdictKind::Leave => lang.pick("Liegen lassen", "Leave it"),
         VerdictKind::NoUpgrade => lang.pick("Kein Upgrade", "No upgrade"),
         VerdictKind::Unknown => lang.pick("Keine Aussage", "Can't tell"),
@@ -285,6 +286,14 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
 
 /// Ein Satz, wenn das Urteil keine Gründe nennt.
 pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
+    if let Some(Hint::Exchange { amount }) = v.hint {
+        let from = lang.pick(
+            "Kurs der Währungsbörse im Spiel.",
+            "Rate on the in-game currency exchange.",
+        );
+        let each = v.price.filter(|_| amount > 1).map(|p| piece(&p, amount, lang));
+        return Some(each.map_or_else(|| from.clone(), |each| format!("{each}. {from}")));
+    }
     if let Some(hint) = v.hint {
         let (de, en) = match hint {
             Hint::Unidentified => (
@@ -303,6 +312,7 @@ pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
                 "Fläschchen und Phiolen lassen sich nicht im Build durchrechnen.",
                 "Flasks and charms can't be calculated in your build.",
             ),
+            Hint::Exchange { .. } => return None,
             Hint::NoSlot => (
                 "Passt an keinen Platz in deinem Build.",
                 "Doesn't fit any slot in your build.",
@@ -332,6 +342,10 @@ pub fn amount(ex: f64, ex_per_divine: f64, lang: Lang) -> String {
     }
 }
 
+pub fn budget(divine: f64, lang: Lang) -> String {
+    format!("{} Divine", lang.number(divine))
+}
+
 /// Der Preis, wie ihn der Verkäufer hingeschrieben hat.
 pub fn listed(p: Price, lang: Lang) -> String {
     let currency = match p.currency {
@@ -352,13 +366,39 @@ fn base_currency(c: Currency, lang: Lang) -> &'static str {
 
 /// Schneller und geduldiger Preis, in der Währung des Marktes.
 pub fn quick_and_patient(p: &PriceRange, lang: Lang) -> [String; 2] {
-    [p.low_ex, p.high_ex].map(|ex| match p.ex_per_chaos {
+    let [quick, patient] = [p.low_ex, p.high_ex].map(|ex| match p.ex_per_chaos {
         Some(chaos) if chaos > 0.0 => format!("{} Chaos", lang.number((ex / chaos).max(0.1))),
         _ => amount(ex, p.ex_per_divine, lang),
-    })
+    });
+    if p.guessed() {
+        return [quick, lang.pick("unklar", "unclear")];
+    }
+    [quick, patient]
+}
+
+/// `281 Stück, je 1 Exalted`.
+pub fn piece(p: &PriceRange, amount: u32, lang: Lang) -> String {
+    let each = p.low_ex / f64::from(amount.max(1));
+    // Was fast nichts kostet, steht genauer da: 100 Stück sind dann doch etwas wert.
+    let each = if each < 0.1 {
+        // Zwei Stellen, die etwas sagen: 0,0042.
+        let digits = (1.0 - each.max(1e-6).log10().floor()) as usize;
+        let plain = format!("{each:.digits$}");
+        let point = lang.pick(",", ".");
+        format!("{} Exalted", plain.trim_end_matches('0').replace('.', &point))
+    } else {
+        self::amount(each, p.ex_per_divine, lang)
+    };
+    match lang {
+        Lang::De => format!("{amount} Stück, je {each}"),
+        Lang::En => format!("{amount} at {each} each"),
+    }
 }
 
 pub fn price(p: &PriceRange, lang: Lang) -> String {
+    if (p.low_ex - p.high_ex).abs() < f64::EPSILON {
+        return amount(p.low_ex, p.ex_per_divine, lang);
+    }
     let [quick, patient] = quick_and_patient(p, lang);
     let mut s = match lang {
         Lang::De => format!("Schnell: {quick} · Mit Geduld: {patient}"),
@@ -741,13 +781,17 @@ pub fn wear_from(needs: u32, level: u32, lang: Lang) -> Option<String> {
     })
 }
 
-pub fn wear_now(lang: Lang) -> String {
+pub fn wear_now(careful: bool, lang: Lang) -> String {
+    if careful {
+        return lang.pick("mit Haken", "with a catch");
+    }
     lang.pick("jetzt", "now")
 }
 
 pub fn kept(added: Added, lang: Lang) -> String {
     match added {
         Added::New => lang.pick("Gemerkt", "Kept"),
+        Added::Counted => lang.pick("Menge aktualisiert", "Amount updated"),
         Added::Already => lang.pick("Schon gemerkt", "Already kept"),
         Added::Full => lang.pick("Die Kiste ist voll", "The stash is full"),
     }
@@ -830,6 +874,28 @@ pub fn asking(offer: &Listed, lang: Lang) -> String {
         Lang::De => format!("Du verlangst {price}"),
         Lang::En => format!("You ask {price}"),
     }
+}
+
+/// Der Preis, zu dem man verkaufen sollte, und was dafür zu tun ist.
+pub fn sale(s: &Sale, offer: Option<&Listed>, lang: Lang) -> (String, String) {
+    let price = |ex| amount(ex, s.ex_per_divine, lang);
+    let now = offer.map(|o| asking(o, lang)).unwrap_or_default();
+    let todo = match (s.step, lang) {
+        (SaleStep::Offer { then_ex: None }, _) => lang.pick("Jetzt einstellen.", "List it now."),
+        (SaleStep::Offer { then_ex: Some(ex) }, Lang::De) => {
+            format!("Jetzt einstellen. Nach einem Tag ohne Käufer auf {} senken.", price(ex))
+        }
+        (SaleStep::Offer { then_ex: Some(ex) }, Lang::En) => {
+            format!("List it now. No buyer after a day: lower it to {}.", price(ex))
+        }
+        (SaleStep::TooHigh, Lang::De) => format!("{now}, Vergleichbares kostet weniger. Senk den Preis."),
+        (SaleStep::TooHigh, Lang::En) => format!("{now}, similar items cost less. Lower your price."),
+        (SaleStep::Waiting, Lang::De) => format!("{now}, seit über einem Tag. Senk den Preis."),
+        (SaleStep::Waiting, Lang::En) => format!("{now}, for over a day. Lower your price."),
+        (SaleStep::TooLow, Lang::De) => format!("{now}, Vergleichbares kostet mehr. Erhöh den Preis."),
+        (SaleStep::TooLow, Lang::En) => format!("{now}, similar items cost more. Raise your price."),
+    };
+    (price(s.at_ex), todo)
 }
 
 pub fn site_problem(e: &SiteError, lang: Lang) -> String {
@@ -1084,6 +1150,22 @@ mod tests {
             ex_per_chaos: Some(13.0),
         };
         assert_eq!(quick_and_patient(&market, Lang::De), ["5 Chaos", "6 Chaos"]);
+        let guess = PriceRange {
+            low_ex: 12.0,
+            high_ex: 3774.0,
+            trust: Trust::Low,
+            ex_per_chaos: None,
+            ..market
+        };
+        let stack = |ex| PriceRange {
+            low_ex: ex,
+            high_ex: ex,
+            ..guess
+        };
+        assert_eq!(piece(&stack(281.0), 281, Lang::De), "281 Stück, je 1 Exalted");
+        assert_eq!(piece(&stack(0.42), 100, Lang::De), "100 Stück, je 0,0042 Exalted");
+        assert_eq!(piece(&stack(688.0), 1, Lang::En), "1 at 2 Divine each");
+        assert_eq!(quick_and_patient(&guess, Lang::De), ["12 Exalted", "unklar"]);
     }
 
     #[test]

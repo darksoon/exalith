@@ -1,0 +1,1215 @@
+Metadata/Items/AtlasExiles/AddModToRareCrusader	Crusader's Exalted Orb	Erhabene Sphäre des Kreuzritters
+Metadata/Items/AtlasExiles/AddModToRareHunter	Hunter's Exalted Orb	Erhabene Sphäre des Jägers
+Metadata/Items/AtlasExiles/AddModToRareRedeemer	Redeemer's Exalted Orb	Erhabene Sphäre der Erlöserin
+Metadata/Items/AtlasExiles/AddModToRareWarlord	Warlord's Exalted Orb	Erhabene Sphäre des Kriegsfürsten
+Metadata/Items/AtlasExiles/ApplyInfluence	Awakener's Orb	Sphäre des Erweckers
+Metadata/Items/Currency/Abyss/AbyssPinnacleKey	Kulemak's Invitation	Kulemaks Einladung
+Metadata/Items/Currency/AbyssalBenchTicketArmour	Preserved Rib	Erhaltene Rippe
+Metadata/Items/Currency/AbyssalBenchTicketArmourHigh	Ancient Rib	Uralte Rippe
+Metadata/Items/Currency/AbyssalBenchTicketArmourLow	Gnawed Rib	Angenagte Rippe
+Metadata/Items/Currency/AbyssalBenchTicketBreach	Altered Collarbone	Verändertes Schlüsselbein
+Metadata/Items/Currency/AbyssalBenchTicketJewel	Preserved Cranium	Erhaltene Hirnschale
+Metadata/Items/Currency/AbyssalBenchTicketJewellery	Preserved Collarbone	Erhaltenes Schlüsselbein
+Metadata/Items/Currency/AbyssalBenchTicketJewelleryHigh	Ancient Collarbone	Uraltes Schlüsselbein
+Metadata/Items/Currency/AbyssalBenchTicketJewelleryLow	Gnawed Collarbone	Angenagtes Schlüsselbein
+Metadata/Items/Currency/AbyssalBenchTicketWaystone	Preserved Vertebrae	Erhaltene Wirbelsäule
+Metadata/Items/Currency/AbyssalBenchTicketWeapon	Preserved Jawbone	Erhaltener Kieferknochen
+Metadata/Items/Currency/AbyssalBenchTicketWeaponHigh	Ancient Jawbone	Uralter Kieferknochen
+Metadata/Items/Currency/AbyssalBenchTicketWeaponLow	Gnawed Jawbone	Angenagter Kieferknochen
+Metadata/Items/Currency/Atlas/VaalAtlasKey	Idol of Estazunti	Bildnis des Estazunti
+Metadata/Items/Currency/Bestiary/BestiaryNet1	Simple Rope Net	Einfaches Seilnetz
+Metadata/Items/Currency/Bestiary/BestiaryNet10	Thaumaturgical Net	Thaumaturgisches Netz
+Metadata/Items/Currency/Bestiary/BestiaryNet11	Necromancy Net	Nekromantisches Netz
+Metadata/Items/Currency/Bestiary/BestiaryNet2	Reinforced Rope Net	Verstärktes Seilnetz
+Metadata/Items/Currency/Bestiary/BestiaryNet3	Strong Rope Net	Starkes Seilnetz
+Metadata/Items/Currency/Bestiary/BestiaryNet4	Simple Iron Net	Einfaches Eisennetz
+Metadata/Items/Currency/Bestiary/BestiaryNet5	Reinforced Iron Net	Verstärktes Eisennetz
+Metadata/Items/Currency/Bestiary/BestiaryNet6	Strong Iron Net	Starkes Eisennetz
+Metadata/Items/Currency/Bestiary/BestiaryNet7	Simple Steel Net	Einfaches Stahlnetz
+Metadata/Items/Currency/Bestiary/BestiaryNet8	Reinforced Steel Net	Verstärktes Stahlnetz
+Metadata/Items/Currency/Bestiary/BestiaryNet9	Strong Steel Net	Starkes Stahlnetz
+Metadata/Items/Currency/Breach/BreachPinnacleKey	Breachlord Sac	Rissfürsten-Kokon
+Metadata/Items/Currency/Conquerors/EzomyteKey	Sevira's First Signet	Seviras erstes Siegel
+Metadata/Items/Currency/Conquerors/KaruiKey	Sevira's Third Signet	Seviras drittes Siegel
+Metadata/Items/Currency/Conquerors/MarakethKey	Sevira's Second Signet	Seviras zweites Siegel
+Metadata/Items/Currency/ConquerorsBloodmoon	Mark of Silas	Mal von Silas
+Metadata/Items/Currency/ConquerorsReforgeArmour	Incurable Hide	Abgewetztes Leder
+Metadata/Items/Currency/ConquerorsReforgeArmourHigh	Undying Hide	Unverwüstliches Leder
+Metadata/Items/Currency/ConquerorsReforgeArmourLow	Scarlet Hide	Blutiges Leder
+Metadata/Items/Currency/ConquerorsReforgeArmourModTier	Sanguar Thread	Sanguarfaden
+Metadata/Items/Currency/ConquerorsReforgeEzomyte	Bloodvial of Eldra	Blutviole von Eldra
+Metadata/Items/Currency/ConquerorsReforgeJewel	Raw Bloodstone	Roher Blutstein
+Metadata/Items/Currency/ConquerorsReforgeJewellery	Auric Gold	Aurisches Gold
+Metadata/Items/Currency/ConquerorsReforgeJewelleryHigh	Eternal Gold	Ewiges Gold
+Metadata/Items/Currency/ConquerorsReforgeJewelleryLow	Vermilion Gold	Zinnobergold
+Metadata/Items/Currency/ConquerorsReforgeJewelleryModTier	Sanguar Oil	Sanguaröl
+Metadata/Items/Currency/ConquerorsReforgeKarui	Bloodvial of Komaki	Blutviole von Komaki
+Metadata/Items/Currency/ConquerorsReforgeMaraketh	Bloodvial of Rithva	Blutviole von Rithva
+Metadata/Items/Currency/ConquerorsReforgeVampireJewel	Bloodstone of Sevira	Blutstein von Sevira
+Metadata/Items/Currency/ConquerorsReforgeVampireJewellery	Bloodvial of Sevira	Blutviole von Sevira
+Metadata/Items/Currency/ConquerorsReforgeWeapon	Sanguine Iron	Blutüberzogenes Eisen
+Metadata/Items/Currency/ConquerorsReforgeWeaponHigh	Sovereign Iron	Reines Eisen
+Metadata/Items/Currency/ConquerorsReforgeWeaponLow	Crimson Iron	Bluteisen
+Metadata/Items/Currency/ConquerorsReforgeWeaponLowQuest	Sanguar Resin	Sanguarharz
+Metadata/Items/Currency/ConquerorsReforgeWeaponModTier	Sanguar Resin	Sanguarharz
+Metadata/Items/Currency/CurrencyAddAtlasMod	Simple Sextant	Einfacher Sextant
+Metadata/Items/Currency/CurrencyAddAtlasModHigh	Awakened Sextant	Erweckter Sextant
+Metadata/Items/Currency/CurrencyAddAtlasModMaven	Elevated Sextant	Erhabener Sextant
+Metadata/Items/Currency/CurrencyAddAtlasModMid	Prime Sextant	Außergewöhnlicher Sextant
+Metadata/Items/Currency/CurrencyAddEquipmentSocket	Artificer's Orb	Handwerkersphäre
+Metadata/Items/Currency/CurrencyAddEquipmentSocketShard	Artificer's Shard	Handwerkerscherbe
+Metadata/Items/Currency/CurrencyAddGemExperience	Facetor's Lens	Linse des Facettenschleifers
+Metadata/Items/Currency/CurrencyAddModToMagic	Orb of Augmentation	Aufwertungssphäre
+Metadata/Items/Currency/CurrencyAddModToMagic2	Greater Orb of Augmentation	Größere Aufwertungssphäre
+Metadata/Items/Currency/CurrencyAddModToMagic3	Perfect Orb of Augmentation	Perfekte Aufwertungssphäre
+Metadata/Items/Currency/CurrencyAddModToRare	Exalted Orb	Erhabene Sphäre
+Metadata/Items/Currency/CurrencyAddModToRare2	Greater Exalted Orb	Größere Erhabene Sphäre
+Metadata/Items/Currency/CurrencyAddModToRare3	Perfect Exalted Orb	Perfekte Erhabene Sphäre
+Metadata/Items/Currency/CurrencyAddModToRareShard	Exalted Shard	Erhabene Scherbe
+Metadata/Items/Currency/CurrencyAddSkillGemSocket3	Lesser Jeweller's Orb	Kleine Sphäre des Goldschmieds
+Metadata/Items/Currency/CurrencyAddSkillGemSocket4	Greater Jeweller's Orb	Große Sphäre des Goldschmieds
+Metadata/Items/Currency/CurrencyAddSkillGemSocket5	Perfect Jeweller's Orb	Perfekte Sphäre des Goldschmieds
+Metadata/Items/Currency/CurrencyAfflictionShard	Simulacrum Splinter	Simulakrum-Splitter
+Metadata/Items/Currency/CurrencyArcaneFluxChaos	Void Flux	Leeres Flussmittel
+Metadata/Items/Currency/CurrencyArcaneFluxCold	Chilling Flux	Unterkühlendes Flussmittel
+Metadata/Items/Currency/CurrencyArcaneFluxFire	Blazing Flux	Loderndes Flussmittel
+Metadata/Items/Currency/CurrencyArcaneFluxLightning	Crackling Flux	Knisterndes Flussmittel
+Metadata/Items/Currency/CurrencyArmourQuality	Armourer's Scrap	Plattnerstück
+Metadata/Items/Currency/CurrencyAtlasPassiveRefund	Orb of Unmaking	Sphäre der Umkehr
+Metadata/Items/Currency/CurrencyBreachChaosShard	Splinter of Chayula	Chayulas Splitter
+Metadata/Items/Currency/CurrencyBreachColdShard	Splinter of Tul	Tuls Splitter
+Metadata/Items/Currency/CurrencyBreachFireShard	Splinter of Xoph	Xophs Splitter
+Metadata/Items/Currency/CurrencyBreachLightningShard	Splinter of Esh	Eshs Splitter
+Metadata/Items/Currency/CurrencyBreachPhysicalShard	Splinter of Uul-Netol	Uul-Netols Splitter
+Metadata/Items/Currency/CurrencyBreachShard	Breach Splinter	Riss-Splitter
+Metadata/Items/Currency/CurrencyBreachUpgradeUniqueChaos	Blessing of Chayula	Chayulas Segnung
+Metadata/Items/Currency/CurrencyBreachUpgradeUniqueCold	Blessing of Tul	Tuls Segnung
+Metadata/Items/Currency/CurrencyBreachUpgradeUniqueFire	Blessing of Xoph	Xophs Segnung
+Metadata/Items/Currency/CurrencyBreachUpgradeUniqueLightning	Blessing of Esh	Eshs Segnung
+Metadata/Items/Currency/CurrencyBreachUpgradeUniquePhysical	Blessing of Uul-Netol	Uul-Netols Segnung
+Metadata/Items/Currency/CurrencyConflictOrb	Orb of Conflict	Sphäre des Konflikts
+Metadata/Items/Currency/CurrencyConquerorsBloodboundEssence	Bloodbound Essence	Blutgebundene Essenz
+Metadata/Items/Currency/CurrencyConquerorsSanguarEssence	Essence of the Sanguar	Essenz der Sanguar
+Metadata/Items/Currency/CurrencyConvertStrongboxToNormal	[DNT-UNUSED] Box Scour	[DNT-UNUSED] Box Scour
+Metadata/Items/Currency/CurrencyConvertToNormal	Orb of Scouring	Sphäre der Läuterung
+Metadata/Items/Currency/CurrencyCorrupt	Vaal Orb	Vaalsphäre
+Metadata/Items/Currency/CurrencyCorruptedEssenceAbyss	Essence of the Abyss	Essenz des Abgrunds
+Metadata/Items/Currency/CurrencyCorruptedEssenceBreach	Essence of the Breach	Essenz des Risses
+Metadata/Items/Currency/CurrencyCorruptedEssenceDelirium	Essence of Delirium	Essenz des Deliriums
+Metadata/Items/Currency/CurrencyCorruptedEssenceHorror	Essence of Horror	Essenz des Horrors
+Metadata/Items/Currency/CurrencyCorruptedEssenceHysteria	Essence of Hysteria	Essenz der Hysterie
+Metadata/Items/Currency/CurrencyCorruptedEssenceInsanity	Essence of Insanity	Essenz des Irrsinns
+Metadata/Items/Currency/CurrencyDelveCraftingAbyss	Hollow Fossil	Hohles Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingAttackMods	Serrated Fossil	Geriffeltes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingBleedPoison	Corroded Fossil	Korrodiertes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingCasterMods	Aetheric Fossil	Ätherisches Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingChaos	Aberrant Fossil	Abweichendes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingCold	Frigid Fossil	Eisiges Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingCorruptEssence	Glyphic Fossil	Glyphisches Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingDefences	Dense Fossil	Dichtes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingElemental	Prismatic Fossil	Prismatisches Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingEnchant	Deft Fossil	Gewandtes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingFire	Scorched Fossil	Angesengtes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingGemLevel	Faceted Fossil	Facettenreiches Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingLife	Pristine Fossil	Unversehrtes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingLightning	Metallic Fossil	Metallisches Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingLuckyModRolls	Sanctified Fossil	Sakrales Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingMana	Lucent Fossil	Glänzendes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingMinionsAuras	Bound Fossil	Verbundenes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingMirror	Fractured Fossil	Zerbrochenes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingPhysical	Jagged Fossil	Gezacktes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingQuality	Perfect Fossil	Perfektes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingRandom	Tangled Fossil	Unförmiges Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingSellPrice	Gilded Fossil	Vergoldetes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingSockets	Fundamental Fossil	Fundamentales Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingSpeed	Shuddering Fossil	Schauderndes Fossil
+Metadata/Items/Currency/CurrencyDelveCraftingVaal	Bloodstained Fossil	Blutbeflecktes Fossil
+Metadata/Items/Currency/CurrencyDuplicate	Mirror of Kalandra	Spiegel von Kalandra
+Metadata/Items/Currency/CurrencyDuplicateShard	Mirror Shard	Spiegelscherbe
+Metadata/Items/Currency/CurrencyEldritchAddModToRare	Eldritch Exalted Orb	Übernatürliche Erhabene Sphäre
+Metadata/Items/Currency/CurrencyEldritchEmber1	Lesser Eldritch Ember	Kleine übernatürliche Glut
+Metadata/Items/Currency/CurrencyEldritchEmber2	Greater Eldritch Ember	Größere übernatürliche Glut
+Metadata/Items/Currency/CurrencyEldritchEmber3	Grand Eldritch Ember	Große übernatürliche Glut
+Metadata/Items/Currency/CurrencyEldritchEmber4	Exceptional Eldritch Ember	Bedeutende übernatürliche Glut
+Metadata/Items/Currency/CurrencyEldritchIchor1	Lesser Eldritch Ichor	Kleiner übernatürlicher Ichor
+Metadata/Items/Currency/CurrencyEldritchIchor2	Greater Eldritch Ichor	Größerer übernatürlicher Ichor
+Metadata/Items/Currency/CurrencyEldritchIchor3	Grand Eldritch Ichor	Großer übernatürlicher Ichor
+Metadata/Items/Currency/CurrencyEldritchIchor4	Exceptional Eldritch Ichor	Bedeutender übernatürlicher Ichor
+Metadata/Items/Currency/CurrencyEldritchRemoveMod	Eldritch Orb of Annulment	Übernatürliche Sphäre der Annullierung
+Metadata/Items/Currency/CurrencyEldritchRerollRare	Eldritch Chaos Orb	Übernatürliche Chaossphäre
+Metadata/Items/Currency/CurrencyEnkindlingOrb	Enkindling Orb	Sphäre der Potenzierung
+Metadata/Items/Currency/CurrencyEssenceAlly	Essence of Command	Essenz des Befehls
+Metadata/Items/Currency/CurrencyEssenceAttack	Essence of Battle	Essenz des Kampfes
+Metadata/Items/Currency/CurrencyEssenceAttribute	Essence of the Infinite	Essenz des Unendlichen
+Metadata/Items/Currency/CurrencyEssenceCaster	Essence of Sorcery	Essenz der Zauberei
+Metadata/Items/Currency/CurrencyEssenceChaos	Essence of Ruin	Essenz des Verfalls
+Metadata/Items/Currency/CurrencyEssenceCold	Essence of Ice	Essenz des Eises
+Metadata/Items/Currency/CurrencyEssenceColdResist	Essence of Thawing	Essenz des Auftauens
+Metadata/Items/Currency/CurrencyEssenceCritical	Essence of Seeking	Essenz der Suche
+Metadata/Items/Currency/CurrencyEssenceDefences	Essence of Enhancement	Essenz der Verstärkung
+Metadata/Items/Currency/CurrencyEssenceFire	Essence of Flames	Essenz der Flammen
+Metadata/Items/Currency/CurrencyEssenceFireResist	Essence of Insulation	Essenz der Isolierung
+Metadata/Items/Currency/CurrencyEssenceLife	Essence of the Body	Essenz des Körpers
+Metadata/Items/Currency/CurrencyEssenceLightning	Essence of Electricity	Essenz der Elektrizität
+Metadata/Items/Currency/CurrencyEssenceLightningResist	Essence of Grounding	Essenz der Erdung
+Metadata/Items/Currency/CurrencyEssenceMana	Essence of the Mind	Essenz des Geistes
+Metadata/Items/Currency/CurrencyEssencePhysical	Essence of Abrasion	Essenz der Abschürfung
+Metadata/Items/Currency/CurrencyEssenceRarity	Essence of Opulence	Essenz des Überflusses
+Metadata/Items/Currency/CurrencyEssenceSpeed	Essence of Haste	Essenz der Hast
+Metadata/Items/Currency/CurrencyEssenceSpeedCaster	Essence of Alacrity	Essenz der Schnelligkeit
+Metadata/Items/Currency/CurrencyExpeditionShard	Runic Splinter	Runen-Splitter
+Metadata/Items/Currency/CurrencyExtractOil	Oil Extractor	Öl-Extrahierer
+Metadata/Items/Currency/CurrencyFlaskQuality	Glassblower's Bauble	Kugel des Glasbläsers
+Metadata/Items/Currency/CurrencyFractureRare	Fracturing Orb	Brüchige Sphäre
+Metadata/Items/Currency/CurrencyFractureRareShard	Fracturing Shard	Brüchige Scherbe
+Metadata/Items/Currency/CurrencyGemQuality	Gemcutter's Prism	Prisma des Gemmenschneiders
+Metadata/Items/Currency/CurrencyGreaterEssenceAlly	Greater Essence of Command	Größere Essenz des Befehls
+Metadata/Items/Currency/CurrencyGreaterEssenceAttack	Greater Essence of Battle	Größere Essenz des Kampfes
+Metadata/Items/Currency/CurrencyGreaterEssenceAttribute	Greater Essence of the Infinite	Größere Essenz des Unendlichen
+Metadata/Items/Currency/CurrencyGreaterEssenceCaster	Greater Essence of Sorcery	Größere Essenz der Zauberei
+Metadata/Items/Currency/CurrencyGreaterEssenceChaos	Greater Essence of Ruin	Größere Essenz des Verfalls
+Metadata/Items/Currency/CurrencyGreaterEssenceCold	Greater Essence of Ice	Größere Essenz des Eises
+Metadata/Items/Currency/CurrencyGreaterEssenceColdResist	Greater Essence of Thawing	Größere Essenz des Auftauens
+Metadata/Items/Currency/CurrencyGreaterEssenceCritical	Greater Essence of Seeking	Größere Essenz der Suche
+Metadata/Items/Currency/CurrencyGreaterEssenceDefences	Greater Essence of Enhancement	Größere Essenz der Verstärkung
+Metadata/Items/Currency/CurrencyGreaterEssenceFire	Greater Essence of Flames	Größere Essenz der Flammen
+Metadata/Items/Currency/CurrencyGreaterEssenceFireResist	Greater Essence of Insulation	Größere Essenz der Isolierung
+Metadata/Items/Currency/CurrencyGreaterEssenceLife	Greater Essence of the Body	Größere Essenz des Körpers
+Metadata/Items/Currency/CurrencyGreaterEssenceLightning	Greater Essence of Electricity	Größere Essenz der Elektrizität
+Metadata/Items/Currency/CurrencyGreaterEssenceLightningResist	Greater Essence of Grounding	Größere Essenz der Erdung
+Metadata/Items/Currency/CurrencyGreaterEssenceMana	Greater Essence of the Mind	Größere Essenz des Geistes
+Metadata/Items/Currency/CurrencyGreaterEssencePhysical	Greater Essence of Abrasion	Größere Essenz der Abschürfung
+Metadata/Items/Currency/CurrencyGreaterEssenceRarity	Greater Essence of Opulence	Größere Essenz des Überflusses
+Metadata/Items/Currency/CurrencyGreaterEssenceSpeed	Greater Essence of Haste	Größere Essenz der Hast
+Metadata/Items/Currency/CurrencyGreaterEssenceSpeedCaster	Greater Essence of Alacrity	Größere Essenz der Schnelligkeit
+Metadata/Items/Currency/CurrencyHarbingerBlessingBelt	Time-light Scroll	Zeitlose Rolle
+Metadata/Items/Currency/CurrencyHarbingerBlessingHelmet	Deregulation Scroll	Deregulierungsrolle
+Metadata/Items/Currency/CurrencyHarbingerBlessingQuiver	Fragmentation Scroll	Fragmentierungsrolle
+Metadata/Items/Currency/CurrencyHarbingerBlessingShield	Specularity Scroll	Spiegelungsrolle
+Metadata/Items/Currency/CurrencyHarbingerBlessingStaff	Haemocombustion Scroll	Blutfeuer-Rolle
+Metadata/Items/Currency/CurrencyHarbingerBlessingSword	Electroshock Scroll	Elektroschock-Rolle
+Metadata/Items/Currency/CurrencyHeistArmourEnchant	Tailoring Orb	Sphäre der Gewandung
+Metadata/Items/Currency/CurrencyHeistWeaponEnchant	Tempering Orb	Sphäre der Vergütung
+Metadata/Items/Currency/CurrencyHellscapeAddModToRare	Tainted Exalted Orb	Korrosive Erhabene Sphäre
+Metadata/Items/Currency/CurrencyHellscapeArmourQuality	Tainted Armourer's Scrap	Korrosives Plattnerstück
+Metadata/Items/Currency/CurrencyHellscapeRerollRare	Tainted Chaos Orb	Korrosive Chaossphäre
+Metadata/Items/Currency/CurrencyHellscapeRerollSocketColours	Tainted Chromatic Orb	Korrosive Färbungssphäre
+Metadata/Items/Currency/CurrencyHellscapeRerollSocketLinks	Tainted Orb of Fusing	Korrosive Verbindungssphäre
+Metadata/Items/Currency/CurrencyHellscapeRerollSocketNumbers	Tainted Jeweller's Orb	Korrosive Sphäre des Goldschmieds
+Metadata/Items/Currency/CurrencyHellscapeUpgradeModTier	Tainted Divine Teardrop	Korrosive Göttliche Träne
+Metadata/Items/Currency/CurrencyHellscapeUpgradeToUnique	Tainted Mythic Orb	Korrosive Mythische Sphäre
+Metadata/Items/Currency/CurrencyHellscapeWeaponQuality	Tainted Blacksmith's Whetstone	Korrosiver Schleifstein
+Metadata/Items/Currency/CurrencyHinekorasLock	Hinekora's Lock	Hinekoras Locke
+Metadata/Items/Currency/CurrencyIdentification	Scroll of Wisdom	Identifikationsrolle
+Metadata/Items/Currency/CurrencyIdentificationShard	Scroll Fragment	Schriftrollenfragment
+Metadata/Items/Currency/CurrencyIncubationAbyssStackable	Abyssal Incubator	Abgründiger Inkubator
+Metadata/Items/Currency/CurrencyIncubationArmour6LinkedStackable	Geomancer's Incubator	Inkubator des Geomanten
+Metadata/Items/Currency/CurrencyIncubationArmourShaperElderStackable	Celestial Armoursmith's Incubator	Himmlischer Inkubator des Rüstungsschmieds
+Metadata/Items/Currency/CurrencyIncubationBestiaryStackable	Feral Incubator	Wilder Inkubator
+Metadata/Items/Currency/CurrencyIncubationBlightStackable	Blighted Incubator	Befallener Inkubator
+Metadata/Items/Currency/CurrencyIncubationBreachStackable	Obscured Incubator	Obskurer Inkubator
+Metadata/Items/Currency/CurrencyIncubationCurrencyMidStackable	Ornate Incubator	Verzierter Inkubator
+Metadata/Items/Currency/CurrencyIncubationCurrencyStackable	Fine Incubator	Feiner Inkubator
+Metadata/Items/Currency/CurrencyIncubationDeliriumStackable	Maddening Incubator	Inkubator des Wahnsinns
+Metadata/Items/Currency/CurrencyIncubationDivinationStackable	Diviner's Incubator	Inkubator des Weissagers
+Metadata/Items/Currency/CurrencyIncubationEssenceHighStackable	Infused Incubator	Verstärkter Inkubator
+Metadata/Items/Currency/CurrencyIncubationEssenceStackable	Whispering Incubator	Flüsternder Inkubator
+Metadata/Items/Currency/CurrencyIncubationFossilsStackable	Fossilised Incubator	Versteinerter Inkubator
+Metadata/Items/Currency/CurrencyIncubationFragmentsStackable	Fragmented Incubator	Fragmentierter Inkubator
+Metadata/Items/Currency/CurrencyIncubationGemLowStackable	Gemcutter's Incubator	Inkubator des Gemmenschneiders
+Metadata/Items/Currency/CurrencyIncubationGemStackable	Thaumaturge's Incubator	Inkubator des Thaumaturgisten
+Metadata/Items/Currency/CurrencyIncubationGenericStackable	Mysterious Incubator	Geheimnisvoller Inkubator
+Metadata/Items/Currency/CurrencyIncubationHarbingerShardStackable	Foreboding Incubator	Unheilverkündender Inkubator
+Metadata/Items/Currency/CurrencyIncubationLabyrinthHelmStackable	Enchanted Incubator	Verzauberter Inkubator
+Metadata/Items/Currency/CurrencyIncubationMapElderStackable	Eldritch Incubator	Unheimlicher Inkubator
+Metadata/Items/Currency/CurrencyIncubationMapsStackable	Cartographer's Incubator	Inkubator des Kartographen
+Metadata/Items/Currency/CurrencyIncubationMetamorphStackable	Morphing Incubator	Morphender Inkubator
+Metadata/Items/Currency/CurrencyIncubationPerandusStackable	Kalguuran Incubator	Kalguurischer Inkubator
+Metadata/Items/Currency/CurrencyIncubationScarabsStackable	Skittering Incubator	Huschender Inkubator
+Metadata/Items/Currency/CurrencyIncubationTalismansStackable	Primal Incubator	Urzeitlicher Inkubator
+Metadata/Items/Currency/CurrencyIncubationTrinketShaperElderStackable	Celestial Jeweller's Incubator	Himmlischer Inkubator des Goldschmieds
+Metadata/Items/Currency/CurrencyIncubationUniqueLeagueStackable	Time-Lost Incubator	Vergessener Inkubator
+Metadata/Items/Currency/CurrencyIncubationUniqueMapsStackable	Otherworldly Incubator	Jenseitiger Inkubator
+Metadata/Items/Currency/CurrencyIncubationUniquesStackable	Singular Incubator	Einmaliger Inkubator
+Metadata/Items/Currency/CurrencyIncubationWeaponShaperElderStackable	Celestial Blacksmith's Incubator	Himmlischer Inkubator des Schmieds
+Metadata/Items/Currency/CurrencyIncursionAddModToRareEquipment	[DNT] Not Shown To Players	[DNT] Not Shown To Players
+Metadata/Items/Currency/CurrencyIncursionBetterGemQuality	[DNT] Incursion Gemcutter's Prism (not visible to players)	[DNT] Incursion Gemcutter's Prism (not visible to players)
+Metadata/Items/Currency/CurrencyIncursionCasterWeaponQuality	Vaal Arcanist's Infuser	Vaal-Verstärker des Arkanisten
+Metadata/Items/Currency/CurrencyIncursionCorruptTablet	Ancient Infuser	Uralter Verstärker
+Metadata/Items/Currency/CurrencyIncursionDoubleCorrupt	Architect's Orb	Sphäre des Architekten
+Metadata/Items/Currency/CurrencyIncursionDoubleCorruptGem	Crystallised Corruption	Kristallisierte Verderbtheit
+Metadata/Items/Currency/CurrencyIncursionExtractAllSocketablesBench	Orb of Extraction	Sphäre der Extraktion
+Metadata/Items/Currency/CurrencyIncursionExtractAllSocketablesCurrency	Orb of Extraction	Sphäre der Extraktion
+Metadata/Items/Currency/CurrencyIncursionJewelleryQuality	Vaal Catalysing Infuser	Vaal-Verstärker der Katalyse
+Metadata/Items/Currency/CurrencyIncursionMartialWeaponQuality	Vaal Blacksmith's Infuser	Vaal-Verstärker des Schmieds
+Metadata/Items/Currency/CurrencyIncursionModifySoulCore	Core Destabiliser	Kern-Destabilisierer
+Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantArmour	Kopec's Orb of Sacrifice	Kopecs Sphäre der Opferung
+Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantJewel	Yugul's Orb of Sacrifice	Yuguls Sphäre der Opferung
+Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantJewellery	Kamasa's Orb of Sacrifice	Kamasas Sphäre der Opferung
+Metadata/Items/Currency/CurrencyIncursionMutateCorruptionEnchantWeapon	Yaomac's Orb of Sacrifice	Yaomacs Sphäre der Opferung
+Metadata/Items/Currency/CurrencyIncursionMutateUnique	Vaal Cultivation Orb	Vaalsphäre der Kultivierung
+Metadata/Items/Currency/CurrencyIncursionUpgradeMagicToRareEquipment	[DNT] Not Shown To Players	[DNT] Not Shown To Players
+Metadata/Items/Currency/CurrencyIncursionUpgradeToRareEquipment	[DNT] Not Shown To Players	[DNT] Not Shown To Players
+Metadata/Items/Currency/CurrencyIncursionVaalIncubator	Vaal Siphoner	Vaal-Entleerer
+Metadata/Items/Currency/CurrencyIncursionVialBossAmulet	Vial of Sacrifice	Phiole der Opferung
+Metadata/Items/Currency/CurrencyIncursionVialBossFlask	Vial of the Ghost	Phiole des Geistes
+Metadata/Items/Currency/CurrencyIncursionVialBossJewel	Vial of Transcendence	Phiole der Transzendenz
+Metadata/Items/Currency/CurrencyIncursionVialFire	Vial of Fate	Phiole des Schicksals
+Metadata/Items/Currency/CurrencyIncursionVialHealing	Vial of Summoning	Phiole der Beschwörung
+Metadata/Items/Currency/CurrencyIncursionVialLightning	Vial of the Ritual	Phiole des Rituals
+Metadata/Items/Currency/CurrencyIncursionVialMinion	Vial of Consequence	Phiole der Konsequenz
+Metadata/Items/Currency/CurrencyIncursionVialPoison	Vial of Awakening	Phiole des Erwachens
+Metadata/Items/Currency/CurrencyIncursionVialTrap	Vial of Dominance	Phiole der Dominanz
+Metadata/Items/Currency/CurrencyIncursionWeaponOrArmourQualityHigh	Vaal Armourer's Infuser	Vaal-Verstärker des Rüstungsschmieds
+Metadata/Items/Currency/CurrencyIncursionWeaponOrArmourQualityLow	[DNT] Not Shown To Players	[DNT] Not Shown To Players
+Metadata/Items/Currency/CurrencyIncursionWeaponOrArmourQualityMid	[DNT] Not Shown To Players	[DNT] Not Shown To Players
+Metadata/Items/Currency/CurrencyInstillingOrb	Instilling Orb	Sphäre der Einflößung
+Metadata/Items/Currency/CurrencyItemiseCapturedMonster	Bestiary Orb	Bestiarium-Sphäre
+Metadata/Items/Currency/CurrencyItemiseSextantModifier	Surveyor's Compass	Kompass des Vermessers
+Metadata/Items/Currency/CurrencyItemisedCapturedMonster	Imprinted Bestiary Orb	Geprägte Bestiarium-Sphäre
+Metadata/Items/Currency/CurrencyItemisedProphecy	Prophecy	Prophezeiung
+Metadata/Items/Currency/CurrencyItemisedSextantModifier	Charged Compass	Geladener Kompass
+Metadata/Items/Currency/CurrencyJewelQualityAttack	Refined Reaver Catalyst	Verfeinerter Plündernder Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityAttribute	Refined Adaptive Catalyst	Verfeinerter Anpassungsfähiger Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityCaster	Refined Sibilant Catalyst	Verfeinerter Zischender Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityChaos	Refined Chayula's Catalyst	Verfeinerter Chayulas Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityCold	Refined Tul's Catalyst	Verfeinerter Tuls Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityDefences	Refined Carapace Catalyst	Verfeinerter Panzerkatalysator
+Metadata/Items/Currency/CurrencyJewelQualityFire	Refined Xoph's Catalyst	Verfeinerter Xophs Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityLife	Refined Flesh Catalyst	Verfeinerter Fleisch-Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityLightning	Refined Esh's Catalyst	Verfeinerter Eshs Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityMana	Refined Neural Catalyst	Verfeinerter Neuraler Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityMinion	Refined Necrotic Catalyst	Verfeinerter Nekrotischer Katalysator
+Metadata/Items/Currency/CurrencyJewelQualityPhysical	Refined Uul-Netol's Catalyst	Verfeinerter Uul-Netols Katalysator
+Metadata/Items/Currency/CurrencyJewelQualitySpeed	Refined Skittering Catalyst	Verfeinerter Huschender Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityAttack	Reaver Catalyst	Plündernder Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityAttribute	Adaptive Catalyst	Anpassungsfähiger Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityCaster	Sibilant Catalyst	Zischender Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityChaos	Chayula's Catalyst	Chayulas Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityCold	Tul's Catalyst	Tuls Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityDefences	Carapace Catalyst	Panzerkatalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityFire	Xoph's Catalyst	Xophs Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityLife	Flesh Catalyst	Fleisch-Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityLightning	Esh's Catalyst	Eshs Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityMana	Neural Catalyst	Neuraler Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityMinion	Necrotic Catalyst	Nekrotischer Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualityPhysical	Uul-Netol's Catalyst	Uul-Netols Katalysator
+Metadata/Items/Currency/CurrencyJewelleryQualitySpeed	Skittering Catalyst	Huschender Katalysator
+Metadata/Items/Currency/CurrencyKiwiFeather	Jade Kiwi Feather	Jadefarbene Kiwifeder
+Metadata/Items/Currency/CurrencyLegionEternalEmpireShard	Timeless Eternal Empire Splinter	Immerwährender Splitter des Ewigen Kaiserreichs
+Metadata/Items/Currency/CurrencyLegionKaruiShard	Timeless Karui Splinter	Immerwährender Splitter der Karui
+Metadata/Items/Currency/CurrencyLegionMarakethShard	Timeless Maraketh Splinter	Immerwährender Splitter der Maraketh
+Metadata/Items/Currency/CurrencyLegionTemplarShard	Timeless Templar Splinter	Immerwährender Splitter der Templer
+Metadata/Items/Currency/CurrencyLegionVaalShard	Timeless Vaal Splinter	Immerwährender Splitter der Vaal
+Metadata/Items/Currency/CurrencyLesserEssenceAlly	Lesser Essence of Command	Geringere Essenz des Befehls
+Metadata/Items/Currency/CurrencyLesserEssenceAttack	Lesser Essence of Battle	Geringere Essenz des Kampfes
+Metadata/Items/Currency/CurrencyLesserEssenceAttribute	Lesser Essence of the Infinite	Geringere Essenz des Unendlichen
+Metadata/Items/Currency/CurrencyLesserEssenceCaster	Lesser Essence of Sorcery	Geringere Essenz der Zauberei
+Metadata/Items/Currency/CurrencyLesserEssenceChaos	Lesser Essence of Ruin	Geringere Essenz des Verfalls
+Metadata/Items/Currency/CurrencyLesserEssenceCold	Lesser Essence of Ice	Geringere Essenz des Eises
+Metadata/Items/Currency/CurrencyLesserEssenceColdResist	Lesser Essence of Thawing	Geringere Essenz des Auftauens
+Metadata/Items/Currency/CurrencyLesserEssenceCritical	Lesser Essence of Seeking	Geringere Essenz der Suche
+Metadata/Items/Currency/CurrencyLesserEssenceDefences	Lesser Essence of Enhancement	Geringere Essenz der Verstärkung
+Metadata/Items/Currency/CurrencyLesserEssenceFire	Lesser Essence of Flames	Geringere Essenz der Flammen
+Metadata/Items/Currency/CurrencyLesserEssenceFireResist	Lesser Essence of Insulation	Geringere Essenz der Isolierung
+Metadata/Items/Currency/CurrencyLesserEssenceLife	Lesser Essence of the Body	Geringere Essenz des Körpers
+Metadata/Items/Currency/CurrencyLesserEssenceLightning	Lesser Essence of Electricity	Geringere Essenz der Elektrizität
+Metadata/Items/Currency/CurrencyLesserEssenceLightningResist	Lesser Essence of Grounding	Geringere Essenz der Erdung
+Metadata/Items/Currency/CurrencyLesserEssenceMana	Lesser Essence of the Mind	Geringere Essenz des Geistes
+Metadata/Items/Currency/CurrencyLesserEssencePhysical	Lesser Essence of Abrasion	Geringere Essenz der Abschürfung
+Metadata/Items/Currency/CurrencyLesserEssenceRarity	Lesser Essence of Opulence	Geringere Essenz des Überflusses
+Metadata/Items/Currency/CurrencyLesserEssenceSpeed	Lesser Essence of Haste	Geringere Essenz der Hast
+Metadata/Items/Currency/CurrencyLesserEssenceSpeedCaster	Lesser Essence of Alacrity	Geringere Essenz der Schnelligkeit
+Metadata/Items/Currency/CurrencyMagicQuality	Arcanist's Etcher	Arkanisten-Ätzer
+Metadata/Items/Currency/CurrencyMapQuality	Cartographer's Chisel	Meißel des Kartographen
+Metadata/Items/Currency/CurrencyModValues	Divine Orb	Göttliche Sphäre
+Metadata/Items/Currency/CurrencyPassiveRefund	Orb of Regret	Sphäre der Reue
+Metadata/Items/Currency/CurrencyPeacockFeather	Stygian Peacock Feather	Schauerliche Pfauenfeder
+Metadata/Items/Currency/CurrencyPerandusCoin	Perandus Coin	Perandus-Münze
+Metadata/Items/Currency/CurrencyPerfectEssenceAlly	Perfect Essence of Command	Perfekte Essenz des Befehls
+Metadata/Items/Currency/CurrencyPerfectEssenceAttack	Perfect Essence of Battle	Perfekte Essenz des Kampfes
+Metadata/Items/Currency/CurrencyPerfectEssenceAttribute	Perfect Essence of the Infinite	Perfekte Essenz des Unendlichen
+Metadata/Items/Currency/CurrencyPerfectEssenceCaster	Perfect Essence of Sorcery	Perfekte Essenz der Zauberei
+Metadata/Items/Currency/CurrencyPerfectEssenceChaos	Perfect Essence of Ruin	Perfekte Essenz des Verfalls
+Metadata/Items/Currency/CurrencyPerfectEssenceCold	Perfect Essence of Ice	Perfekte Essenz des Eises
+Metadata/Items/Currency/CurrencyPerfectEssenceColdResist	Perfect Essence of Thawing	Perfekte Essenz des Auftauens
+Metadata/Items/Currency/CurrencyPerfectEssenceCritical	Perfect Essence of Seeking	Perfekte Essenz der Suche
+Metadata/Items/Currency/CurrencyPerfectEssenceDefences	Perfect Essence of Enhancement	Perfekte Essenz der Verstärkung
+Metadata/Items/Currency/CurrencyPerfectEssenceFire	Perfect Essence of Flames	Perfekte Essenz der Flammen
+Metadata/Items/Currency/CurrencyPerfectEssenceFireResist	Perfect Essence of Insulation	Perfekte Essenz der Isolierung
+Metadata/Items/Currency/CurrencyPerfectEssenceLife	Perfect Essence of the Body	Perfekte Essenz des Körpers
+Metadata/Items/Currency/CurrencyPerfectEssenceLightning	Perfect Essence of Electricity	Perfekte Essenz der Elektrizität
+Metadata/Items/Currency/CurrencyPerfectEssenceLightningResist	Perfect Essence of Grounding	Perfekte Essenz der Erdung
+Metadata/Items/Currency/CurrencyPerfectEssenceMana	Perfect Essence of the Mind	Perfekte Essenz des Geistes
+Metadata/Items/Currency/CurrencyPerfectEssencePhysical	Perfect Essence of Abrasion	Perfekte Essenz der Abschürfung
+Metadata/Items/Currency/CurrencyPerfectEssenceRarity	Perfect Essence of Opulence	Perfekte Essenz des Überflusses
+Metadata/Items/Currency/CurrencyPerfectEssenceSpeed	Perfect Essence of Haste	Perfekte Essenz der Hast
+Metadata/Items/Currency/CurrencyPerfectEssenceSpeedCaster	Perfect Essence of Alacrity	Perfekte Essenz der Schnelligkeit
+Metadata/Items/Currency/CurrencyPortal	Portal Scroll	Portalrolle
+Metadata/Items/Currency/CurrencyRefreshExpedition	Exotic Coinage	Ausländische Münzen
+Metadata/Items/Currency/CurrencyRemoveMod	Orb of Annulment	Sphäre der Annullierung
+Metadata/Items/Currency/CurrencyRemoveModShard	Annulment Shard	Scherbe der Annullierung
+Metadata/Items/Currency/CurrencyRerollDefences	Sacred Orb	Heilige Sphäre
+Metadata/Items/Currency/CurrencyRerollImplicit	Blessed Orb	Gesegnete Sphäre
+Metadata/Items/Currency/CurrencyRerollMagic	Orb of Alteration	Veränderungssphäre
+Metadata/Items/Currency/CurrencyRerollMagicShard	Alteration Shard	Scherbe der Veränderung
+Metadata/Items/Currency/CurrencyRerollMapType	Orb of Horizons	Sphäre der Horizonte
+Metadata/Items/Currency/CurrencyRerollMapTypeShard	Horizon Shard	Scherbe der Horizonte
+Metadata/Items/Currency/CurrencyRerollRare	Chaos Orb	Chaossphäre
+Metadata/Items/Currency/CurrencyRerollRare2	Greater Chaos Orb	Größere Chaossphäre
+Metadata/Items/Currency/CurrencyRerollRare3	Perfect Chaos Orb	Perfekte Chaossphäre
+Metadata/Items/Currency/CurrencyRerollRareShard	Chaos Shard	Chaosscherbe
+Metadata/Items/Currency/CurrencyRerollRemnant	Liquid Verisium	Flüssiges Verisium
+Metadata/Items/Currency/CurrencyRerollSkillQualityType	Prime Regrading Lens	Primäre Refraktionslinse
+Metadata/Items/Currency/CurrencyRerollSocketColours	Chromatic Orb	Färbungssphäre
+Metadata/Items/Currency/CurrencyRerollSocketLinks	Orb of Fusing	Verbindungssphäre
+Metadata/Items/Currency/CurrencyRerollSupportQualityType	Secondary Regrading Lens	Sekundäre Refraktionslinse
+Metadata/Items/Currency/CurrencyRerollUnique	Ancient Orb	Uralte Sphäre
+Metadata/Items/Currency/CurrencyRerollUniqueShard	Ancient Shard	Uralte Scherbe
+Metadata/Items/Currency/CurrencyRespecShapersOrb	Unshaping Orb	Sphäre der Tilgung
+Metadata/Items/Currency/CurrencyRhoaFeather	Albino Rhoa Feather	Albino-Rhoa-Feder
+Metadata/Items/Currency/CurrencyRitualShard	Petition Splinter	Gesuch-Splitter
+Metadata/Items/Currency/CurrencyRitualSplinter	Ritual Splinter	Ritualsplitter
+Metadata/Items/Currency/CurrencyRitualStone	Ritual Vessel	Ritualgefäß
+Metadata/Items/Currency/CurrencySealMapHigh	Master Cartographer's Seal	Siegel des Kartographenmeisters
+Metadata/Items/Currency/CurrencySealMapLow	Apprentice Cartographer's Seal	Siegel des Kartographenlehrlings
+Metadata/Items/Currency/CurrencySealMapMid	Journeyman Cartographer's Seal	Siegel des Kartographengesellen
+Metadata/Items/Currency/CurrencySerpentsEggIncubator	[DNT] Serpent's Egg Incubator (not visible to players)	[DNT] Serpent's Egg Incubator (not visible to players)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel1	Thaumaturgic Flux (Level 1)	Thaumaturgisches Flussmittel (Stufe 1)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel10	Thaumaturgic Flux (Level 10)	Thaumaturgisches Flussmittel (Stufe 10)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel11	Thaumaturgic Flux (Level 11)	Thaumaturgisches Flussmittel (Stufe 11)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel12	Thaumaturgic Flux (Level 12)	Thaumaturgisches Flussmittel (Stufe 12)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel13	Thaumaturgic Flux (Level 13)	Thaumaturgisches Flussmittel (Stufe 13)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel14	Thaumaturgic Flux (Level 14)	Thaumaturgisches Flussmittel (Stufe 14)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel15	Thaumaturgic Flux (Level 15)	Thaumaturgisches Flussmittel (Stufe 15)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel16	Thaumaturgic Flux (Level 16)	Thaumaturgisches Flussmittel (Stufe 16)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel17	Thaumaturgic Flux (Level 17)	Thaumaturgisches Flussmittel (Stufe 17)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel18	Thaumaturgic Flux (Level 18)	Thaumaturgisches Flussmittel (Stufe 18)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel19	Thaumaturgic Flux (Level 19)	Thaumaturgisches Flussmittel (Stufe 19)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel2	Thaumaturgic Flux (Level 2)	Thaumaturgisches Flussmittel (Stufe 2)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel20	Thaumaturgic Flux (Level 20)	Thaumaturgisches Flussmittel (Stufe 20)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel3	Thaumaturgic Flux (Level 3)	Thaumaturgisches Flussmittel (Stufe 3)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel4	Thaumaturgic Flux (Level 4)	Thaumaturgisches Flussmittel (Stufe 4)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel5	Thaumaturgic Flux (Level 5)	Thaumaturgisches Flussmittel (Stufe 5)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel6	Thaumaturgic Flux (Level 6)	Thaumaturgisches Flussmittel (Stufe 6)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel7	Thaumaturgic Flux (Level 7)	Thaumaturgisches Flussmittel (Stufe 7)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel8	Thaumaturgic Flux (Level 8)	Thaumaturgisches Flussmittel (Stufe 8)
+Metadata/Items/Currency/CurrencySetKalguuranSkillGemLevel9	Thaumaturgic Flux (Level 9)	Thaumaturgisches Flussmittel (Stufe 9)
+Metadata/Items/Currency/CurrencySilverCoin	Silver Coin	Silbermünze
+Metadata/Items/Currency/CurrencySkillGemToken	Uncarved Gemstone	Ungeschliffene Gemme
+Metadata/Items/Currency/CurrencyStrongboxQuality	Engineer's Orb	Sphäre des Ingenieurs
+Metadata/Items/Currency/CurrencyStrongboxQualityInfused	Infused Engineer's Orb	Verstärkte Sphäre des Ingenieurs
+Metadata/Items/Currency/CurrencyStrongboxQualityShard	Engineer's Shard	Scherbe des Ingenieurs
+Metadata/Items/Currency/CurrencyToucanFeather	Rainbow Toucan Feather	Regenbogenfarbene Tukanfeder
+Metadata/Items/Currency/CurrencyUpgradeInfluenceMod	Orb of Dominance	Sphäre der Beherrschung
+Metadata/Items/Currency/CurrencyUpgradeInherentTo20	Perfect Flux	Perfektes Flussmittel
+Metadata/Items/Currency/CurrencyUpgradeMagicToRare	Regal Orb	Hoheitliche Sphäre
+Metadata/Items/Currency/CurrencyUpgradeMagicToRare2	Greater Regal Orb	Größere Hoheitliche Sphäre
+Metadata/Items/Currency/CurrencyUpgradeMagicToRare3	Perfect Regal Orb	Perfekte Hoheitliche Sphäre
+Metadata/Items/Currency/CurrencyUpgradeMagicToRareShard	Regal Shard	Hoheitliche Scherbe
+Metadata/Items/Currency/CurrencyUpgradeMapTier	Harbinger's Orb	Sphäre des Vorboten
+Metadata/Items/Currency/CurrencyUpgradeMapTierShard	Harbinger's Shard	Scherbe des Vorboten
+Metadata/Items/Currency/CurrencyUpgradeRandomly	Orb of Chance	Sphäre der Möglichkeiten
+Metadata/Items/Currency/CurrencyUpgradeRandomlyShard	Chance Shard	Scherbe der Möglichkeiten
+Metadata/Items/Currency/CurrencyUpgradeToMagic	Orb of Transmutation	Umwandlungssphäre
+Metadata/Items/Currency/CurrencyUpgradeToMagic2	Greater Orb of Transmutation	Größere Umwandlungssphäre
+Metadata/Items/Currency/CurrencyUpgradeToMagic3	Perfect Orb of Transmutation	Perfekte Umwandlungssphäre
+Metadata/Items/Currency/CurrencyUpgradeToMagicShard	Transmutation Shard	Umwandlungsscherbe
+Metadata/Items/Currency/CurrencyUpgradeToRare	Orb of Alchemy	Sphäre der Alchemie
+Metadata/Items/Currency/CurrencyUpgradeToRareAndSetSockets	Orb of Binding	Bindungssphäre
+Metadata/Items/Currency/CurrencyUpgradeToRareAndSetSocketsShard	Binding Shard	Bindungsscherbe
+Metadata/Items/Currency/CurrencyUpgradeToRareShard	Alchemy Shard	Scherbe der Alchemie
+Metadata/Items/Currency/CurrencyVerisiumAlloy1	Runic Alloy	Runenlegierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy10	Celestial Alloy	Himmlische Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy11	Transcendent Alloy	Transzendente Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy12	The Runebinder's Alloy	Legierung des Runenbinders
+Metadata/Items/Currency/CurrencyVerisiumAlloy13	The Runefather's Alloy	Legierung des Runenvaters
+Metadata/Items/Currency/CurrencyVerisiumAlloy2	Adaptive Alloy	Adaptive Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy3	Protective Alloy	Verstärkte Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy4	Expansive Alloy	Umfassende Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy5	Swift Alloy	Flinke Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy6	Cyclonic Alloy	Wirbelnde Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy7	Prismatic Alloy	Prismatische Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy8	Mystic Alloy	Mystische Legierung
+Metadata/Items/Currency/CurrencyVerisiumAlloy9	Sovereign Alloy	Fürstliche Legierung
+Metadata/Items/Currency/CurrencyVerisiumMetal1	Verisium	Verisium
+Metadata/Items/Currency/CurrencyVerisiumMetal2	Exceptional Verisium	Außergewöhnliches Verisium
+Metadata/Items/Currency/CurrencyVerisiumMetalBreach1	Mutated Verisium	Mutiertes Verisium
+Metadata/Items/Currency/CurrencyVerisiumMetalKalguur1	Founders Verisium	Verisium der Gründer
+Metadata/Items/Currency/CurrencyVerisiumMetalUnique1	Medved's Crest of the Circle	Medveds Wappen des Kreises
+Metadata/Items/Currency/CurrencyVerisiumMetalUnique2	Vorana's Crest of the Scythe	Voranas Wappen der Sense
+Metadata/Items/Currency/CurrencyVerisiumMetalUnique3	Uhtred's Crest of the Chalice	Uhtreds Wappen des Kelches
+Metadata/Items/Currency/CurrencyVerisiumMetalUnique4	Olroth's Crest of the Sun	Olroths Wappen der Sonne
+Metadata/Items/Currency/CurrencyVerisiumMetalVaal1	Corrupted Verisium	Verderbtes Verisium
+Metadata/Items/Currency/CurrencyVerisiumOreUniqueEventidePetals	Veridical Starlit Ore	Wahrhaftiges Sternenlichterz
+Metadata/Items/Currency/CurrencyVerisiumOreUniqueEyesOfTheRunefather	Venerable Starlit Ore	Ehrwürdiges Sternenlichterz
+Metadata/Items/Currency/CurrencyVerisiumOreUniqueSerlesGrit	Starlit Ore	Sternenlichterz
+Metadata/Items/Currency/CurrencyVerisiumOreUniqueStolvarheim	Warding Starlit Ore	Schützendes Sternenlichterz
+Metadata/Items/Currency/CurrencyVerisiumOreUniqueTheUnleashed	Revered Starlit Ore	Ehrenvolles Sternenlichterz
+Metadata/Items/Currency/CurrencyVultureFeather	Golden Vulture Feather	Goldene Aasgeierfeder
+Metadata/Items/Currency/CurrencyWeaponQuality	Blacksmith's Whetstone	Schleifstein
+Metadata/Items/Currency/Delirium/DeliriumPinnacleKey	Raven's Reflection	Reflexion des Rabens
+Metadata/Items/Currency/DistilledEmotion1	Diluted Liquid Ire	Verdünnter Flüssiger Zorn
+Metadata/Items/Currency/DistilledEmotion10	Concentrated Liquid Isolation	Konzentrierte Flüssige Isolation
+Metadata/Items/Currency/DistilledEmotion2	Diluted Liquid Guilt	Verdünnte Flüssige Schuld
+Metadata/Items/Currency/DistilledEmotion3	Diluted Liquid Greed	Verdünnte Flüssige Gier
+Metadata/Items/Currency/DistilledEmotion4	Liquid Paranoia	Flüssige Paranoia
+Metadata/Items/Currency/DistilledEmotion5	Liquid Envy	Flüssiger Neid
+Metadata/Items/Currency/DistilledEmotion6	Liquid Disgust	Flüssiger Ekel
+Metadata/Items/Currency/DistilledEmotion7	Liquid Despair	Flüssige Verzweiflung
+Metadata/Items/Currency/DistilledEmotion8	Concentrated Liquid Fear	Konzentrierte Flüssige Angst
+Metadata/Items/Currency/DistilledEmotion9	Concentrated Liquid Suffering	Konzentriertes Flüssiges Leiden
+Metadata/Items/Currency/DistilledEmotionTimeLost1	Ancient Diluted Liquid Ire	Uralter Verdünnter Zorn
+Metadata/Items/Currency/DistilledEmotionTimeLost10	Ancient Concentrated Liquid Isolation	Uralte Konzentrierte Flüssige Isolation
+Metadata/Items/Currency/DistilledEmotionTimeLost2	Ancient Diluted Liquid Guilt	Uralte Verdünnte Schuld
+Metadata/Items/Currency/DistilledEmotionTimeLost3	Ancient Diluted Liquid Greed	Uralte Verdünnte Gier
+Metadata/Items/Currency/DistilledEmotionTimeLost4	Ancient Liquid Paranoia	Uralte Flüssige Paranoia
+Metadata/Items/Currency/DistilledEmotionTimeLost5	Ancient Liquid Envy	Uralter Flüssiger Neid
+Metadata/Items/Currency/DistilledEmotionTimeLost6	Ancient Liquid Disgust	Uralter Flüssiger Ekel
+Metadata/Items/Currency/DistilledEmotionTimeLost7	Ancient Liquid Despair	Uralte Flüssige Verzweiflung
+Metadata/Items/Currency/DistilledEmotionTimeLost8	Ancient Concentrated Liquid Fear	Uralte Konzentrierte Flüssige Angst
+Metadata/Items/Currency/DistilledEmotionTimeLost9	Ancient Concentrated Liquid Suffering	Uraltes Konzentriertes Flüssiges Leiden
+Metadata/Items/Currency/EndgameDistilledEmotion1	Potent Liquid Melancholy	Wirkungsvolle Flüssige Melancholie
+Metadata/Items/Currency/EndgameDistilledEmotion2	Potent Liquid Ferocity	Wirkungsvolle Flüssige Grausamkeit
+Metadata/Items/Currency/EndgameDistilledEmotion3	Potent Liquid Contempt	Wirkungsvoller Flüssiger Groll
+Metadata/Items/Currency/EndgameDistilledEmotionTimeLost1	Ancient Potent Liquid Melancholy	Uralte Wirkungsvolle Flüssige Melancholie
+Metadata/Items/Currency/EndgameDistilledEmotionTimeLost2	Ancient Potent Liquid Ferocity	Uralte Wirkungsvolle Flüssige Grausamkeit
+Metadata/Items/Currency/EndgameDistilledEmotionTimeLost3	Ancient Potent Liquid Contempt	Uralter Wirkungsvoller Flüssiger Groll
+Metadata/Items/Currency/Expedition/ExpeditionPinnacleKey	The Triskelion Reforged	Das neu geschmiedete Triskelion
+Metadata/Items/Currency/Expedition/ExpeditionPinnacleKeyShard	Shattered Triskelion	Zerschmettertes Triskelion
+Metadata/Items/Currency/GoldCoin	Gold	Gold
+Metadata/Items/Currency/HarvestSeedBlue	Primal Crystallised Lifeforce	Urzeitliche kristallisierte Lebenskraft
+Metadata/Items/Currency/HarvestSeedBoss	Sacred Crystallised Lifeforce	Heilige kristallisierte Lebenskraft
+Metadata/Items/Currency/HarvestSeedGreen	Vivid Crystallised Lifeforce	Lebhafte kristallisierte Lebenskraft
+Metadata/Items/Currency/HarvestSeedRed	Wild Crystallised Lifeforce	Wilde kristallisierte Lebenskraft
+Metadata/Items/Currency/OmenGambleNoGoldCost	Omen of Gambling	Omen des Glücksspiels
+Metadata/Items/Currency/OmenOnAbyssAddPrefixes	Omen of Sinistral Necromancy	Omen der linksseitigen Nekromantie
+Metadata/Items/Currency/OmenOnAbyssAddSuffixes	Omen of Dextral Necromancy	Omen der rechtsseitigen Nekromantie
+Metadata/Items/Currency/OmenOnAbyssGuarenteeLichTypeMod1	Omen of the Sovereign	Omen des Herrschers
+Metadata/Items/Currency/OmenOnAbyssGuarenteeLichTypeMod2	Omen of the Liege	Omen des Gebieters
+Metadata/Items/Currency/OmenOnAbyssGuarenteeLichTypeMod3	Omen of the Blackblooded	Omen des Schwarzblütigen
+Metadata/Items/Currency/OmenOnAbyssRerollOptions	Omen of Abyssal Echoes	Omen der abgründigen Echos
+Metadata/Items/Currency/OmenOnAbyssVeilAllAndCorrupt	Omen of Putrefaction	Omen der Verwesung
+Metadata/Items/Currency/OmenOnAlchemyMaximumPrefixes	Omen of Sinistral Alchemy	Omen der linksseitigen Alchemie
+Metadata/Items/Currency/OmenOnAlchemyMaximumSuffixes	Omen of Dextral Alchemy	Omen der rechtsseitigen Alchemie
+Metadata/Items/Currency/OmenOnAnnulRemoveAbyssMod	Omen of Light	Omen des Lichts
+Metadata/Items/Currency/OmenOnAnnulRemovePrefixes	Omen of Sinistral Annulment	Omen der linksseitigen Annullierung
+Metadata/Items/Currency/OmenOnAnnulRemoveSuffixes	Omen of Dextral Annulment	Omen der rechtsseitigen Annullierung
+Metadata/Items/Currency/OmenOnAnnulRemoveTwoMods	Omen of Greater Annulment	Omen der großen Annullierung
+Metadata/Items/Currency/OmenOnChanceAncientOrb	Omen of the Ancients	Omen der Uralten
+Metadata/Items/Currency/OmenOnChanceNotDestroy	Omen of Chance	Omen der Möglichkeiten
+Metadata/Items/Currency/OmenOnChaosLowestLevelMod	Omen of Whittling	Omen des Schnitzens
+Metadata/Items/Currency/OmenOnChaosMapItemRarity	Omen of Chaotic Rarity	Omen der chaotischen Seltenheit
+Metadata/Items/Currency/OmenOnChaosMapMonsterEffectiveness	Omen of Chaotic Effectiveness	Omen der chaotischen Schlagkraft
+Metadata/Items/Currency/OmenOnChaosMapMonsterRarity	Omen of Chaotic Monsters	Omen der chaotischen Monster
+Metadata/Items/Currency/OmenOnChaosMapPackSize	Omen of Chaotic Quantity	Omen der chaotischen Menge
+Metadata/Items/Currency/OmenOnChaosPrefix	Omen of Sinistral Erasure	Omen der linksseitigen Auslöschung
+Metadata/Items/Currency/OmenOnChaosSuffix	Omen of Dextral Erasure	Omen der rechtsseitigen Auslöschung
+Metadata/Items/Currency/OmenOnDeathPreventExpLoss	Omen of Amelioration	Omen der Genesung
+Metadata/Items/Currency/OmenOnDivineRerollImplicits	Omen of the Blessed	Omen der Gesegneten
+Metadata/Items/Currency/OmenOnDivineSanctify	Omen of Sanctification	Omen der Heiligung
+Metadata/Items/Currency/OmenOnExaltAddExistingModType	Omen of Homogenising Exaltation	Omen der homogenisierenden Erhabenheit
+Metadata/Items/Currency/OmenOnExaltAddPrefixes	Omen of Sinistral Exaltation	Omen der linksseitigen Erhabenheit
+Metadata/Items/Currency/OmenOnExaltAddSuffixes	Omen of Dextral Exaltation	Omen der rechtsseitigen Erhabenheit
+Metadata/Items/Currency/OmenOnExaltAddTwoMods	Omen of Greater Exaltation	Omen der großen Erhabenheit
+Metadata/Items/Currency/OmenOnExaltConsumeQuality	Omen of Catalysing Exaltation	Omen der katalysierenden Erhabenheit
+Metadata/Items/Currency/OmenOnLowLifeFullyHeal	Omen of Resurgence	Omen des Wiederaufstiegs
+Metadata/Items/Currency/OmenOnLowLifeRecoverCharges	Omen of Refreshment	Omen der Erfrischung
+Metadata/Items/Currency/OmenOnPerfectEssencePrefix	Omen of Sinistral Crystallisation	Omen der linksseitigen Kristallisation
+Metadata/Items/Currency/OmenOnPerfectEssenceSuffix	Omen of Dextral Crystallisation	Omen der rechtsseitigen Kristallisation
+Metadata/Items/Currency/OmenOnRegalAddExistingModType	Omen of Homogenising Coronation	Omen der homogenisierenden Krönung
+Metadata/Items/Currency/OmenOnRegalPrefix	Omen of Sinistral Coronation	Omen der linksseitigen Krönung
+Metadata/Items/Currency/OmenOnRegalSuffix	Omen of Dextral Coronation	Omen der rechtsseitigen Krönung
+Metadata/Items/Currency/OmenOnVaalRemoveDoNothingOutcome	Omen of Corruption	Omen der Verderbtheit
+Metadata/Items/Currency/OmenRecombination	Omen of Recombination	Omen der Rekombination
+Metadata/Items/Currency/OmenRogueExileSummonsPartyMember	Omen of Reinforcements	Omen der Verstärkung
+Metadata/Items/Currency/OmenSellVendorRandomise	Omen of Bartering	Omen des Tausches
+Metadata/Items/Currency/OmenShrineAdditionalEffect	Omen of Answered Prayers	Omen der erhörten Gebete
+Metadata/Items/Currency/OmenStrongboxOpenableAgain	Omen of Secret Compartments	Omen der Geheimfächer
+Metadata/Items/Currency/OmenTormentedMonsterReleased	Omen of the Hunt	Omen der Jagd
+Metadata/Items/Currency/Ritual/RitualPinnacleKey	Head of the King	Kopf des Königs
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportBlighted	Blighted Scouting Report	Befallener Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportBreachstone	Otherworldly Scouting Report	Jenseitiger Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportCorrupted	Vaal Scouting Report	Vaal-Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportDelirium	Delirious Scouting Report	Deliriöser Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportExplorers	Explorer's Scouting Report	Entdecker-Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportGuardian	Influenced Scouting Report	Beeinflusster Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportJuiced	Operative's Scouting Report	Umfangreicher Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportMoreHidden	Comprehensive Scouting Report	Ausführlicher Kundschafterbericht
+Metadata/Items/Currency/ScoutingReports/AtlasScoutingReportUnique	Singular Scouting Report	Einmaliger Kundschafterbericht
+Metadata/Items/Currency/StrongboxKey	Cryptic Key	Kryptischer Schlüssel
+Metadata/Items/Expedition/Expedition2Logbook	Expedition Logbook	Expeditions-Logbuch
+Metadata/Items/Expedition/Expedition2LogbookMedved	Medved's Saga	Medveds Saga
+Metadata/Items/Expedition/Expedition2LogbookOlroth	Olroth's Saga	Olroths Saga
+Metadata/Items/Expedition/Expedition2LogbookSpecial	Aldur's Saga	Aldurs Saga
+Metadata/Items/Expedition/Expedition2LogbookUhtred	Uhtred's Saga	Uhtreds Saga
+Metadata/Items/Expedition/Expedition2LogbookVorana	Vorana's Saga	Voranas Saga
+Metadata/Items/Expedition/ExpeditionVendorCurrencyFaction1	Broken Circle Artifact	Artefakt des Zerbrochenen Kreises
+Metadata/Items/Expedition/ExpeditionVendorCurrencyFaction2	Black Scythe Artifact	Artefakt der Schwarzen Sense
+Metadata/Items/Expedition/ExpeditionVendorCurrencyFaction3	Order Artifact	Artefakt des Ordens
+Metadata/Items/Expedition/ExpeditionVendorCurrencyFaction4	Sun Artifact	Artefakt der Sonne
+Metadata/Items/Gem/SupportGemAmanamusTithe	Amanamu's Tithe	Amanamus Zehnt
+Metadata/Items/Gem/SupportGemAmmoConservationFour	Arjun's Medal	Arjuns Medaille
+Metadata/Items/Gem/SupportGemArakaalisLust	Arakaali's Lust	Arakaalis Lust
+Metadata/Items/Gem/SupportGemArbitersIgnition	Arbiter's Ignition	Zündung des Richters
+Metadata/Items/Gem/SupportGemArbitersReach	Arbiter's Reach	Einfluss des Richters
+Metadata/Items/Gem/SupportGemAtzirisAllure	Atziri's Allure	Atziris Verlockung
+Metadata/Items/Gem/SupportGemAtzirisCommunion	Atziri's Communion	Atziris Verbundenheit
+Metadata/Items/Gem/SupportGemAtzirisImpatience	Atziri's Impatience	Atziris Ungeduld
+Metadata/Items/Gem/SupportGemBreachlordsAmalgam	Breachlord's Amalgam	Vereinigung der Rissfürsten
+Metadata/Items/Gem/SupportGemBreachlordsRift	Breachlord's Rift	Riss des Riss-Fürsten
+Metadata/Items/Gem/SupportGemCombatReload	Ratha's Assault	Rathas Angriff
+Metadata/Items/Gem/SupportGemDaressosPassion	Daresso's Passion	Daressos Leidenschaft
+Metadata/Items/Gem/SupportGemDarktonguesReproach	Darktongue's Reproach	Düsterzunges Schande
+Metadata/Items/Gem/SupportGemDiallasDesire	Dialla's Desire	Diallas Verlangen
+Metadata/Items/Gem/SupportGemDoedresUndoing	Doedre's Undoing	Doedres Ruin
+Metadata/Items/Gem/SupportGemEshsProwess	Esh's Prowess	Eshs Tapferkeit
+Metadata/Items/Gem/SupportGemEshsRadiance	Esh's Radiance	Eshs Glanz
+Metadata/Items/Gem/SupportGemFlamepierce	Innocence's Ambition	Innocences Ehrgeiz
+Metadata/Items/Gem/SupportGemFlukeTwo	Ixchel's Torment	Ixchels Qual
+Metadata/Items/Gem/SupportGemFreezefork	Sin's Lament	Sins Klage
+Metadata/Items/Gem/SupportGemGarukhansResolve	Garukhan's Resolve	Garukhans Entschlossenheit
+Metadata/Items/Gem/SupportGemGreatwood	Cirel's Cultivation	Cirels Kultivierung
+Metadata/Items/Gem/SupportGemGuatelitzi	Guatelitzi's Ablation	Guatelitzis Ablation
+Metadata/Items/Gem/SupportGemHardyTotemsThree	Tawhoa's Tending	Tawhoas Pflege
+Metadata/Items/Gem/SupportGemHayoxisFulmination	Hayoxi's Fulmination	Hayoxis Wutausbruch
+Metadata/Items/Gem/SupportGemHelbrymsHide	Helbrym's Hide	Helbryms Fell
+Metadata/Items/Gem/SupportGemHerDeclaration	Her Declaration	Ihre Kundgebung
+Metadata/Items/Gem/SupportGemKalisasCrescendo	Kalisa's Crescendo	Kalisas Crescendo
+Metadata/Items/Gem/SupportGemKaomsMadness	Kaom's Madness	Kaoms Wahnsinn
+Metadata/Items/Gem/SupportGemKhatalsRejuvenation	Khatal's Rejuvenation	Khatals Verjüngung
+Metadata/Items/Gem/SupportGemKulemaksDominion	Kulemak's Dominion	Kulemaks Herrschaft
+Metadata/Items/Gem/SupportGemKurgalsLeash	Kurgal's Leash	Kurgals Leine
+Metadata/Items/Gem/SupportGemLundarasGale	Lundara's Gale	Lundaras Starkwind
+Metadata/Items/Gem/SupportGemMedvedsFelling	Medved's Felling	Medveds Fall
+Metadata/Items/Gem/SupportGemMeginordsPride	Meginord's Pride	Meginords Stolz
+Metadata/Items/Gem/SupportGemMorganasTempest	Morgana's Tempest	Morganas Sturm
+Metadata/Items/Gem/SupportGemMorrigansInsight	Mórrigan's Insight	Mórrigans Erkenntnis
+Metadata/Items/Gem/SupportGemPietysMercy	Dominus' Grasp	Dominus' Griff
+Metadata/Items/Gem/SupportGemPrototypeSeventeen	Prototype Seventeen	Prototyp 17
+Metadata/Items/Gem/SupportGemRakiatasFlow	Rakiata's Flow	Rakiatas Fluss
+Metadata/Items/Gem/SupportGemRigwaldsFerocity	Rigwald's Ferocity	Rigwalds Wildheit
+Metadata/Items/Gem/SupportGemRomirasRequital	Romira's Requital	Romiras Vergeltung
+Metadata/Items/Gem/SupportGemSeraphsHeart	Seraph's Heart	Seraphs Herz
+Metadata/Items/Gem/SupportGemStyrnsFerocity	Styrn's Ferocity	Styrns Wildheit
+Metadata/Items/Gem/SupportGemStyrnsMountain	Styrn's Mountain	Styrns Berg
+Metadata/Items/Gem/SupportGemTacatisIre	Tacati's Ire	Tacatis Zorn
+Metadata/Items/Gem/SupportGemTangmazusThurible	Tangmazu's Thurible	Tangmazus Weihrauchfass
+Metadata/Items/Gem/SupportGemTasaliosRhythm	Tasalio's Rhythm	Tasalios Rhythmus
+Metadata/Items/Gem/SupportGemTecrodsRevenge	Tecrod's Revenge	Tecrods Rache
+Metadata/Items/Gem/SupportGemTrickstersShard	Trickster's Shard	Splitter des Schwindlers
+Metadata/Items/Gem/SupportGemTulsAvalanche	Tul's Avalanche	Tuls Lawine
+Metadata/Items/Gem/SupportGemTulsStillness	Tul's Stillness	Tuls Stille
+Metadata/Items/Gem/SupportGemUhtredsAugury	Uhtred's Augury	Uhtreds Wahrsagung
+Metadata/Items/Gem/SupportGemUhtredsConstellation	Uhtred's Constellation	Uhtreds Sternbild
+Metadata/Items/Gem/SupportGemUhtredsExodus	Uhtred's Exodus	Uhtreds Exodus
+Metadata/Items/Gem/SupportGemUhtredsOmen	Uhtred's Omen	Uhtreds Omen
+Metadata/Items/Gem/SupportGemUhtredsRite	Uhtred's Rite	Uhtreds Ritus
+Metadata/Items/Gem/SupportGemUulNetolsEmbrace	Uul-Netol's Embrace	Uul-Netols Umarmung
+Metadata/Items/Gem/SupportGemVarashtasBlessing	Varashta's Blessing	Varashtas Segen
+Metadata/Items/Gem/SupportGemVoranasSiege	Vorana's Siege	Voranas Belagerung
+Metadata/Items/Gem/SupportGemVruunsAftermath	Vruun's Aftermath	Vruuns Nachwirkungen
+Metadata/Items/Gem/SupportGemVruunsInevitability	Vruun's Inevitability	Vruuns Unausweichlichkeit
+Metadata/Items/Gem/SupportGemWildshardsThree	Sione's Temper	Siones Temperament
+Metadata/Items/Gem/SupportGemXibaquasRending	Xibaqua's Rending	Xibaquas Zerfleischung
+Metadata/Items/Gem/SupportGemXophsPyre	Xoph's Pyre	Xophs Scheiterhaufen
+Metadata/Items/Gem/SupportGemZarokhsRefrain	Zarokh's Refrain	Zarokhs Refrain
+Metadata/Items/Gem/SupportGemZerphisLegacy	Zerphi's Infamy	Zerphis Schande
+Metadata/Items/Gems/ReservationGemUncut10	Uncut Spirit Gem (Level 10)	Ungeschnittene Wille-Gemme (Stufe 10)
+Metadata/Items/Gems/ReservationGemUncut11	Uncut Spirit Gem (Level 11)	Ungeschnittene Wille-Gemme (Stufe 11)
+Metadata/Items/Gems/ReservationGemUncut12	Uncut Spirit Gem (Level 12)	Ungeschnittene Wille-Gemme (Stufe 12)
+Metadata/Items/Gems/ReservationGemUncut13	Uncut Spirit Gem (Level 13)	Ungeschnittene Wille-Gemme (Stufe 13)
+Metadata/Items/Gems/ReservationGemUncut14	Uncut Spirit Gem (Level 14)	Ungeschnittene Wille-Gemme (Stufe 14)
+Metadata/Items/Gems/ReservationGemUncut15	Uncut Spirit Gem (Level 15)	Ungeschnittene Wille-Gemme (Stufe 15)
+Metadata/Items/Gems/ReservationGemUncut16	Uncut Spirit Gem (Level 16)	Ungeschnittene Wille-Gemme (Stufe 16)
+Metadata/Items/Gems/ReservationGemUncut17	Uncut Spirit Gem (Level 17)	Ungeschnittene Wille-Gemme (Stufe 17)
+Metadata/Items/Gems/ReservationGemUncut18	Uncut Spirit Gem (Level 18)	Ungeschnittene Wille-Gemme (Stufe 18)
+Metadata/Items/Gems/ReservationGemUncut19	Uncut Spirit Gem (Level 19)	Ungeschnittene Wille-Gemme (Stufe 19)
+Metadata/Items/Gems/ReservationGemUncut20	Uncut Spirit Gem (Level 20)	Ungeschnittene Wille-Gemme (Stufe 20)
+Metadata/Items/Gems/ReservationGemUncut4	Uncut Spirit Gem (Level 4)	Ungeschnittene Wille-Gemme (Stufe 4)
+Metadata/Items/Gems/ReservationGemUncut5	Uncut Spirit Gem (Level 5)	Ungeschnittene Wille-Gemme (Stufe 5)
+Metadata/Items/Gems/ReservationGemUncut6	Uncut Spirit Gem (Level 6)	Ungeschnittene Wille-Gemme (Stufe 6)
+Metadata/Items/Gems/ReservationGemUncut7	Uncut Spirit Gem (Level 7)	Ungeschnittene Wille-Gemme (Stufe 7)
+Metadata/Items/Gems/ReservationGemUncut8	Uncut Spirit Gem (Level 8)	Ungeschnittene Wille-Gemme (Stufe 8)
+Metadata/Items/Gems/ReservationGemUncut9	Uncut Spirit Gem (Level 9)	Ungeschnittene Wille-Gemme (Stufe 9)
+Metadata/Items/Gems/SkillGemUncut1	Uncut Skill Gem (Level 1)	Ungeschnittene Fertigkeitengemme (Stufe 1)
+Metadata/Items/Gems/SkillGemUncut10	Uncut Skill Gem (Level 10)	Ungeschnittene Fertigkeitengemme (Stufe 10)
+Metadata/Items/Gems/SkillGemUncut11	Uncut Skill Gem (Level 11)	Ungeschnittene Fertigkeitengemme (Stufe 11)
+Metadata/Items/Gems/SkillGemUncut12	Uncut Skill Gem (Level 12)	Ungeschnittene Fertigkeitengemme (Stufe 12)
+Metadata/Items/Gems/SkillGemUncut13	Uncut Skill Gem (Level 13)	Ungeschnittene Fertigkeitengemme (Stufe 13)
+Metadata/Items/Gems/SkillGemUncut14	Uncut Skill Gem (Level 14)	Ungeschnittene Fertigkeitengemme (Stufe 14)
+Metadata/Items/Gems/SkillGemUncut15	Uncut Skill Gem (Level 15)	Ungeschnittene Fertigkeitengemme (Stufe 15)
+Metadata/Items/Gems/SkillGemUncut16	Uncut Skill Gem (Level 16)	Ungeschnittene Fertigkeitengemme (Stufe 16)
+Metadata/Items/Gems/SkillGemUncut17	Uncut Skill Gem (Level 17)	Ungeschnittene Fertigkeitengemme (Stufe 17)
+Metadata/Items/Gems/SkillGemUncut18	Uncut Skill Gem (Level 18)	Ungeschnittene Fertigkeitengemme (Stufe 18)
+Metadata/Items/Gems/SkillGemUncut19	Uncut Skill Gem (Level 19)	Ungeschnittene Fertigkeitengemme (Stufe 19)
+Metadata/Items/Gems/SkillGemUncut2	Uncut Skill Gem (Level 2)	Ungeschnittene Fertigkeitengemme (Stufe 2)
+Metadata/Items/Gems/SkillGemUncut20	Uncut Skill Gem (Level 20)	Ungeschnittene Fertigkeitengemme (Stufe 20)
+Metadata/Items/Gems/SkillGemUncut3	Uncut Skill Gem (Level 3)	Ungeschnittene Fertigkeitengemme (Stufe 3)
+Metadata/Items/Gems/SkillGemUncut4	Uncut Skill Gem (Level 4)	Ungeschnittene Fertigkeitengemme (Stufe 4)
+Metadata/Items/Gems/SkillGemUncut5	Uncut Skill Gem (Level 5)	Ungeschnittene Fertigkeitengemme (Stufe 5)
+Metadata/Items/Gems/SkillGemUncut6	Uncut Skill Gem (Level 6)	Ungeschnittene Fertigkeitengemme (Stufe 6)
+Metadata/Items/Gems/SkillGemUncut7	Uncut Skill Gem (Level 7)	Ungeschnittene Fertigkeitengemme (Stufe 7)
+Metadata/Items/Gems/SkillGemUncut8	Uncut Skill Gem (Level 8)	Ungeschnittene Fertigkeitengemme (Stufe 8)
+Metadata/Items/Gems/SkillGemUncut9	Uncut Skill Gem (Level 9)	Ungeschnittene Fertigkeitengemme (Stufe 9)
+Metadata/Items/Gems/SkillGemUncutQuest1	Uncut Skill Gem (Level 1)	Ungeschnittene Fertigkeitengemme (Stufe 1)
+Metadata/Items/Gems/SupportGemAhnsCitadel	Ahn's Citadel	Ahns Zitadelle
+Metadata/Items/Gems/SupportGemAilithLineage	Ailith's Chimes	Ailiths Glockenspiel
+Metadata/Items/Gems/SupportGemAtaluiBloodletting	Atalui's Bloodletting	Ataluis Aderlass
+Metadata/Items/Gems/SupportGemBhatairsVengeance	Bhatair's Vengeance	Bhatairs Rache
+Metadata/Items/Gems/SupportGemCorruptingCryThree	Paquate's Pact	Paquates Pakt
+Metadata/Items/Gems/SupportGemEinharsBeastrite	Einhar's Beastrite	Einhars Bestienritus
+Metadata/Items/Gems/SupportGemEonyrsThunder	Eonyr's Thunder	Eonyrs Donner
+Metadata/Items/Gems/SupportGemGreatwolfsBane	Greatwolf's Bane	Fluch des Großwolfs
+Metadata/Items/Gems/SupportGemHyrrisDraw	Hyrri's Draw	Hyrris Schuss
+Metadata/Items/Gems/SupportGemLineageViridisLead	Viridi's Lead	Viridis Führung
+Metadata/Items/Gems/SupportGemNgamahusFire	Ngamahu's Fire	Ngamahus Feuer
+Metadata/Items/Gems/SupportGemOisinsOath	Oisín's Oath	Oisíns Schwur
+Metadata/Items/Gems/SupportGemOlrothsHubris	Olroth's Hubris	Olroths Hochmut
+Metadata/Items/Gems/SupportGemSevirasDevotion	Sevira's Devotion	Seviras Hingabe
+Metadata/Items/Gems/SupportGemSevirasMalice	Sevira's Malice	Seviras Bosheit
+Metadata/Items/Gems/SupportGemSilasHunger	Silas' Hunger	Silas Hunger
+Metadata/Items/Gems/SupportGemSoleraisSpite	Solerai's Spite	Solerais Rache
+Metadata/Items/Gems/SupportGemUncut1	Uncut Support Gem (Level 1)	Ungeschnittene Unterstützungsgemme (Stufe 1)
+Metadata/Items/Gems/SupportGemUncut2	Uncut Support Gem (Level 2)	Ungeschnittene Unterstützungsgemme (Stufe 2)
+Metadata/Items/Gems/SupportGemUncut3	Uncut Support Gem (Level 3)	Ungeschnittene Unterstützungsgemme (Stufe 3)
+Metadata/Items/Gems/SupportGemUncut4	Uncut Support Gem (Level 4)	Ungeschnittene Unterstützungsgemme (Stufe 4)
+Metadata/Items/Gems/SupportGemUncut5	Uncut Support Gem (Level 5)	Ungeschnittene Unterstützungsgemme (Stufe 5)
+Metadata/Items/Gems/SupportGemUruksSmelting	Uruk's Smelting	Uruks Verhüttung
+Metadata/Items/Gems/SupportGemVilentasPropulsion	Vilenta's Propulsion	Vilentas Antrieb
+Metadata/Items/Gems/SupportGemZarokhsRevolt	Zarokh's Revolt	Zarokhs Aufstand
+Metadata/Items/Gems/SupportOlrothsConviction	Olroth's Conviction	Olroths Überzeugung
+Metadata/Items/Heist/HeistCoin	Rogue's Marker	Signum der Abtrünnigen
+Metadata/Items/MapFragments/340VaultKey	Timeworn Reliquary Key	Schlüssel zur Abgewetzten Reliquienkammer
+Metadata/Items/MapFragments/ClassicVaultKey	Ancient Reliquary Key	Schlüssel zur Uralten Reliquienkammer
+Metadata/Items/MapFragments/CurrencyAfflictionFragment	Simulacrum	Simulakrum
+Metadata/Items/MapFragments/CurrencyBreachFragment	Breachstone	Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentChaos	Chayula's Breachstone	Chayulas Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentChaos2	Chayula's Charged Breachstone	Chayulas geladener Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentChaos3	Chayula's Enriched Breachstone	Chayulas angereicherter Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentChaos4	Chayula's Pure Breachstone	Chayulas purer Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentChaos5	Chayula's Flawless Breachstone	Chayulas makelloser Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentCold	Tul's Breachstone	Tuls Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentCold2	Tul's Charged Breachstone	Tuls geladener Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentCold3	Tul's Enriched Breachstone	Tuls angereicherter Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentCold4	Tul's Pure Breachstone	Tuls purer Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentCold5	Tul's Flawless Breachstone	Tuls makelloser Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentFire	Xoph's Breachstone	Xophs Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentFire2	Xoph's Charged Breachstone	Xophs geladener Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentFire3	Xoph's Enriched Breachstone	Xophs angereicherter Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentFire4	Xoph's Pure Breachstone	Xophs purer Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentFire5	Xoph's Flawless Breachstone	Xophs makelloser Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentLightning	Esh's Breachstone	Eshs Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentLightning2	Esh's Charged Breachstone	Eshs geladener Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentLightning3	Esh's Enriched Breachstone	Eshs angereicherter Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentLightning4	Esh's Pure Breachstone	Eshs purer Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentLightning5	Esh's Flawless Breachstone	Eshs makelloser Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentPhysical	Uul-Netol's Breachstone	Uul-Netols Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentPhysical2	Uul-Netol's Charged Breachstone	Uul-Netols geladener Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentPhysical3	Uul-Netol's Enriched Breachstone	Uul-Netols angereicherter Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentPhysical4	Uul-Netol's Pure Breachstone	Uul-Netols purer Riss-Stein
+Metadata/Items/MapFragments/CurrencyBreachFragmentPhysical5	Uul-Netol's Flawless Breachstone	Uul-Netols makelloser Riss-Stein
+Metadata/Items/MapFragments/CurrencyElderFragment1	Fragment of Enslavement	Fragment der Versklavung
+Metadata/Items/MapFragments/CurrencyElderFragment2	Fragment of Eradication	Fragment der Vernichtung
+Metadata/Items/MapFragments/CurrencyElderFragment3	Fragment of Constriction	Fragment der Unterdrückung
+Metadata/Items/MapFragments/CurrencyElderFragment4	Fragment of Purification	Fragment der Läuterung
+Metadata/Items/MapFragments/CurrencyElderFragmentsComplete	Key to Decay	Schlüssel zum Verfall
+Metadata/Items/MapFragments/CurrencyFragmentPantheonFlask	Divine Vessel	Göttliches Gefäß
+Metadata/Items/MapFragments/CurrencyHarvestBossKey	Sacred Blossom	Heilige Blüte
+Metadata/Items/MapFragments/CurrencyLegionFragmentEternal	Timeless Eternal Emblem	Immerwährendes Emblem des Ewigen Kaiserreichs
+Metadata/Items/MapFragments/CurrencyLegionFragmentEternalUber	Unrelenting Timeless Eternal Emblem	Unerbittliches immerwährendes Emblem des Ewigen Kaiserreichs
+Metadata/Items/MapFragments/CurrencyLegionFragmentKarui	Timeless Karui Emblem	Immerwährendes Emblem der Karui
+Metadata/Items/MapFragments/CurrencyLegionFragmentKaruiUber	Unrelenting Timeless Karui Emblem	Unerbittliches immerwährendes Emblem der Karui
+Metadata/Items/MapFragments/CurrencyLegionFragmentMaraketh	Timeless Maraketh Emblem	Immerwährendes Emblem der Maraketh
+Metadata/Items/MapFragments/CurrencyLegionFragmentMarakethUber	Unrelenting Timeless Maraketh Emblem	Unerbittliches immerwährendes Emblem der Maraketh
+Metadata/Items/MapFragments/CurrencyLegionFragmentTemplar	Timeless Templar Emblem	Immerwährendes Emblem der Templer
+Metadata/Items/MapFragments/CurrencyLegionFragmentTemplarUber	Unrelenting Timeless Templar Emblem	Unerbittliches immerwährendes Emblem der Templer
+Metadata/Items/MapFragments/CurrencyLegionFragmentVaal	Timeless Vaal Emblem	Immerwährendes Emblem der Vaal
+Metadata/Items/MapFragments/CurrencyLegionFragmentVaalUber	Unrelenting Timeless Vaal Emblem	Unerbittliches immerwährendes Emblem der Vaal
+Metadata/Items/MapFragments/CurrencyMavenKey	The Maven's Writ	Das Schriftstück der Seherin
+Metadata/Items/MapFragments/CurrencyMavenKeyFragment	Crescent Splinter	Halbmond-Splitter
+Metadata/Items/MapFragments/CurrencyOfferingToTheGoddess	Offering to the Goddess	Opfergabe an die Göttin
+Metadata/Items/MapFragments/CurrencyOfferingToTheGoddessDedication	Dedication to the Goddess	Hingabe an die Göttin
+Metadata/Items/MapFragments/CurrencyOfferingToTheGoddessGift	Gift to the Goddess	Geschenk an die Göttin
+Metadata/Items/MapFragments/CurrencyOfferingToTheGoddessTribute	Tribute to the Goddess	Tribut an die Göttin
+Metadata/Items/MapFragments/CurrencyProphecyFragment1	Eber's Key	Ebers Schlüssel
+Metadata/Items/MapFragments/CurrencyProphecyFragment2	Yriel's Key	Yriels Schlüssel
+Metadata/Items/MapFragments/CurrencyProphecyFragment3	Inya's Key	Inyas Schlüssel
+Metadata/Items/MapFragments/CurrencyProphecyFragment4	Volkuur's Key	Volkuurs Schlüssel
+Metadata/Items/MapFragments/CurrencyProphecyFragmentsComplete	Pale Court Set	Das bleiche Gericht
+Metadata/Items/MapFragments/CurrencyRitualBossFragment	An Audience with the King	Eine Audienz mit dem König
+Metadata/Items/MapFragments/CurrencyShaperFragment1	Fragment of the Phoenix	Fragment des Phönix
+Metadata/Items/MapFragments/CurrencyShaperFragment2	Fragment of the Minotaur	Fragment des Minotauren
+Metadata/Items/MapFragments/CurrencyShaperFragment3	Fragment of the Chimera	Fragment der Chimäre
+Metadata/Items/MapFragments/CurrencyShaperFragment4	Fragment of the Hydra	Fragment der Hydra
+Metadata/Items/MapFragments/CurrencyShaperFragmentsComplete	Key to the Crucible	Schlüssel zum Schmelztiegel
+Metadata/Items/MapFragments/CurrencySirusFragment1	Al-Hezmin's Crest	Wappen von Al-Hezmin
+Metadata/Items/MapFragments/CurrencySirusFragment2	Baran's Crest	Wappen von Baran
+Metadata/Items/MapFragments/CurrencySirusFragment3	Drox's Crest	Wappen von Drox
+Metadata/Items/MapFragments/CurrencySirusFragment4	Veritania's Crest	Wappen von Veritiana
+Metadata/Items/MapFragments/CurrencySirusFragmentsComplete	Crest of the Elderslayers	Wappen der Vernichter des Ältesten
+Metadata/Items/MapFragments/CurrencyUberElderFragment1	Fragment of Terror	Fragment des Schreckens
+Metadata/Items/MapFragments/CurrencyUberElderFragment2	Fragment of Emptiness	Fragment der Leere
+Metadata/Items/MapFragments/CurrencyUberElderFragment3	Fragment of Shape	Fragment der Schöpfung
+Metadata/Items/MapFragments/CurrencyUberElderFragment4	Fragment of Knowledge	Fragment des Wissens
+Metadata/Items/MapFragments/CurrencyUberElderFragmentsComplete	Maddening Object	Objekt des Wahnsinns
+Metadata/Items/MapFragments/CurrencyVaalFragment1_1	Sacrifice at Midnight	Opfergabe bei Mitternacht
+Metadata/Items/MapFragments/CurrencyVaalFragment1_2	Sacrifice at Dawn	Opfergabe bei Morgendämmerung
+Metadata/Items/MapFragments/CurrencyVaalFragment1_3	Sacrifice at Noon	Opfergabe bei Mittag
+Metadata/Items/MapFragments/CurrencyVaalFragment1_4	Sacrifice at Dusk	Opfergabe bei Abenddämmerung
+Metadata/Items/MapFragments/CurrencyVaalFragment2_1	Mortal Rage	Tödliche Wut
+Metadata/Items/MapFragments/CurrencyVaalFragment2_2	Mortal Hope	Tödliche Hoffnung
+Metadata/Items/MapFragments/CurrencyVaalFragment2_3	Mortal Ignorance	Tödliche Ignoranz
+Metadata/Items/MapFragments/CurrencyVaalFragment2_4	Mortal Grief	Tödliche Trauer
+Metadata/Items/MapFragments/CurrencyVaalFragments1Complete	Sacrifice Set	Opfergaben-Set
+Metadata/Items/MapFragments/CurrencyVaalFragments2Complete	Mortal Set	Tödliches Set
+Metadata/Items/MapFragments/CurrencyWildwoodFragment	Sacred Bloom	Finsterwaldblüte
+Metadata/Items/MapFragments/FragmentPantheonFlask	Divine Vessel	Göttliches Gefäß
+Metadata/Items/MapFragments/ProphecyFragment1	Eber's Key	Ebers Schlüssel
+Metadata/Items/MapFragments/ProphecyFragment2	Yriel's Key	Yriels Schlüssel
+Metadata/Items/MapFragments/ProphecyFragment3	Inya's Key	Inyas Schlüssel
+Metadata/Items/MapFragments/ProphecyFragment4	Volkuur's Key	Volkuurs Schlüssel
+Metadata/Items/MapFragments/RitualFragment	Blood-filled Vessel	Blutgefülltes Gefäß
+Metadata/Items/MapFragments/ShaperFragment1	Fragment of the Phoenix	Fragment des Phönix
+Metadata/Items/MapFragments/ShaperFragment2	Fragment of the Minotaur	Fragment des Minotauren
+Metadata/Items/MapFragments/ShaperFragment3	Fragment of the Chimera	Fragment der Chimäre
+Metadata/Items/MapFragments/ShaperFragment4	Fragment of the Hydra	Fragment der Hydra
+Metadata/Items/MapFragments/TencentVoidbornVaultKey	Voidborn Reliquary Key	Schlüssel zur Leerengeborener-Reliquienkammer
+Metadata/Items/MapFragments/UberEaterOfWorldsVaultKey	Visceral Reliquary Key	Schlüssel zur Viszeralen Reliquienkammer
+Metadata/Items/MapFragments/UberMavenVaultKey	Shiny Reliquary Key	Schlüssel zur Glänzenden Reliquienkammer
+Metadata/Items/MapFragments/UberSearingExarchVaultKey	Archive Reliquary Key	Schlüssel zur Archiv-Reliquienkammer
+Metadata/Items/MapFragments/UberShaperVaultKey	Cosmic Reliquary Key	Schlüssel zur Kosmischen Reliquienkammer
+Metadata/Items/MapFragments/UberSirusVaultKey	Oubliette Reliquary Key	Schlüssel zur Kerker-Reliquienkammer
+Metadata/Items/MapFragments/UberUberElderVaultKey	Decaying Reliquary Key	Schlüssel zur Zerfallenden Reliquienkammer
+Metadata/Items/MapFragments/UberVenariusVaultKey	Forgotten Reliquary Key	Schlüssel zur Vergessenen Reliquienkammer
+Metadata/Items/MapFragments/VaalFragment1_1	Sacrifice at Midnight	Opfergabe bei Mitternacht
+Metadata/Items/MapFragments/VaalFragment1_2	Sacrifice at Dawn	Opfergabe bei Morgendämmerung
+Metadata/Items/MapFragments/VaalFragment1_3	Sacrifice at Noon	Opfergabe bei Mittag
+Metadata/Items/MapFragments/VaalFragment1_4	Sacrifice at Dusk	Opfergabe bei Abenddämmerung
+Metadata/Items/MapFragments/VaalFragment2_1	Mortal Rage	Tödliche Wut
+Metadata/Items/MapFragments/VaalFragment2_2	Mortal Hope	Tödliche Hoffnung
+Metadata/Items/MapFragments/VaalFragment2_3	Mortal Ignorance	Tödliche Ignoranz
+Metadata/Items/MapFragments/VaalFragment2_4	Mortal Grief	Tödliche Trauer
+Metadata/Items/MapFragments/VaalVaultKey	Vaal Reliquary Key	Schlüssel zur Vaal-Reliquienkammer
+Metadata/Items/MapFragments/VaultKeyAzmeriSpirits	Azmeri Reliquary Key	Schlüssel zur Azmeri-Reliquienkammer
+Metadata/Items/MapFragments/VaultKeyBreach	Xesht's Reliquary Key	Schlüssel zur Reliquienkammer von Xesht
+Metadata/Items/MapFragments/VaultKeyDelirium	Tangmazu's Reliquary Key	Schlüssel zur Reliquienkammer von Tangmazu
+Metadata/Items/MapFragments/VaultKeyExpedition	Olroth's Reliquary Key	Schlüssel zur Reliquienkammer von Olroth
+Metadata/Items/MapFragments/VaultKeyPinnacle	The Arbiter's Reliquary Key	Schlüssel zur Reliquienkammer des Richters
+Metadata/Items/MapFragments/VaultKeyRitual	Ritualistic Reliquary Key	Schlüssel zur Rituellen Reliquienkammer
+Metadata/Items/MapFragments/VaultKeySanctumBase	Zarokh's Reliquary Key	Schlüssel zur Reliquienkammer von Zarokh
+Metadata/Items/MapFragments/VaultKeySanctumRelic2	Zarokh's Reliquary Key: Against the Darkness	Schlüssel zur Reliquienkammer von Zarokh: Gegen die Dunkelheit
+Metadata/Items/MapFragments/VaultKeySanctumRelic3	Zarokh's Reliquary Key: Sandstorm Visage	Schlüssel zur Reliquienkammer von Zarokh: Antlitz des Sandsturms
+Metadata/Items/MapFragments/VaultKeySanctumRelic4	Zarokh's Reliquary Key: Blessed Bonds	Schlüssel zur Reliquienkammer von Zarokh: Gesegnete Verbindungen
+Metadata/Items/MapFragments/VaultKeySanctumRelic5	Zarokh's Reliquary Key: Sekhema's Resolve	Schlüssel zur Reliquienkammer von Zarokh: Sekhemas Entschlossenheit
+Metadata/Items/MapFragments/VaultKeySanctumRelic6	Zarokh's Reliquary Key: Temporalis	Schlüssel zur Reliquienkammer von Zarokh: Temporalis
+Metadata/Items/MapFragments/VaultKeyUltimatum	The Trialmaster's Reliquary Key	Schlüssel zur Reliquienkammer des Prüfungsmeisters
+Metadata/Items/MapFragments/VaultKeyWorldDrop	Twilight Reliquary Key	Schlüssel zur Zwielicht-Reliquienkammer
+Metadata/Items/MapFragments/VoidbornVaultKey	Voidborn Reliquary Key	Schlüssel zur Leerengeborener-Reliquienkammer
+Metadata/Items/MicrotransactionCurrency/MicrotransactionTencentEventCoin4	Red Packet	Rotes Päckchen
+Metadata/Items/Pinnacle/BurningMonolithKey1	Ancient Crisis Fragment	Uraltes Krisenfragment
+Metadata/Items/Pinnacle/BurningMonolithKey2	Faded Crisis Fragment	Verblichenes Krisenfragment
+Metadata/Items/Pinnacle/BurningMonolithKey3	Weathered Crisis Fragment	Verwittertes Krisenfragment
+Metadata/Items/Pinnacle/BurningMonolithKeyUber1	Primary Calamity Fragment	Primäres Katastrophenfragment
+Metadata/Items/Pinnacle/BurningMonolithKeyUber2	Secondary Calamity Fragment	Sekundäres Katastrophenfragment
+Metadata/Items/Pinnacle/BurningMonolithKeyUber3	Tertiary Calamity Fragment	Tertiäres Katastrophenfragment
+Metadata/Items/Pinnacle/MothersoulCombined	Origin Core	Kern des Ursprungs
+Metadata/Items/Pinnacle/MothersoulEgg	Origin Cradle	Wiege des Ursprungs
+Metadata/Items/Pinnacle/MothersoulEmbryo	Origin Spark	Funke des Ursprungs
+Metadata/Items/Pinnacle/RitualPinnacleEffigyPiece	Call of the Shadows	Der Ruf der Schatten
+Metadata/Items/Sanctum/SanctumBronzeKey	Bronze Key	Bronzeschlüssel
+Metadata/Items/Sanctum/SanctumBronzeKeyDrop	Bronze Key	Bronzeschlüssel
+Metadata/Items/Sanctum/SanctumGoldKey	Gold Key	Goldschlüssel
+Metadata/Items/Sanctum/SanctumGoldKeyDrop	Gold Key	Goldschlüssel
+Metadata/Items/Sanctum/SanctumSilverKey	Silver Key	Silberschlüssel
+Metadata/Items/Sanctum/SanctumSilverKeyDrop	Silver Key	Silberschlüssel
+Metadata/Items/Scarabs/ScarabAbyss1	Rusted Abyss Scarab	Verrosteter Abgrund-Skarabäus
+Metadata/Items/Scarabs/ScarabAbyss2	Polished Abyss Scarab	Glänzender Abgrund-Skarabäus
+Metadata/Items/Scarabs/ScarabAbyss3	Gilded Abyss Scarab	Vergoldeter Abgrund-Skarabäus
+Metadata/Items/Scarabs/ScarabAbyss4	Winged Abyss Scarab	Geflügelter Abgrund-Skarabäus
+Metadata/Items/Scarabs/ScarabBeasts1	Rusted Bestiary Scarab	Verrosteter Bestien-Skarabäus
+Metadata/Items/Scarabs/ScarabBeasts2	Polished Bestiary Scarab	Glänzender Bestien-Skarabäus
+Metadata/Items/Scarabs/ScarabBeasts3	Gilded Bestiary Scarab	Vergoldeter Bestien-Skarabäus
+Metadata/Items/Scarabs/ScarabBeasts4	Winged Bestiary Scarab	Geflügelter Bestien-Skarabäus
+Metadata/Items/Scarabs/ScarabBeasts4a	Farric Lure	Farrischer Köder
+Metadata/Items/Scarabs/ScarabBeasts4b	Saqawine Lure	Saqawaler Köder
+Metadata/Items/Scarabs/ScarabBeasts4c	Fenumal Lure	Fenumaler Köder
+Metadata/Items/Scarabs/ScarabBeasts4d	Craicic Lure	Craicischer Köder
+Metadata/Items/Scarabs/ScarabBlight1	Rusted Blight Scarab	Verrosteter Befall-Skarabäus
+Metadata/Items/Scarabs/ScarabBlight2	Polished Blight Scarab	Glänzender Befall-Skarabäus
+Metadata/Items/Scarabs/ScarabBlight3	Gilded Blight Scarab	Vergoldeter Befall-Skarabäus
+Metadata/Items/Scarabs/ScarabBlight4	Winged Blight Scarab	Geflügelter Befall-Skarabäus
+Metadata/Items/Scarabs/ScarabBreach1	Rusted Breach Scarab	Verrosteter Riss-Skarabäus
+Metadata/Items/Scarabs/ScarabBreach2	Polished Breach Scarab	Glänzender Riss-Skarabäus
+Metadata/Items/Scarabs/ScarabBreach3	Gilded Breach Scarab	Vergoldeter Riss-Skarabäus
+Metadata/Items/Scarabs/ScarabBreach4	Winged Breach Scarab	Geflügelter Riss-Skarabäus
+Metadata/Items/Scarabs/ScarabDivinationCards1	Rusted Divination Scarab	Verrosteter Weissagungs-Skarabäus
+Metadata/Items/Scarabs/ScarabDivinationCards2	Polished Divination Scarab	Glänzender Weissagungs-Skarabäus
+Metadata/Items/Scarabs/ScarabDivinationCards3	Gilded Divination Scarab	Vergoldeter Weissagungs-Skarabäus
+Metadata/Items/Scarabs/ScarabDivinationCards4	Winged Divination Scarab	Geflügelter Weissagungs-Skarabäus
+Metadata/Items/Scarabs/ScarabElderRares1	Rusted Elder Scarab	Verrosteter Skarabäus des Ältesten
+Metadata/Items/Scarabs/ScarabElderRares2	Polished Elder Scarab	Glänzender Skarabäus des Ältesten
+Metadata/Items/Scarabs/ScarabElderRares3	Gilded Elder Scarab	Vergoldeter Skarabäus des Ältesten
+Metadata/Items/Scarabs/ScarabElderRares4	Winged Elder Scarab	Geflügelter Skarabäus des Ältesten
+Metadata/Items/Scarabs/ScarabHarbinger1	Rusted Harbinger Scarab	Verrosteter Vorboten-Skarabäus
+Metadata/Items/Scarabs/ScarabHarbinger2	Polished Harbinger Scarab	Glänzender Vorboten-Skarabäus
+Metadata/Items/Scarabs/ScarabHarbinger3	Gilded Harbinger Scarab	Vergoldeter Vorboten-Skarabäus
+Metadata/Items/Scarabs/ScarabHarbinger4	Winged Harbinger Scarab	Geflügelter Vorboten-Skarabäus
+Metadata/Items/Scarabs/ScarabLegion1	Rusted Legion Scarab	Verrosteter Legion-Skarabäus
+Metadata/Items/Scarabs/ScarabLegion2	Polished Legion Scarab	Glänzender Legion-Skarabäus
+Metadata/Items/Scarabs/ScarabLegion3	Gilded Legion Scarab	Vergoldeter Legion-Skarabäus
+Metadata/Items/Scarabs/ScarabLegion4	Winged Legion Scarab	Geflügelter Legion-Skarabäus
+Metadata/Items/Scarabs/ScarabMaps1	Rusted Cartography Scarab	Verrosteter Kartographie-Skarabäus
+Metadata/Items/Scarabs/ScarabMaps2	Polished Cartography Scarab	Glänzender Kartographie-Skarabäus
+Metadata/Items/Scarabs/ScarabMaps3	Gilded Cartography Scarab	Vergoldeter Kartographie-Skarabäus
+Metadata/Items/Scarabs/ScarabMaps4	Winged Cartography Scarab	Geflügelter Kartographie-Skarabäus
+Metadata/Items/Scarabs/ScarabMetamorph1	Rusted Metamorph Scarab	Verrosteter Skarabäus der Metamorphe
+Metadata/Items/Scarabs/ScarabMetamorph2	Polished Metamorph Scarab	Glänzender Skarabäus der Metamorphe
+Metadata/Items/Scarabs/ScarabMetamorph3	Gilded Metamorph Scarab	Vergoldeter Skarabäus der Metamorphe
+Metadata/Items/Scarabs/ScarabMetamorph4	Winged Metamorph Scarab	Geflügelter Skarabäus der Metamorphe
+Metadata/Items/Scarabs/ScarabPerandus1	Rusted Expedition Scarab	Verrosteter Expedition-Skarabäus
+Metadata/Items/Scarabs/ScarabPerandus2	Polished Expedition Scarab	Glänzender Expedition-Skarabäus
+Metadata/Items/Scarabs/ScarabPerandus3	Gilded Expedition Scarab	Vergoldeter Expedition-Skarabäus
+Metadata/Items/Scarabs/ScarabPerandus4	Winged Expedition Scarab	Geflügelter Expedition-Skarabäus
+Metadata/Items/Scarabs/ScarabShaperRares1	Rusted Shaper Scarab	Verrosteter Skarabäus des Schöpfers
+Metadata/Items/Scarabs/ScarabShaperRares2	Polished Shaper Scarab	Glänzender Skarabäus des Schöpfers
+Metadata/Items/Scarabs/ScarabShaperRares3	Gilded Shaper Scarab	Vergoldeter Skarabäus des Schöpfers
+Metadata/Items/Scarabs/ScarabShaperRares4	Winged Shaper Scarab	Geflügelter Skarabäus des Schöpfers
+Metadata/Items/Scarabs/ScarabStrongbox1	Rusted Ambush Scarab	Verrosteter Hinterhalt-Skarabäus
+Metadata/Items/Scarabs/ScarabStrongbox2	Polished Ambush Scarab	Glänzender Hinterhalt-Skarabäus
+Metadata/Items/Scarabs/ScarabStrongbox3	Gilded Ambush Scarab	Vergoldeter Hinterhalt-Skarabäus
+Metadata/Items/Scarabs/ScarabStrongbox4	Winged Ambush Scarab	Geflügelter Hinterhalt-Skarabäus
+Metadata/Items/Scarabs/ScarabSulphite1	Rusted Sulphite Scarab	Verrosteter Sulfit-Skarabäus
+Metadata/Items/Scarabs/ScarabSulphite2	Polished Sulphite Scarab	Glänzender Sulfit-Skarabäus
+Metadata/Items/Scarabs/ScarabSulphite3	Gilded Sulphite Scarab	Vergoldeter Sulfit-Skarabäus
+Metadata/Items/Scarabs/ScarabSulphite4	Winged Sulphite Scarab	Geflügelter Sulfit-Skarabäus
+Metadata/Items/Scarabs/ScarabTorment1	Rusted Torment Scarab	Verrosteter Folter-Skarabäus
+Metadata/Items/Scarabs/ScarabTorment2	Polished Torment Scarab	Glänzender Folter-Skarabäus
+Metadata/Items/Scarabs/ScarabTorment3	Gilded Torment Scarab	Vergoldeter Folter-Skarabäus
+Metadata/Items/Scarabs/ScarabTorment4	Winged Torment Scarab	Geflügelter Folter-Skarabäus
+Metadata/Items/Scarabs/ScarabUniques1	Rusted Reliquary Scarab	Verrosteter Reliquien-Skarabäus
+Metadata/Items/Scarabs/ScarabUniques2	Polished Reliquary Scarab	Glänzender Reliquien-Skarabäus
+Metadata/Items/Scarabs/ScarabUniques3	Gilded Reliquary Scarab	Vergoldeter Reliquien-Skarabäus
+Metadata/Items/Scarabs/ScarabUniques4	Winged Reliquary Scarab	Geflügelter Reliquien-Skarabäus
+Metadata/Items/SoulCores/AmanamusGaze	Amanamu's Gaze	Amanamus Blick
+Metadata/Items/SoulCores/AugmentAnoint	Raven-Touched Shard	Rabenberührter Splitter
+Metadata/Items/SoulCores/CarvedCunning	Carved Cunning	Eingravierte List
+Metadata/Items/SoulCores/CarvedMajesty	Carved Majesty	Eingravierte Erhabenheit
+Metadata/Items/SoulCores/CarvedMischief	Carved Mischief	Eingraviertes Unheil
+Metadata/Items/SoulCores/CarvedTenacity	Carved Tenacity	Eingravierte Hartnäckigkeit
+Metadata/Items/SoulCores/EmergentInstinct	Emergent Instinct	Entstehender Instinkt
+Metadata/Items/SoulCores/EmergentPossibility	Emergent Possibility	Entstehende Möglichkeit
+Metadata/Items/SoulCores/EmergentProtection	Emergent Protection	Entstehender Schutz
+Metadata/Items/SoulCores/EmergentVigour	Emergent Vigour	Entstehende Kraft
+Metadata/Items/SoulCores/IdolBat	Bat Idol	Fledermaus-Götze
+Metadata/Items/SoulCores/IdolCorrupted1	Idol of the Sycophant	Götze des Schmeichlers
+Metadata/Items/SoulCores/IdolCorrupted2	Idol of the Martyr	Götze des Märtyrers
+Metadata/Items/SoulCores/IdolCorrupted3	Idol of the Pharisee	Götze des Pharisäers
+Metadata/Items/SoulCores/IdolHawk	Hawk Idol	Adler-Götze
+Metadata/Items/SoulCores/IdolPanther	Panther Idol	Panther-Götze
+Metadata/Items/SoulCores/IdolSpecial1	Idol of Greust	Götze von Greust
+Metadata/Items/SoulCores/IdolSpecial2	Idol of Yeena	Götze von Yeena
+Metadata/Items/SoulCores/IdolSpecial3	Idol of Eramir	Götze von Eramir
+Metadata/Items/SoulCores/IdolSpecial4	Idol of Oak	Götze von Oak
+Metadata/Items/SoulCores/IdolSpecial5	Idol of Alira	Götze von Alira
+Metadata/Items/SoulCores/IdolSpecial6	Idol of Kraityn	Götze von Kraityn
+Metadata/Items/SoulCores/IdolSpecial7	Idol of Silk	Götze von Silk
+Metadata/Items/SoulCores/IdolStoat	Stoat Idol	Hermelin-Götze
+Metadata/Items/SoulCores/KurgalsGaze	Kurgal's Gaze	Kurgals Blick
+Metadata/Items/SoulCores/RuneAccuracy	Vision Rune	Visionsrune
+Metadata/Items/SoulCores/RuneAccuracyGreater	Greater Vision Rune	Große Visionsrune
+Metadata/Items/SoulCores/RuneAccuracyLesser	Lesser Vision Rune	Kleine Visionsrune
+Metadata/Items/SoulCores/RuneAccuracyPerfect	Perfect Vision Rune	Perfekte Visionsrune
+Metadata/Items/SoulCores/RuneCold	Glacial Rune	Gletscherrune
+Metadata/Items/SoulCores/RuneColdGreater	Greater Glacial Rune	Große Gletscherrune
+Metadata/Items/SoulCores/RuneColdLesser	Lesser Glacial Rune	Kleine Gletscherrune
+Metadata/Items/SoulCores/RuneColdPerfect	Perfect Glacial Rune	Perfekte Gletscherrune
+Metadata/Items/SoulCores/RuneConvertChaos	Betrayal of Aldur	Verrat von Aldur
+Metadata/Items/SoulCores/RuneConvertCold	Breath of Aldur	Atem von Aldur
+Metadata/Items/SoulCores/RuneConvertFire	Passion of Aldur	Leidenschaft von Aldur
+Metadata/Items/SoulCores/RuneConvertLightning	Ire of Aldur	Zorn von Aldur
+Metadata/Items/SoulCores/RuneDexterity	Adept Rune	Adept-Rune
+Metadata/Items/SoulCores/RuneDexterityGreater	Greater Adept Rune	Große Adept-Rune
+Metadata/Items/SoulCores/RuneDexterityLesser	Lesser Adept Rune	Kleine Adept-Rune
+Metadata/Items/SoulCores/RuneDexterityPerfect	Perfect Adept Rune	Perfekte Adept-Rune
+Metadata/Items/SoulCores/RuneEnhance	Iron Rune	Eisenrune
+Metadata/Items/SoulCores/RuneEnhanceGreater	Greater Iron Rune	Große Eisenrune
+Metadata/Items/SoulCores/RuneEnhanceLesser	Lesser Iron Rune	Kleine Eisenrune
+Metadata/Items/SoulCores/RuneEnhancePerfect	Perfect Iron Rune	Perfekte Eisenrune
+Metadata/Items/SoulCores/RuneFire	Desert Rune	Wüstenrune
+Metadata/Items/SoulCores/RuneFireGreater	Greater Desert Rune	Große Wüstenrune
+Metadata/Items/SoulCores/RuneFireLesser	Lesser Desert Rune	Kleine Wüstenrune
+Metadata/Items/SoulCores/RuneFirePerfect	Perfect Desert Rune	Perfekte Wüstenrune
+Metadata/Items/SoulCores/RuneIntelligence	Resolve Rune	Entschlossenheit-Rune
+Metadata/Items/SoulCores/RuneIntelligenceGreater	Greater Resolve Rune	Große Entschlossenheit-Rune
+Metadata/Items/SoulCores/RuneIntelligenceLesser	Lesser Resolve Rune	Kleine Entschlossenheit-Rune
+Metadata/Items/SoulCores/RuneIntelligencePerfect	Perfect Resolve Rune	Perfekte Entschlossenheit-Rune
+Metadata/Items/SoulCores/RuneLife	Body Rune	Körperrune
+Metadata/Items/SoulCores/RuneLifeGreater	Greater Body Rune	Große Körperrune
+Metadata/Items/SoulCores/RuneLifeLesser	Lesser Body Rune	Kleine Körperrune
+Metadata/Items/SoulCores/RuneLifePerfect	Perfect Body Rune	Perfekte Körperrune
+Metadata/Items/SoulCores/RuneLifeRecovery	Rebirth Rune	Wiederbelebungsrune
+Metadata/Items/SoulCores/RuneLifeRecoveryGreater	Greater Rebirth Rune	Große Wiederbelebungsrune
+Metadata/Items/SoulCores/RuneLifeRecoveryLesser	Lesser Rebirth Rune	Kleine Wiederbelebungsrune
+Metadata/Items/SoulCores/RuneLifeRecoveryPerfect	Perfect Rebirth Rune	Perfekte Wiederbelebungsrune
+Metadata/Items/SoulCores/RuneLightning	Storm Rune	Sturmrune
+Metadata/Items/SoulCores/RuneLightningGreater	Greater Storm Rune	Große Sturmrune
+Metadata/Items/SoulCores/RuneLightningLesser	Lesser Storm Rune	Kleine Sturmrune
+Metadata/Items/SoulCores/RuneLightningPerfect	Perfect Storm Rune	Perfekte Sturmrune
+Metadata/Items/SoulCores/RuneMana	Mind Rune	Geistrune
+Metadata/Items/SoulCores/RuneManaGreater	Greater Mind Rune	Große Geistrune
+Metadata/Items/SoulCores/RuneManaLesser	Lesser Mind Rune	Kleine Geistrune
+Metadata/Items/SoulCores/RuneManaPerfect	Perfect Mind Rune	Perfekte Geistrune
+Metadata/Items/SoulCores/RuneManaRecovery	Inspiration Rune	Inspirationsrune
+Metadata/Items/SoulCores/RuneManaRecoveryGreater	Greater Inspiration Rune	Große Inspirationsrune
+Metadata/Items/SoulCores/RuneManaRecoveryLesser	Lesser Inspiration Rune	Kleine Inspirationsrune
+Metadata/Items/SoulCores/RuneManaRecoveryPerfect	Perfect Inspiration Rune	Perfekte Inspirationsrune
+Metadata/Items/SoulCores/RuneOfTheAncients1	Ancient Rune of Splinters	Uralte Rune der Splitter
+Metadata/Items/SoulCores/RuneOfTheAncients10	Ancient Rune of the Horde	Uralte Rune der Horde
+Metadata/Items/SoulCores/RuneOfTheAncients11	Ancient Rune of Animosity	Uralte Rune der Feindseligkeit
+Metadata/Items/SoulCores/RuneOfTheAncients12	Ancient Rune of Detonation	Uralte Rune der Detonation
+Metadata/Items/SoulCores/RuneOfTheAncients13	Ancient Rune of Retaliation	Uralte Rune der Vergeltung
+Metadata/Items/SoulCores/RuneOfTheAncients14	Rune of Vitality	Rune der Vitalität
+Metadata/Items/SoulCores/RuneOfTheAncients15	Rune of the Hunt	Rune der Jagd
+Metadata/Items/SoulCores/RuneOfTheAncients16	Rune of Liberation	Rune der Befreiung
+Metadata/Items/SoulCores/RuneOfTheAncients17	Rune of Culmination	Rune der Kulmination
+Metadata/Items/SoulCores/RuneOfTheAncients18	Rune of Renown	Rune des Ruhmes
+Metadata/Items/SoulCores/RuneOfTheAncients19	Rune of Accumulation	Rune der Anhäufung
+Metadata/Items/SoulCores/RuneOfTheAncients2	Ancient Rune of Dueling	Uralte Rune des Duells
+Metadata/Items/SoulCores/RuneOfTheAncients20	Rune of Foundations	Rune der Grundlagen
+Metadata/Items/SoulCores/RuneOfTheAncients21	Rune of the Prism	Rune des Prismas
+Metadata/Items/SoulCores/RuneOfTheAncients22	Rune of the Blossom	Rune der Blüte
+Metadata/Items/SoulCores/RuneOfTheAncients23	Rune of Consistency	Rune der Beständigkeit
+Metadata/Items/SoulCores/RuneOfTheAncients24	Rune of Reach	Rune der Reichweite
+Metadata/Items/SoulCores/RuneOfTheAncients25	Rune of Vital Flame	Rune der Lebensflamme
+Metadata/Items/SoulCores/RuneOfTheAncients26	Rune of Confrontation	Rune der Konfrontation
+Metadata/Items/SoulCores/RuneOfTheAncients27	Ancient Rune of Extraction	Uralte Rune der Extraktion
+Metadata/Items/SoulCores/RuneOfTheAncients28	Ancient Rune of Blades	Uralte Rune der Klingen
+Metadata/Items/SoulCores/RuneOfTheAncients29	Ancient Rune of Mechanism	Uralte Rune der Mechanismen
+Metadata/Items/SoulCores/RuneOfTheAncients3	Ancient Rune of the Titan	Uralte Rune des Titanen
+Metadata/Items/SoulCores/RuneOfTheAncients4	Ancient Rune of Shattering	Uralte Rune der Zerschmetterung
+Metadata/Items/SoulCores/RuneOfTheAncients5	Ancient Rune of Prowess	Uralte Rune der Tapferkeit
+Metadata/Items/SoulCores/RuneOfTheAncients6	Ancient Rune of Control	Uralte Rune der Kontrolle
+Metadata/Items/SoulCores/RuneOfTheAncients7	Ancient Rune of Discovery	Uralte Rune der Entdeckung
+Metadata/Items/SoulCores/RuneOfTheAncients8	Ancient Rune of Decay	Uralte Rune des Verfalls
+Metadata/Items/SoulCores/RuneOfTheAncients9	Ancient Rune of Witchcraft	Uralte Rune der Hexerei
+Metadata/Items/SoulCores/RuneOlrothsLegacyAdoniasEgo	Legacy of Adonia's Ego	Vermächtnis: Adonias Ego
+Metadata/Items/SoulCores/RuneOlrothsLegacyAegisAurora	Legacy of Aegis Aurora	Vermächtnis: Aegis Aurora
+Metadata/Items/SoulCores/RuneOlrothsLegacyAlkemEira	Legacy of Alkem Eira	Vermächtnis: Alkem Eira
+Metadata/Items/SoulCores/RuneOlrothsLegacyAmorMandragora	Legacy of Amor Mandragora	Vermächtnis: Amor Mandragora
+Metadata/Items/SoulCores/RuneOlrothsLegacyAshrend	Legacy of Ashrend	Vermächtnis: Aschefetzen
+Metadata/Items/SoulCores/RuneOlrothsLegacyBlackbraid	Legacy of Blackbraid	Vermächtnis: Schwarzes Geflecht
+Metadata/Items/SoulCores/RuneOlrothsLegacyBluetongue	Legacy of Bluetongue	Vermächtnis: Blauzunge
+Metadata/Items/SoulCores/RuneOlrothsLegacyBrainRattler	Legacy of Brain Rattler	Vermächtnis: Hirnschleuder
+Metadata/Items/SoulCores/RuneOlrothsLegacyBramblejack	Legacy of Bramblejack	Vermächtnis: Dornenpanzer
+Metadata/Items/SoulCores/RuneOlrothsLegacyBriarpatch	Legacy of Briarpatch	Vermächtnis: Dornenhecke
+Metadata/Items/SoulCores/RuneOlrothsLegacyBriskwrap	Legacy of Briskwrap	Vermächtnis: Strammriemen
+Metadata/Items/SoulCores/RuneOlrothsLegacyBristleboar	Legacy of Bristleboar	Vermächtnis: Borstenschwein
+Metadata/Items/SoulCores/RuneOlrothsLegacyBrynhandsMark	Legacy of Brynhand's Mark	Vermächtnis: Brynhands Zeichen
+Metadata/Items/SoulCores/RuneOlrothsLegacyBushwhack	Legacy of Bushwhack	Vermächtnis: Buschwerk
+Metadata/Items/SoulCores/RuneOlrothsLegacyCandlemaker	Legacy of Candlemaker	Vermächtnis: Kerzenmacher
+Metadata/Items/SoulCores/RuneOlrothsLegacyChernobogsPillar	Legacy of Chernobog's Pillar	Vermächtnis: Chernobogs Pfeiler
+Metadata/Items/SoulCores/RuneOlrothsLegacyCrownofThorns	Legacy of Crown of Thorns	Vermächtnis: Dornenkrone
+Metadata/Items/SoulCores/RuneOlrothsLegacyCursecarver	Legacy of Cursecarver	Vermächtnis: Fluchschnitzer
+Metadata/Items/SoulCores/RuneOlrothsLegacyDeathblow	Legacy of Deathblow	Vermächtnis: Schicksalsschlag
+Metadata/Items/SoulCores/RuneOlrothsLegacyDeidbell	Legacy of Deidbell	Vermächtnis: Totenglocke
+Metadata/Items/SoulCores/RuneOlrothsLegacyDionadair	Legacy of Dionadair	Vermächtnis: Dionadair
+Metadata/Items/SoulCores/RuneOlrothsLegacyDuality	Legacy of Duality	Vermächtnis: Dualität
+Metadata/Items/SoulCores/RuneOlrothsLegacyDunkelhalt	Legacy of Dunkelhalt	Vermächtnis: Dunkelhalt
+Metadata/Items/SoulCores/RuneOlrothsLegacyDuskVigil	Legacy of Dusk Vigil	Vermächtnis: Mahnwache in der Dunkelheit
+Metadata/Items/SoulCores/RuneOlrothsLegacyEdyrnsTusks	Legacy of Edyrn's Tusks	Vermächtnis: Edyrns Stoßzähne
+Metadata/Items/SoulCores/RuneOlrothsLegacyElevore	Legacy of Elevore	Vermächtnis: Elevore
+Metadata/Items/SoulCores/RuneOlrothsLegacyEriansCobble	Legacy of Erian's Cobble	Vermächtnis: Erians Kopfsteinpflaster
+Metadata/Items/SoulCores/RuneOlrothsLegacyErvigsCane	Legacy of Ervig's Cane	Vermächtnis: Ervigs Stock
+Metadata/Items/SoulCores/RuneOlrothsLegacyEyesOfTheRunefather	Legacy of Eyes of the Runefather	Vermächtnis: Augen des Runenvaters
+Metadata/Items/SoulCores/RuneOlrothsLegacyEzomytePeak	Legacy of Ezomyte Peak	Vermächtnis: Höhepunkt der Ezomyten
+Metadata/Items/SoulCores/RuneOlrothsLegacyFacebreaker	Legacy of Facebreaker	Vermächtnis: Gesichtsbrecher
+Metadata/Items/SoulCores/RuneOlrothsLegacyFoxshade	Legacy of Foxshade	Vermächtnis: Fuchsschatten
+Metadata/Items/SoulCores/RuneOlrothsLegacyGatecrasher	Legacy of Gatecrasher	Vermächtnis: Pfortenbrecher
+Metadata/Items/SoulCores/RuneOlrothsLegacyGreentusk	Legacy of Greentusk	Vermächtnis: Grüner Stoßzahn
+Metadata/Items/SoulCores/RuneOlrothsLegacyGreymake	Legacy of Greymake	Vermächtnis: Vergrauung
+Metadata/Items/SoulCores/RuneOlrothsLegacyHoghunt	Legacy of Hoghunt	Vermächtnis: Treibjagd
+Metadata/Items/SoulCores/RuneOlrothsLegacyHornsofBynden	Legacy of Horns of Brynden	Vermächtnis: Hörner von Brynden
+Metadata/Items/SoulCores/RuneOlrothsLegacyHrimnorsHymn	Legacy of Hrimnor's Hymn	Vermächtnis: Hrimnors Hymne
+Metadata/Items/SoulCores/RuneOlrothsLegacyIronbound	Legacy of Ironbound	Vermächtnis: Eisenbund
+Metadata/Items/SoulCores/RuneOlrothsLegacyKeeperoftheArc	Legacy of Keeper of the Arc	Vermächtnis: Hüter des Arkus
+Metadata/Items/SoulCores/RuneOlrothsLegacyKingsguard	Legacy of Kingsguard	Vermächtnis: Königswache
+Metadata/Items/SoulCores/RuneOlrothsLegacyLegionstride	Legacy of Legionstride	Vermächtnis: Schritt der Legion
+Metadata/Items/SoulCores/RuneOlrothsLegacyLifesprig	Legacy of Lifesprig	Vermächtnis: Lebenszweiglein
+Metadata/Items/SoulCores/RuneOlrothsLegacyMjölner	Legacy of Mjölner	Vermächtnis: Mjölner
+Metadata/Items/SoulCores/RuneOlrothsLegacyNorthpaw	Legacy of Northpaw	Vermächtnis: Nordpfote
+Metadata/Items/SoulCores/RuneOlrothsLegacyOaksworn	Legacy of Oaksworn	Vermächtnis: Eichenschwur
+Metadata/Items/SoulCores/RuneOlrothsLegacyObernsBastion	Legacy of Obern's Bastion	Vermächtnis: Oberns Bastion
+Metadata/Items/SoulCores/RuneOlrothsLegacyOlrovasara	Legacy of Olrovasara	Vermächtnis: Olrovasara
+Metadata/Items/SoulCores/RuneOlrothsLegacyQuillRain	Legacy of Quill Rain	Vermächtnis: Stachelregen
+Metadata/Items/SoulCores/RuneOlrothsLegacyRedbeak	Legacy of Redbeak	Vermächtnis: Rotspitze
+Metadata/Items/SoulCores/RuneOlrothsLegacyRondeldeEzo	Legacy of Rondel de Ezo	Vermächtnis: Rondel de Ezo
+Metadata/Items/SoulCores/RuneOlrothsLegacyRuneseekersCall	Legacy of Runeseeker's Call	Vermächtnis: Ruf des Runensuchers
+Metadata/Items/SoulCores/RuneOlrothsLegacySerlesGrit	Legacy of Serle's Grit	Vermächtnis: Serles Durchhaltevermögen
+Metadata/Items/SoulCores/RuneOlrothsLegacySeskesSpoon	Legacy of Seske's Spoon	Vermächtnis: Seskes Löffel
+Metadata/Items/SoulCores/RuneOlrothsLegacyShiversting	Legacy of Shiversting	Vermächtnis: Stechender Frost
+Metadata/Items/SoulCores/RuneOlrothsLegacySpitefulFloret	Legacy of Spiteful Floret	Vermächtnis: Boshafte Knospe
+Metadata/Items/SoulCores/RuneOlrothsLegacyStarkonjasHead	Legacy of Starkonja's Head	Vermächtnis: Starkonjas Schädel
+Metadata/Items/SoulCores/RuneOlrothsLegacySvalinn	Legacy of Svalinn	Vermächtnis: Svalinn
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheBloodThorn	Legacy of The Blood Thorn	Vermächtnis: Der Blutdorn
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheFallenFormation	Legacy of The Fallen Formation	Vermächtnis: Die gefallene Formation
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheKnight-errant	Legacy of The Knight-errant	Vermächtnis: Der fahrende Ritter
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheSentry	Legacy of The Sentry	Vermächtnis: Der Wachposten
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheSmilingKnight	Legacy of The Smiling Knight	Vermächtnis: Der lächelnde Ritter
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheUnleashed	Legacy of The Unleashed	Vermächtnis: Der Entfesselte
+Metadata/Items/SoulCores/RuneOlrothsLegacyTheVileKnight	Legacy of The Vile Knight	Vermächtnis: Der niederträchtige Ritter
+Metadata/Items/SoulCores/RuneOlrothsLegacyTrampletoe	Legacy of Trampletoe	Vermächtnis: Trampelzeh
+Metadata/Items/SoulCores/RuneOlrothsLegacyTrenchtimbre	Legacy of Trenchtimbre	Vermächtnis: Grabenruf
+Metadata/Items/SoulCores/RuneOlrothsLegacyTwistedEmpyrean	Legacy of Twisted Empyrean	Vermächtnis: Verzerrter Lichthimmel
+Metadata/Items/SoulCores/RuneOlrothsLegacyTyrannysGrip	Legacy of Tyranny's Grip	Vermächtnis: Griff der Tyrannei
+Metadata/Items/SoulCores/RuneOlrothsLegacyWanderlust	Legacy of Wanderlust	Vermächtnis: Wanderlust
+Metadata/Items/SoulCores/RuneOlrothsLegacyWingsofCaelyn	Legacy of Wings of Caelyn	Vermächtnis: Schwingen von Caelyn
+Metadata/Items/SoulCores/RuneOlrothsLegacyWintersBite	Legacy of Winter's Bite	Vermächtnis: Winterbiss
+Metadata/Items/SoulCores/RuneOlrothsLegacyWulfsbane	Legacy of Wulfsbane	Vermächtnis: Wolfsfluch
+Metadata/Items/SoulCores/RunePhysical	Tempered Rune	Gehärtete Rune
+Metadata/Items/SoulCores/RunePhysicalGreater	Greater Tempered Rune	Große Gehärtete Rune
+Metadata/Items/SoulCores/RunePhysicalLesser	Lesser Tempered Rune	Kleine Gehärtete Rune
+Metadata/Items/SoulCores/RuneSpecial1	Greater Rune of Leadership	Große Rune der Führungsqualität
+Metadata/Items/SoulCores/RuneSpecial10	Craiceann's Rune of Warding	Craiceanns Rune des Schutzes
+Metadata/Items/SoulCores/RuneSpecial11	Saqawal's Rune of Memory	Saqawals Rune der Erinnerung
+Metadata/Items/SoulCores/RuneSpecial12	Saqawal's Rune of Erosion	Saqawals Rune der Erosion
+Metadata/Items/SoulCores/RuneSpecial13	Farrul's Rune of the Hunt	Farruls Rune der Jagd
+Metadata/Items/SoulCores/RuneSpecial14	Craiceann's Rune of Recovery	Craiceanns Rune der Wiederherstellung
+Metadata/Items/SoulCores/RuneSpecial15	Courtesan Mannan's Rune of Cruelty	Kurtisane Mannans Rune der Grausamkeit
+Metadata/Items/SoulCores/RuneSpecial16	Thane Grannell's Rune of Mastery	Thane Grannells Rune der Beherrschung
+Metadata/Items/SoulCores/RuneSpecial17	Fenumus' Rune of Spinning	Fenumus' Rune des Wirbelns
+Metadata/Items/SoulCores/RuneSpecial18	Countess Seske's Rune of Archery	Gräfin Seskes Rune des Bogenschießens
+Metadata/Items/SoulCores/RuneSpecial19	Thane Girt's Rune of Wildness	Thane Girts Rune der Wildheit
+Metadata/Items/SoulCores/RuneSpecial2	Greater Rune of Tithing	Große Rune des Zehntels
+Metadata/Items/SoulCores/RuneSpecial20	Fenumus' Rune of Draining	Fenumus' Rune der Entziehung
+Metadata/Items/SoulCores/RuneSpecial21	Thane Myrk's Rune of Summer	Thane Myrks Rune des Sommers
+Metadata/Items/SoulCores/RuneSpecial22	Lady Hestra's Rune of Winter	Lady Hestras Rune des Winters
+Metadata/Items/SoulCores/RuneSpecial23	Thane Leld's Rune of Spring	Thane Lelds Rune des Frühlings
+Metadata/Items/SoulCores/RuneSpecial24	The Greatwolf's Rune of Claws	Großwolfs Rune der Klauen
+Metadata/Items/SoulCores/RuneSpecial25	The Greatwolf's Rune of Willpower	Großwolfs Rune der Willenskraft
+Metadata/Items/SoulCores/RuneSpecial3	Greater Rune of Alacrity	Große Rune der Gewissenhaftigkeit
+Metadata/Items/SoulCores/RuneSpecial4	Greater Rune of Nobility	Große Rune des Adels
+Metadata/Items/SoulCores/RuneSpecial5	Hedgewitch Assandra's Rune of Wisdom	Heckenhexe Assandras Rune der Weisheit
+Metadata/Items/SoulCores/RuneSpecial6	Saqawal's Rune of the Sky	Saqawals Rune des Himmels
+Metadata/Items/SoulCores/RuneSpecial7	Fenumus' Rune of Agony	Fenumus' Rune der Qual
+Metadata/Items/SoulCores/RuneSpecial8	Farrul's Rune of Grace	Farruls Rune der Gnade
+Metadata/Items/SoulCores/RuneSpecial9	Farrul's Rune of the Chase	Farruls Rune der Hatz
+Metadata/Items/SoulCores/RuneStrength	Robust Rune	Robuste Rune
+Metadata/Items/SoulCores/RuneStrengthGreater	Greater Robust Rune	Große Robuste Rune
+Metadata/Items/SoulCores/RuneStrengthLesser	Lesser Robust Rune	Kleine Robuste Rune
+Metadata/Items/SoulCores/RuneStrengthPerfect	Perfect Robust Rune	Perfekte Robuste Rune
+Metadata/Items/SoulCores/RuneStun	Stone Rune	Steinrune
+Metadata/Items/SoulCores/RuneStunGreater	Greater Stone Rune	Große Steinrune
+Metadata/Items/SoulCores/RuneStunLesser	Lesser Stone Rune	Kleine Steinrune
+Metadata/Items/SoulCores/RuneStunPerfect	Perfect Stone Rune	Perfekte Steinrune
+Metadata/Items/SoulCores/RuneUpgrade	Masterwork Rune	Meisterwerk-Rune
+Metadata/Items/SoulCores/RuneWard1Greater	Greater Ward Rune	Große Schutzrune
+Metadata/Items/SoulCores/RuneWard1Lesser	Lesser Ward Rune	Kleine Schutzrune
+Metadata/Items/SoulCores/RuneWard1Normal	Ward Rune	Schutzrune
+Metadata/Items/SoulCores/RuneWard1Perfect	Perfect Ward Rune	Perfekte Schutzrune
+Metadata/Items/SoulCores/RuneWard2Greater	Greater Charging Rune	Große Laderune
+Metadata/Items/SoulCores/RuneWard2Lesser	Lesser Charging Rune	Kleine Laderune
+Metadata/Items/SoulCores/RuneWard2Normal	Charging Rune	Laderune
+Metadata/Items/SoulCores/RuneWard2Perfect	Perfect Charging Rune	Perfekte Laderune
+Metadata/Items/SoulCores/RuneWardSpecial1	Warding Rune of Reinforcement	Schützende Rune der Verstärkung
+Metadata/Items/SoulCores/RuneWardSpecial10	Warding Rune of Stability	Schützende Rune der Stabilität
+Metadata/Items/SoulCores/RuneWardSpecial13	Warding Rune of Glancing	Schützende Rune des Blicks
+Metadata/Items/SoulCores/RuneWardSpecial14	Warding Rune of Heart	Schützende Rune des Herzens
+Metadata/Items/SoulCores/RuneWardSpecial15	Warding Rune of Nourishment	Schützende Rune der Versorgung
+Metadata/Items/SoulCores/RuneWardSpecial16	Warding Rune of Annihilation	Schützende Rune der Vernichtung
+Metadata/Items/SoulCores/RuneWardSpecial18	Warding Rune of Armature	Schützende Rune der Bewehrung
+Metadata/Items/SoulCores/RuneWardSpecial19	Warding Rune of Obsession	Schützende Rune der Besessenheit
+Metadata/Items/SoulCores/RuneWardSpecial2	Warding Rune of Protection	Schützende Rune des Schutzes
+Metadata/Items/SoulCores/RuneWardSpecial20	Warding Rune of Equinox	Schützende Rune des Äquinoktium
+Metadata/Items/SoulCores/RuneWardSpecial21	Warding Rune of Salvaging	Schützende Rune der Bergung
+Metadata/Items/SoulCores/RuneWardSpecial23	Warding Rune of Bodyguards	Schützende Rune der Leibwächter
+Metadata/Items/SoulCores/RuneWardSpecial24	Warding Rune of Hollowing	Schützende Rune der Aushöhlung
+Metadata/Items/SoulCores/RuneWardSpecial3	Warding Rune of Disintegration	Schützende Rune der Auslöschung
+Metadata/Items/SoulCores/RuneWardSpecial4	Warding Rune of Desperation	Schützende Rune der Verzweiflung
+Metadata/Items/SoulCores/RuneWardSpecial8	Warding Rune of Symbiosis	Schützende Rune der Symbiose
+Metadata/Items/SoulCores/RuneWardSpecial9	Warding Rune of Courage	Schützende Rune des Mutes
+Metadata/Items/SoulCores/RuneWarpingAdditionalCraftedMod	Astrid's Creativity	Astrids Kreativität
+Metadata/Items/SoulCores/RuneWarpingAdditionalSuffix	Serle's Triumph	Serles Triumph
+Metadata/Items/SoulCores/RuneWarpingBerserkerInfluence	Vorana's Carnage	Voranas Gemetzel
+Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket	Cadigan's Epiphany	Cadigans Erleuchtung
+Metadata/Items/SoulCores/RuneWarpingDecayInfluence	Katla's Gloom	Katlas Finsternis
+Metadata/Items/SoulCores/RuneWarpingDestructionInfluence	Thrud's Might	Thruds Macht
+Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence	Kolr's Hunt	Kolrs Jagd
+Metadata/Items/SoulCores/RuneWarpingOlrothsLegacy	Aldur's Legacy	Aldurs Vermächtnis
+Metadata/Items/SoulCores/RuneWarpingSoulInfluence	Medved's Tending	Medveds Fürsorge
+Metadata/Items/SoulCores/RuneWarpingTimeInfluence	Uhtred's Sidereus	Uhtreds Sternzeit
+Metadata/Items/SoulCores/SoulCoreBleed	Soul Core of Opiloti	Seelenkern von Opilonti
+Metadata/Items/SoulCores/SoulCoreChaos	Soul Core of Tacati	Seelenkern von Tacati
+Metadata/Items/SoulCores/SoulCoreCrit	Soul Core of Ticaba	Seelenkern von Ticaba
+Metadata/Items/SoulCores/SoulCoreDexterity	Soul Core of Cholotl	Seelenkern von Cholotl
+Metadata/Items/SoulCores/SoulCoreElemental	Soul Core of Topotante	Seelenkern von Topotante
+Metadata/Items/SoulCores/SoulCoreEnlighten	Soul Core of Citaqualotl	Seelenkern von Citaqualotl
+Metadata/Items/SoulCores/SoulCoreFreeze	Soul Core of Tzamoto	Seelenkern von Tzamoto
+Metadata/Items/SoulCores/SoulCoreIgnite	Soul Core of Puhuarte	Seelenkern von Puhuarte
+Metadata/Items/SoulCores/SoulCoreIntelligence	Soul Core of Zantipi	Seelenkern von Zantipi
+Metadata/Items/SoulCores/SoulCoreLight	Soul Core of Azcapa	Seelenkern von Azpaca
+Metadata/Items/SoulCores/SoulCoreMaxLife	Soul Core of Jiquani	Seelenkern von Jiquani
+Metadata/Items/SoulCores/SoulCoreMaxMana	Soul Core of Zalatl	Seelenkern von Zalatl
+Metadata/Items/SoulCores/SoulCoreShock	Soul Core of Xopec	Seelenkern von Xopec
+Metadata/Items/SoulCores/SoulCoreSpecial1	Hayoxi's Soul Core of Heatproofing	Hayoxis Seelenkern der Wärmeisolierung
+Metadata/Items/SoulCores/SoulCoreSpecial10	Xopec's Soul Core of Power	Xopecs Seelenkern der Energie
+Metadata/Items/SoulCores/SoulCoreSpecial11	Estazunti's Soul Core of Convalescence	Estazuntis Seelenkern der Genesung
+Metadata/Items/SoulCores/SoulCoreSpecial12	Tacati's Soul Core of Affliction	Tacatis Seelenkern der Heimsuchung
+Metadata/Items/SoulCores/SoulCoreSpecial13	Cholotl's Soul Core of War	Cholotls Seelenkern des Krieges
+Metadata/Items/SoulCores/SoulCoreSpecial14	Citaqualotl's Soul Core of Foulness	Citaqualotls Seelenkern der Verdorbenheit
+Metadata/Items/SoulCores/SoulCoreSpecial15	Xipocado's Soul Core of Dominion	Xipocados Seelenkern der Herrschaft
+Metadata/Items/SoulCores/SoulCoreSpecial16	Jiquani's Soul Core of Automation	Jiquanis Seelenkern der Automatisierung
+Metadata/Items/SoulCores/SoulCoreSpecial17	Jiquani's Soul Core of Malediction	Jiquanis Seelenkern der Malediktion
+Metadata/Items/SoulCores/SoulCoreSpecial18	Jiquani's Soul Core of Targeting	Jiquanis Seelenkern der Zielerfassung
+Metadata/Items/SoulCores/SoulCoreSpecial19	Jiquani's Soul Core of Rallying	Jiquanis Seelenkern der Mobilisierung
+Metadata/Items/SoulCores/SoulCoreSpecial2	Zalatl's Soul Core of Insulation	Zalatls Seelenkern der Isolierung
+Metadata/Items/SoulCores/SoulCoreSpecial20	Jiquani's Soul Core of Radiance	Jiquanis Seelenkern der Strahlung
+Metadata/Items/SoulCores/SoulCoreSpecial21	Jiquani's Soul Core of Severing	Jiquanis Seelenkern der Zerteilung
+Metadata/Items/SoulCores/SoulCoreSpecial22	Jiquani's Soul Core of Rippling	Jiquanis Seelenkern der Wellenbewegung
+Metadata/Items/SoulCores/SoulCoreSpecial23	Jiquani's Soul Core of Quaking	Jiquanis Seelenkern des Bebens
+Metadata/Items/SoulCores/SoulCoreSpecial24	Jiquani's Soul Core of Munitions	Jiquanis Seelenkern der Munition
+Metadata/Items/SoulCores/SoulCoreSpecial25	Jiquani's Soul Core of Snares	Jiquanis Seelenkern der Falle
+Metadata/Items/SoulCores/SoulCoreSpecial26	Jiquani's Soul Core of Abundance	Jiquanis Seelenkern der Fülle
+Metadata/Items/SoulCores/SoulCoreSpecial27	Jiquani's Soul Core of Squalls	Jiquanis Seelenkern der Sturmböen
+Metadata/Items/SoulCores/SoulCoreSpecial28	Jiquani's Soul Core of Thundering	Jiquanis Seelenkern des Donners
+Metadata/Items/SoulCores/SoulCoreSpecial29	Atziri's Soul Core of Devotion	Atziris Seelenkern der Hingabe
+Metadata/Items/SoulCores/SoulCoreSpecial3	Topotante's Soul Core of Dampening	Topotantes Seelenkern der Dämpfung
+Metadata/Items/SoulCores/SoulCoreSpecial30	Atziri's Soul Core of Vitality	Atziris Seelenkern der Vitalität
+Metadata/Items/SoulCores/SoulCoreSpecial31	Atziri's Soul Core of Alacrity	Atziris Seelenkern der Schnelligkeit
+Metadata/Items/SoulCores/SoulCoreSpecial32	Atziri's Soul Core of Inoculation	Atziris Seelenkern der Immunisierung
+Metadata/Items/SoulCores/SoulCoreSpecial4	Atmohua's Soul Core of Retreat	Atmohuas Seelenkern des Rückzugs
+Metadata/Items/SoulCores/SoulCoreSpecial5	Quipolatl's Soul Core of Flow	Quipolatls Seelenkern des Flusses
+Metadata/Items/SoulCores/SoulCoreSpecial6	Tzamoto's Soul Core of Ferocity	Tzamotos Seelenkern der Wildheit
+Metadata/Items/SoulCores/SoulCoreSpecial7	Uromoti's Soul Core of Attenuation	Uromotis Seelenkern der Abschwächung
+Metadata/Items/SoulCores/SoulCoreSpecial8	Opiloti's Soul Core of Assault	Opilotis Seelenkern Kern des Angriffs
+Metadata/Items/SoulCores/SoulCoreSpecial9	Guatelitzi's Soul Core of Endurance	Guatelitzis Seelenkern des Widerstands
+Metadata/Items/SoulCores/SoulCoreSpeed	Soul Core of Quipolatl	Seelenkern von Quipolatl
+Metadata/Items/SoulCores/SoulCoreStrength	Soul Core of Atmohua	Seelenkern von Atmohua
+Metadata/Items/SoulCores/SoulCoreVision	Soul Core of Vizoma	Seelenkern von Vizoma
+Metadata/Items/SoulCores/TalismanBear	Bear Idol	Bären-Götze
+Metadata/Items/SoulCores/TalismanBoar	Boar Idol	Eber-Götze
+Metadata/Items/SoulCores/TalismanCat	Cat Idol	Katzen-Götze
+Metadata/Items/SoulCores/TalismanFox	Fox Idol	Fuchs-Götze
+Metadata/Items/SoulCores/TalismanMonkey	Primate Idol	Primaten-Götze
+Metadata/Items/SoulCores/TalismanOwl	Owl Idol	Eulen-Götze
+Metadata/Items/SoulCores/TalismanOx	Ox Idol	Ochsen-Götze
+Metadata/Items/SoulCores/TalismanRabbit	Rabbit Idol	Hasen-Götze
+Metadata/Items/SoulCores/TalismanSnake	Snake Idol	Schlangen-Götze
+Metadata/Items/SoulCores/TalismanSpecial1	Idol of Sirrius	Götze von Sirrius
+Metadata/Items/SoulCores/TalismanSpecial2	Idol of Thruldana	Götze von Thruldana
+Metadata/Items/SoulCores/TalismanSpecial3	Idol of Grold	Götze von Grold
+Metadata/Items/SoulCores/TalismanSpecial4	Idol of Eeshta	Götze von Eeshta
+Metadata/Items/SoulCores/TalismanSpecial5	Idol of Egrin	Götze von Egrin
+Metadata/Items/SoulCores/TalismanSpecial6	Idol of Maxarius	Götze von Maxarius
+Metadata/Items/SoulCores/TalismanSpecial7	Idol of Ralakesh	Götze von Ralakesh
+Metadata/Items/SoulCores/TalismanStag	Stag Idol	Hirsch-Götze
+Metadata/Items/SoulCores/TalismanWolf	Wolf Idol	Wolf-Götze
+Metadata/Items/SoulCores/TecrodsGaze	Tecrod's Gaze	Tecrods Blick
+Metadata/Items/SoulCores/ThesisOfBlood	Guatelitzi's Thesis	Guatelitzis These
+Metadata/Items/SoulCores/ThesisOfExperiments	Quipolatl's Thesis	Quipolatls These
+Metadata/Items/SoulCores/ThesisOfSacrifice	Citaqualotl's Thesis	Citaqualotls These
+Metadata/Items/SoulCores/ThesisOfSouls	Jiquani's Thesis	Jiquanis These
+Metadata/Items/SoulCores/UlamansGaze	Ulaman's Gaze	Ulamans Blick
+Metadata/Items/Ultimatum/TrialmasterKey1	Cowardly Fate	Schicksal des Feiglings
+Metadata/Items/Ultimatum/TrialmasterKey2	Deadly Fate	Schicksal des Todes
+Metadata/Items/Ultimatum/TrialmasterKey3	Victorious Fate	Schicksal des Siegreichen

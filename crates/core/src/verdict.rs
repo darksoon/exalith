@@ -207,6 +207,11 @@ impl PriceRange {
             _ => self.high_ex,
         }
     }
+
+    /// Die grobe Schätzung liegt so weit auseinander, dass der obere Preis geraten ist.
+    pub(crate) fn guessed(&self) -> bool {
+        self.trust == Trust::Low && self.high_ex > self.low_ex * 5.0
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -268,6 +273,8 @@ pub enum VerdictKind {
     Careful,
     /// Nichts für den Build, aber etwas wert.
     Sell,
+    /// Währung und anderes, das die Börse handelt.
+    Trade,
     /// Nichts für den Build und nichts wert.
     Leave,
     /// Nichts für den Build, der Preis ist unbekannt.
@@ -290,6 +297,8 @@ pub enum Hint {
     NotCalculable,
     /// Passt an keinen Platz des Builds.
     NoSlot,
+    /// Die Währungsbörse handelt es, der Preis gilt für den ganzen Stapel.
+    Exchange { amount: u32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

@@ -381,17 +381,23 @@ body.stash .head { padding-bottom: 0; }
 #kinds button span { color: var(--muted); }
 #kinds [aria-pressed="true"] { background: var(--ember); border-color: var(--ember); color: var(--ink); }
 #kinds [aria-pressed="true"] span { color: inherit; }
-#items { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
-#items > li { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 6px 32px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-#items h3 { font-size: 20px; overflow-wrap: anywhere; }
-#items p { color: var(--muted); font-size: 16px; }
-#items b { font-weight: 600; }
-#items .worth { text-align: right; }
-#items .worth b { color: var(--ember); font-size: 19px; }
-#items .use b { color: var(--good); }
-#items p.up { color: var(--good); }
-#items p.down { color: var(--warn); }
-#items details ul { margin: 6px 0 0; padding-left: 18px; font-size: 16px; }
+#items h3 { margin: 30px 0 12px; font-size: 22px; }
+#items h3 span { color: var(--muted); font: 500 16px/1 "Barlow SC", sans-serif; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.cards > li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px 14px; align-content: start; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.cards > li.good { border-color: var(--good); }
+.cards .art { position: relative; height: 84px; display: grid; place-items: center; background: var(--bg); border-radius: 8px; }
+.cards .art img { max-width: 72px; max-height: 76px; }
+.cards .amount { position: absolute; left: 6px; top: 3px; font-size: 16px; font-weight: 600; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.cards h4 { margin: 0; font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.cards p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.35; }
+.cards .price { display: block; margin-top: 3px; color: var(--ember); font-size: 18px; font-weight: 600; }
+.cards .tips, .cards details { grid-column: 1 / -1; }
+.cards .tips { border-top: 1px solid var(--line); padding-top: 9px; }
+.cards .tips b { color: var(--text); font-weight: 600; }
+.cards p.up { color: var(--good); }
+.cards p.down { color: var(--warn); }
+#items details ul { margin: 6px 0 0; padding-left: 18px; font-size: 15px; }
 #none { margin-top: 18px; }
 #connection { padding-bottom: 80px; }
 #steps p, #steps ol { margin-top: 12px; }
@@ -399,6 +405,8 @@ body.stash .head { padding-bottom: 0; }
 #key-box { margin-top: 20px; max-width: 640px; }
 #connection .actions { margin-top: 24px; max-width: none; }
 #connection .actions + .small { margin-top: 18px; }
-@media (max-width: 760px) { #items > li { grid-template-columns: 1fr; } #items .worth { text-align: left; } #find, #sort { flex: 1 1 160px; } }
+@media (max-width: 1000px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { #find, #sort { flex: 1 1 160px; } }
 @media (max-width: 480px) { .head, .plain { padding-top: 176px; } }
 .offline { padding: 48px 24px; text-align: center; }

@@ -175,6 +175,10 @@ pub struct Stats {
     pub str: f64,
     pub dex: f64,
     pub int: f64,
+    /// The highest requirement of all worn items and gems (0 when not calculated).
+    pub need_str: f64,
+    pub need_dex: f64,
+    pub need_int: f64,
 }
 
 /// Defences of the build as saved.
@@ -222,6 +226,10 @@ pub struct SlotCompare {
     pub replaced: Option<String>,
     /// The build with the new item.
     pub stats: Stats,
+    /// Strength, dexterity and intelligence the item gives itself.
+    pub own: [f64; 3],
+    /// What the item itself requires in this slot, with every multiplier.
+    pub needs: [f64; 3],
 }
 
 /// An item against the build's own gear.
@@ -573,6 +581,11 @@ impl Engine {
     /// An item (game text, English) in each slot of the build it fits.
     pub fn item(&self, text: &str) -> Result<ItemCompare, Error> {
         self.ask("item", text)
+    }
+
+    /// The build with nothing in `slot`.
+    pub fn without(&self, slot: &str) -> Result<Stats, Error> {
+        self.ask("without", slot)
     }
 
     /// Passive power: each unallocated node up to `max_depth` points away on its own,

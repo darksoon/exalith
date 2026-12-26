@@ -26,6 +26,8 @@ pub struct PriceView {
     quick: String,
     patient: String,
     rough: bool,
+    /// Ein Kurs, keine Spanne.
+    single: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -177,6 +179,7 @@ impl PriceView {
             quick,
             patient,
             rough: p.trust == Trust::Low,
+            single: (p.low_ex - p.high_ex).abs() < f64::EPSILON,
         }
     }
 }
@@ -322,6 +325,19 @@ pub struct ProfileView {
     sheet: Vec<Fact>,
 }
 
+/// Kaufvorschläge im Spiel: dieselbe Suche wie im Planer.
+#[derive(Debug, Clone, Serialize)]
+pub struct ShopView {
+    /// Das meiste Upgrade fürs Geld zuerst.
+    pub found: Vec<SuggestionView>,
+    /// Welcher Platz gerade geprüft wird.
+    pub searching: Option<String>,
+    /// Es wurde schon gesucht.
+    pub done: bool,
+    pub problem: Option<String>,
+    pub budget: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct AdvisorView {
     pub who: Option<String>,
@@ -337,6 +353,9 @@ pub struct AdvisorView {
     pub guide: Vec<Fact>,
     /// Was aus der Kiste jetzt oder bald ins Spiel gehört.
     pub stash: Vec<Fact>,
+    pub shop: ShopView,
+    /// Was aus der Kiste verkauft werden sollte, das Wertvollste zuerst.
+    pub sell: Vec<Fact>,
     pub profile: Option<ProfileView>,
 }
 
@@ -574,6 +593,10 @@ pub struct KeptView {
     kind: Option<VerdictKind>,
     /// Bringt im Build etwas. `None`: noch nicht gerechnet oder kein Build.
     keep: Option<bool>,
+    /// Tauschware: wie viele es sind.
+    amount: Option<u32>,
+    /// `281 Stück, je 1 Exalted`.
+    piece: Option<String>,
     /// Passt an keinen Platz oder lässt sich nicht berechnen.
     no_slot: bool,
     slot: Option<String>,
@@ -586,6 +609,10 @@ pub struct KeptView {
     trend: Option<Line>,
     /// Der eigene Preis, wenn das Item zum Verkauf steht.
     asking: Option<String>,
+    /// Zu welchem Preis verkaufen und was dafür zu tun ist.
+    sell: Option<Fact>,
+    #[serde(skip)]
+    pub sell_ex: f64,
     #[serde(skip)]
     order: (u8, u32, f64),
 }
@@ -606,6 +633,8 @@ impl KeptView {
             name,
             lines: label.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
             kind,
+            amount: kept.stack().map(|(_, n)| n),
+            piece: None,
             keep: fits.map(|_| better),
             no_slot: fits.is_some_and(<[Fit]>::is_empty),
             slot: verdict.as_ref().and_then(|v| slot(v, lang)),
@@ -615,6 +644,8 @@ impl KeptView {
             no_price: false,
             trend: None,
             asking: kept.offer.as_ref().map(|o| text::asking(o, lang)),
+            sell: None,
+            sell_ex: 0.0,
             order: (u8::from(!better), later, -score),
         })
     }
@@ -623,12 +654,37 @@ impl KeptView {
     pub fn with_price(mut self, kept: &Kept, league: &str, lang: Lang) -> Self {
         let worth = kept.worth(league);
         self.price = worth.and_then(|w| w.range.as_ref()).map(|p| PriceView::new(p, lang));
+        self.piece = worth
+            .and_then(|w| w.range.as_ref())
+            .zip(self.amount)
+            .map(|(p, n)| text::piece(p, n, lang));
         self.no_price = worth.is_some_and(|w| w.range.is_none());
         self.trend = kept.trend(league).map(|t| Line {
             text: text::trend(t, lang),
             good: t.0 > 0.0,
         });
         self
+    }
+
+    /// Dazu der Rat zum Verkaufen. Was der Build selbst braucht, bleibt.
+    pub fn with_sale(mut self, kept: &Kept, league: &str, worth_from_ex: f64, lang: Lang) -> Self {
+        let spare = kept.offer.is_some() || self.keep == Some(false);
+        let now = exalith_core::stash::now();
+        if let Some(sale) = kept.sale(league, now, worth_from_ex).filter(|_| spare) {
+            let (value, rest) = text::sale(&sale, kept.offer.as_ref(), lang);
+            self.sell_ex = sale.at_ex;
+            self.sell = Some(Fact {
+                label: self.name.clone(),
+                value,
+                rest,
+            });
+        }
+        self
+    }
+
+    /// Eine Zeile für den Berater, wenn das Item verkauft werden sollte.
+    pub fn sell(&self) -> Option<Fact> {
+        self.sell.clone()
     }
 
     /// Erst was sofort hilft, dann was mit der Stufe kommt, dann der Rest.
@@ -644,7 +700,10 @@ impl KeptView {
         let slot = self.slot.as_ref()?;
         Some(Fact {
             label: format!("{slot}: {}", self.name),
-            value: self.when.clone().unwrap_or_else(|| text::wear_now(lang)),
+            value: self
+                .when
+                .clone()
+                .unwrap_or_else(|| text::wear_now(self.kind == Some(VerdictKind::Careful), lang)),
             rest: self
                 .reasons
                 .iter()

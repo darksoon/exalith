@@ -25,7 +25,7 @@ use exalith_core::files;
 use exalith_core::guide::{Ahead, Guide, Stages, planner_dir};
 use exalith_core::listing::Offer;
 use exalith_core::log::{self, Log, Place};
-use exalith_core::planner::{SLOTS, Step, plan};
+use exalith_core::planner::{SLOTS, Step, Suggestion, plan};
 use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
 use exalith_core::stash::{Added, Kept, Stash};
@@ -40,8 +40,8 @@ use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
 use crate::view::{
-    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, ProfileView, RatingView, StashView,
-    SuggestionView, guide_next,
+    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, ProfileView, RatingView, ShopView,
+    StashView, SuggestionView, guide_next,
 };
 
 /// Wer auf eine Antwort wartet. Jedes Fenster hat sein eigenes Ereignis: sonst hörten beide mit.
@@ -117,6 +117,17 @@ enum LogState {
     Reading,
 }
 
+/// Was die letzte Suche nach Upgrades gefunden hat, für den Berater im Spiel.
+#[derive(Default)]
+struct Shop {
+    /// Der Schalter der Suche, die hier eintragen darf.
+    run: Option<Arc<AtomicBool>>,
+    found: Vec<Suggestion>,
+    searching: Option<String>,
+    done: bool,
+    problem: Option<String>,
+}
+
 struct App {
     path: PathBuf,
     settings: Mutex<Settings>,
@@ -132,6 +143,7 @@ struct App {
     /// Dasselbe für eingefügten Text.
     testing: Mutex<Option<Ask>>,
     planning: Mutex<Option<Arc<AtomicBool>>>,
+    shop: Mutex<Shop>,
     /// Holt gerade Preise für die Kiste. Der Schalter bricht ab.
     pricing: Mutex<Option<Arc<AtomicBool>>>,
     pricing_error: Mutex<Option<String>>,
@@ -220,6 +232,7 @@ impl App {
             self.stop_check(Asker::Main, None);
             renew(&self.searching);
             cancel_plan(self);
+            *lock(&self.shop) = Shop::default();
             *lock(&self.market) = Arc::new(new);
             // Wer noch auf eine Antwort wartet, soll wissen, dass keine mehr kommt.
             let _ = handle.emit("stopped", ());
@@ -360,6 +373,8 @@ fn use_build(
         s.save(&app.path)?;
     }
     lock(&app.build).clone_from(&new);
+    // Gesucht wurde für den alten Build.
+    *lock(&app.shop) = Shop::default();
     *lock(&app.build_error) = None;
     app.load(new.clone());
     advise(handle, new);
@@ -681,7 +696,8 @@ fn stash_of(app: &App) -> Vec<KeptView> {
     let fits = lock(&app.stash_fits).clone();
     let views = items.iter().filter_map(|k| {
         let fits = fits.get(&k.id).map(Vec::as_slice);
-        Some(KeptView::new(k, fits, rules, level, lang)?.with_price(k, &league, lang))
+        let view = KeptView::new(k, fits, rules, level, lang)?.with_price(k, &league, lang);
+        Some(view.with_sale(k, &league, rules.worth_selling_ex, lang))
     });
     let mut list: Vec<KeptView> = views.collect();
     KeptView::sort(&mut list);
@@ -718,7 +734,7 @@ fn keep(handle: &AppHandle, app: &App, item: &str) -> Result<(Added, Option<Kept
     let (added, kept) = {
         let mut stash = lock(&app.stash);
         let added = stash.add(item)?;
-        if added == Added::New {
+        if matches!(added, Added::New | Added::Counted) {
             save_stash(app, &stash);
         }
         let kept = stash.find(item).cloned();
@@ -836,9 +852,9 @@ fn hide_card(handle: AppHandle, app: State<'_, App>, nr: Option<u32>) -> tauri::
 
 #[tauri::command(async)]
 fn advisor(app: State<'_, App>) -> AdvisorView {
-    let (lang, rules) = {
+    let (lang, rules, budget) = {
         let s = lock(&app.settings);
-        (s.lang, s.rules())
+        (s.lang, s.rules(), s.budget_divine)
     };
     let (who, level) = match &*lock(&app.build) {
         Some(b) => (Some(text::who(&b.class, b.level, lang)), b.level),
@@ -846,6 +862,18 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
     };
     let next = guide_now(&app).and_then(|(_, _, ahead)| ahead);
     let stash = stash_of(&app);
+    let mut selling: Vec<_> = stash.iter().filter_map(|k| Some((k.sell_ex, k.sell()?))).collect();
+    selling.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let shop = {
+        let s = lock(&app.shop);
+        ShopView {
+            found: s.found.iter().take(3).map(|f| SuggestionView::new(f, lang)).collect(),
+            searching: s.searching.clone(),
+            done: s.done,
+            problem: s.problem.clone(),
+            budget: text::budget(budget, lang),
+        }
+    };
     let a = lock(&app.advisor);
     let place = lock(&app.place).too_high().map(|p| text::too_high(p, lang));
     AdvisorView {
@@ -859,6 +887,8 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
         pending: a.pending,
         guide: next.map(|a| guide_next(&a, lang)).unwrap_or_default(),
         stash: stash.iter().filter_map(|k| k.next(lang)).take(3).collect(),
+        shop,
+        sell: selling.into_iter().map(|(_, fact)| fact).take(3).collect(),
         advice: a.ideas.as_ref().map(|i| AdviceView::new(i, rules, lang)),
         profile: a.profile.as_ref().map(|p| ProfileView::new(p, lang)),
     }
@@ -1053,6 +1083,12 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
     if let Some(old) = lock(&app.planning).replace(Arc::clone(&cancel)) {
         old.store(true, Ordering::Relaxed);
     }
+    *lock(&app.shop) = Shop {
+        run: Some(Arc::clone(&cancel)),
+        searching: Some(String::new()),
+        ..Shop::default()
+    };
+    let _ = handle.emit("advisor", ());
     // Eigener Thread mit eigener Rechnung: die Taste im Spiel soll währenddessen weiter gehen.
     std::thread::Builder::new()
         .name("planer".into())
@@ -1063,6 +1099,18 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
                 if !cancel.load(Ordering::Relaxed) {
                     let _ = handle.emit_to("main", "plan", e);
                 }
+            };
+            let note = |change: &dyn Fn(&mut Shop)| {
+                {
+                    let app = handle.state::<App>();
+                    let mut shop = lock(&app.shop);
+                    // Neuer Build oder neue Suche: hier gehört nichts mehr hinein.
+                    if !shop.run.as_ref().is_some_and(|run| Arc::ptr_eq(run, &cancel)) {
+                        return;
+                    }
+                    change(&mut shop);
+                }
+                let _ = handle.emit("advisor", ());
             };
             let mut index = 0;
             let done = Character::new(build).and_then(|c| {
@@ -1076,19 +1124,38 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
                     |step| match step {
                         Step::Searching(slot) => {
                             index += 1;
+                            note(&|s| s.searching = Some(text::slot(slot, lang)));
                             send(PlanEvent::Searching {
                                 slot: text::slot(slot, lang),
                                 index,
                                 total: SLOTS.len(),
                             });
                         }
-                        Step::Found(s) => send(PlanEvent::Found {
-                            suggestion: Box::new(SuggestionView::new(s, lang)),
-                        }),
+                        Step::Found(s) => {
+                            note(&|shop| {
+                                shop.found.push(s.clone());
+                                shop.found
+                                    .sort_by(|a, b| b.score_per_divine.total_cmp(&a.score_per_divine));
+                            });
+                            send(PlanEvent::Found {
+                                suggestion: Box::new(SuggestionView::new(s, lang)),
+                            });
+                        }
                     },
                 )
             });
             return_memory();
+            let stopped = cancel.load(Ordering::Relaxed);
+            let problem = match &done {
+                Ok(p) => p.skipped.iter().find_map(|s| s.error.as_ref()),
+                Err(e) => Some(e),
+            };
+            let problem = problem.filter(|_| !stopped).map(|e| text::problem(e, lang));
+            note(&|s| {
+                s.searching = None;
+                s.done = !stopped;
+                s.problem.clone_from(&problem);
+            });
             send(match done {
                 Ok(p) => PlanEvent::Done {
                     problem: p
@@ -1537,6 +1604,7 @@ fn main() {
                 checking: Mutex::default(),
                 testing: Mutex::default(),
                 planning: Mutex::default(),
+                shop: Mutex::default(),
                 pricing: Mutex::default(),
                 pricing_error: Mutex::default(),
                 searching: Mutex::default(),
