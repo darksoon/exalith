@@ -12,6 +12,7 @@ const SEPARATOR: &str = "--------";
 #[derive(Debug, Clone, PartialEq)]
 pub struct Offer {
     pub id: String,
+    pub seller: String,
     pub name: String,
     pub base: String,
     pub price: Price,
@@ -41,6 +42,7 @@ pub fn offer(v: &Value) -> Option<Offer> {
     } = copied(v)?;
     Some(Offer {
         id: v["id"].as_str().unwrap_or_default().to_owned(),
+        seller: v["listing"]["account"]["name"].as_str().unwrap_or_default().to_owned(),
         name,
         base,
         price,

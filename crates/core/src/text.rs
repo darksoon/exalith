@@ -257,6 +257,13 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
             Lang::De => format!("Braucht Stufe {level}"),
             Lang::En => format!("Requires level {level}"),
         },
+        Reason::Uncounted { line } => {
+            let line = mod_line(line, lang);
+            match lang {
+                Lang::De => format!("Nicht mitgerechnet, was du verlierst: „{line}“"),
+                Lang::En => format!("Not counted, but you lose it: “{line}”"),
+            }
+        }
         Reason::NeedsAttribute { attribute, missing } => {
             let name = match attribute {
                 Attribute::Strength => lang.pick("Stärke", "Strength"),

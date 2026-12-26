@@ -11,7 +11,7 @@ use exalith_core::search::Found;
 use exalith_core::stash::{Added, Kept};
 use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Element, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::cloud::CloudView;
 
@@ -173,7 +173,7 @@ pub struct SuggestionView {
     lines: Vec<String>,
     /// Danach wird sortiert.
     value: f64,
-    url: String,
+    offer: OfferLink,
 }
 
 impl PriceView {
@@ -202,6 +202,16 @@ pub struct StashView {
     pub site: CloudView,
 }
 
+/// Genug, um ein Angebot auf der Handelsseite wiederzufinden.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OfferLink {
+    pub seller: String,
+    /// Englisch, wie die Handelsseite ihn kennt.
+    pub base: String,
+    /// Die ganze Suche, falls der Verkäufer fehlt.
+    pub search: String,
+}
+
 impl SuggestionView {
     pub fn new(s: &Suggestion, lang: Lang) -> Self {
         let base = text::base_name(&s.base, lang);
@@ -218,7 +228,11 @@ impl SuggestionView {
             reasons: lines(&s.verdict.reasons, lang),
             lines: s.lines.iter().map(|l| text::mod_line(l, lang)).collect(),
             value: s.score_per_divine,
-            url: s.url.clone(),
+            offer: OfferLink {
+                seller: s.seller.clone(),
+                base: s.base.clone(),
+                search: s.url.clone(),
+            },
         }
     }
 }

@@ -251,12 +251,16 @@ pub enum Reason {
     Speed {
         change: f64,
     },
+    /// Das kann das alte Item, und keine Zahl hier enthält es.
+    Uncounted {
+        line: String,
+    },
 }
 
 impl Reason {
     pub fn is_good(&self) -> bool {
         match *self {
-            Self::NeedsLevel { .. } | Self::NeedsAttribute { .. } => false,
+            Self::NeedsLevel { .. } | Self::NeedsAttribute { .. } | Self::Uncounted { .. } => false,
             Self::Damage { pct } | Self::Survival { pct } => pct > 0.0,
             Self::Resist { from, to, .. } => to > from,
             Self::Spirit { change } | Self::Speed { change } => change > 0.0,
@@ -325,6 +329,8 @@ pub struct Fit {
     pub change: Change,
     /// Was zum Tragen fehlt: Stufe oder Attribute.
     pub missing: Vec<Reason>,
+    /// Was der Vergleich am alten Item übersieht.
+    pub uncounted: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -354,7 +360,10 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
     let score = best.map(|f| f.change.score(rules.goal, rules.phase));
     let upgrade = score.is_some_and(|s| s >= UPGRADE_FROM);
     let warnings: Vec<Reason> = best
-        .map(|f| [f.missing.clone(), f.change.warnings()].concat())
+        .map(|f| {
+            let uncounted = f.uncounted.clone().map(|line| Reason::Uncounted { line });
+            [f.missing.clone(), uncounted.into_iter().collect(), f.change.warnings()].concat()
+        })
         .unwrap_or_default();
 
     let kind = match (upgrade, price) {
@@ -419,6 +428,7 @@ mod tests {
             replaces: Some("Alt".into()),
             change: Change::between(&old, &new),
             missing: Vec::new(),
+            uncounted: None,
         }
     }
 
@@ -481,8 +491,22 @@ mod tests {
             replaces: None,
             change: Change::between(&old, &new),
             missing: Vec::new(),
+            uncounted: None,
         };
         assert_eq!(judge(Some(&[f]), None, Rules::default()).kind, VerdictKind::Wear);
+    }
+
+    #[test]
+    fn an_upgrade_that_costs_an_uncounted_effect_has_a_catch() {
+        let line = "Recover 25% of Missing Life before being Hit by an Enemy".to_owned();
+        let f = Fit {
+            uncounted: Some(line.clone()),
+            ..fit(|s| s.ehp = 2600.0)
+        };
+        let v = judge(Some(&[f]), None, Rules::default());
+        assert_eq!(v.kind, VerdictKind::Careful);
+        assert_eq!(v.reasons[0], Reason::Uncounted { line });
+        assert!(v.reasons[1].is_good());
     }
 
     #[test]

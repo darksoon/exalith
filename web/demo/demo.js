@@ -124,6 +124,10 @@
     async open_trade() {
       parent.postMessage({ demo: "trade" }, location.origin);
     },
+    async open_offer() {
+      parent.postMessage({ demo: "trade" }, location.origin);
+      return true;
+    },
   };
   // Karte und Berater sind in der App eigene Fenster, hier eigene Rahmen.
   for (const name of ["card", "advisor"]) {

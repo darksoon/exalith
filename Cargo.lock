@@ -1027,6 +1027,7 @@ dependencies = [
 name = "exalith-core"
 version = "0.1.5"
 dependencies = [
+ "base64 0.22.1",
  "directories",
  "flate2",
  "serde",

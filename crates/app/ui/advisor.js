@@ -13,7 +13,7 @@ function hide() {
 const act = {
   search: () => core.invoke("start_plan"),
   stop: () => core.invoke("stop_plan"),
-  offer: (url) => core.invoke("open_trade", { url }),
+  offer: (offer) => core.invoke("open_offer", { offer }),
 };
 
 async function draw() {

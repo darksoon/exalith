@@ -230,6 +230,8 @@ pub struct SlotCompare {
     pub own: [f64; 3],
     /// What the item itself requires in this slot, with every multiplier.
     pub needs: [f64; 3],
+    /// Lines of the replaced unique that Path of Building leaves out of every number.
+    pub uncounted: Vec<String>,
 }
 
 /// An item against the build's own gear.

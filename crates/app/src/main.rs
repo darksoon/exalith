@@ -40,8 +40,8 @@ use tauri_plugin_opener::OpenerExt as _;
 
 use crate::settings::Settings;
 use crate::view::{
-    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, ProfileView, RatingView, ShopView,
-    StashView, SuggestionView, guide_next,
+    AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, OfferLink, ProfileView, RatingView,
+    ShopView, StashView, SuggestionView, guide_next,
 };
 
 /// Wer auf eine Antwort wartet. Jedes Fenster hat sein eigenes Ereignis: sonst hörten beide mit.
@@ -1054,6 +1054,22 @@ fn open_trade(handle: AppHandle, url: String) -> Result<(), String> {
     handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Öffnet genau dieses Angebot. `false`: es ist inzwischen weg.
+#[tauri::command]
+async fn open_offer(handle: AppHandle, offer: OfferLink) -> Result<bool, String> {
+    let market = Arc::clone(&lock(&handle.state::<App>().market));
+    let url = tauri::async_runtime::spawn_blocking(move || {
+        if offer.seller.is_empty() {
+            return Some(offer.search);
+        }
+        market.offer_url(&offer.seller, &offer.base, &AtomicBool::new(false))
+    });
+    let Some(url) = url.await.map_err(|e| e.to_string())? else {
+        return Ok(false);
+    };
+    open_trade(handle, url).map(|()| true)
+}
+
 #[derive(Clone, Serialize)]
 #[serde(tag = "step", rename_all = "snake_case")]
 enum PlanEvent {
@@ -1575,6 +1591,7 @@ fn main() {
             suggest_stats,
             find_offers,
             open_trade,
+            open_offer,
             start_plan,
             stop_plan,
             update::find_update,

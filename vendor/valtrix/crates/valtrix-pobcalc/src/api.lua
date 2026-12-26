@@ -360,6 +360,21 @@ local function lost_offhand(item, slotName)
 	if ok and not fits then return off end
 end
 
+-- Added for Exalith: what a unique does that no number here contains. Rares are left out:
+-- nobody wears one for a line Path of Building does not know.
+local function uncounted(item)
+	local out = {}
+	if not item or item.rarity ~= "UNIQUE" and item.rarity ~= "RELIC" then return out end
+	for _, list in ipairs({ item.implicitModLines, item.explicitModLines }) do
+		for _, m in ipairs(list or {}) do
+			if m.extra and item:CheckModLineVariant(m) then
+				out[#out + 1] = plain(m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line)
+			end
+		end
+	end
+	return out
+end
+
 -- An item (game text) in each slot it fits, against what is there now.
 function VX.item(text)
 	local item = new("Item"):Item(text)
@@ -389,6 +404,7 @@ function VX.item(text)
 					stats = snap(o),
 					own = { own.Str, own.Dex, own.Int },
 					needs = { need("Str"), need("Dex"), need("Int") },
+					uncounted = uncounted(current),
 				}
 			end
 		end

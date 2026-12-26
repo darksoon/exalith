@@ -1,6 +1,6 @@
 import { setLang, t } from "./i18n.js";
 import { drawMarket, resetRatings } from "./market.js";
-import { character, comparison } from "./advice.js";
+import { character, comparison, offerButton } from "./advice.js";
 import { drawGuide } from "./guide.js";
 import { card, el, reasons } from "./render.js";
 import { drawStash } from "./stash.js";
@@ -193,7 +193,7 @@ $("plan-form").onchange = async (e) => {
 };
 
 function pick(s) {
-  const trade = el("button", { className: "quiet", type: "button", textContent: t("trade"), onclick: () => core.invoke("open_trade", { url: s.url }) });
+  const trade = offerButton(t("trade"), "quiet", () => core.invoke("open_offer", { offer: s.offer }));
   return el("li", { className: "pick" },
     el("div", {},
       el("p", { className: "where", textContent: s.slot }),

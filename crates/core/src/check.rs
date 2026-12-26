@@ -2,10 +2,14 @@
 //! Thread mit [`crate::STACK_SIZE`] benutzen.
 
 use std::collections::{HashMap, HashSet};
+use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use flate2::{Compression, GzBuilder};
 use serde_json::{Value, json};
 pub use valtrix_pobcalc::TreeFit;
 use valtrix_pobcalc::{Engine, GroupCalc, SlotCompare, Stats};
@@ -215,6 +219,21 @@ impl Market {
         Ok(ids.iter().filter_map(|id| known.remove(id.as_str())).collect())
     }
 
+    /// Führt zu genau diesem Angebot. `None`: es ist inzwischen weg. Nachgesehen wird das nur, wenn
+    /// gerade eine Anfrage frei ist, sonst entsteht die Adresse ohne die Handelsseite.
+    pub fn offer_url(&self, seller: &str, base: &str, cancel: &AtomicBool) -> Option<String> {
+        let query = seller_query(seller, base);
+        if self.checks_left() > 0 {
+            let body = json!({ "query": query, "sort": { "price": "asc" } });
+            match self.hits(&body, true, cancel) {
+                Ok((_, hits)) if hits.total == 0 => return None,
+                Ok((_, hits)) => return Some(self.url(&hits.query_id)),
+                Err(e) => tracing::warn!("Angebot: {e}"),
+            }
+        }
+        Some(self.url(&query_id(&query)))
+    }
+
     /// Dieselbe Suche auf der Handelsseite.
     pub fn url(&self, query_id: &str) -> String {
         format!(
@@ -322,6 +341,27 @@ impl Market {
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
         }))
     }
+}
+
+/// Die Handelsseite kennt keine Adresse für ein einzelnes Item, also die Suche nach dieser Basis bei
+/// diesem Verkäufer.
+fn seller_query(seller: &str, base: &str) -> Value {
+    json!({
+        "filters": { "trade_filters": { "filters": { "account": { "input": seller } } } },
+        "status": { "option": "securable" },
+        "type": base,
+    })
+}
+
+/// Die Kennung in der Adresse einer Suche ist die gepackte Suche selbst.
+fn query_id(query: &Value) -> String {
+    const UNIX: u8 = 3;
+    let mut packed = GzBuilder::new()
+        .operating_system(UNIX)
+        .write(Vec::new(), Compression::default());
+    // In den Speicher zu schreiben kann nicht scheitern.
+    let _ = packed.write_all(query.to_string().as_bytes());
+    URL_SAFE_NO_PAD.encode(packed.finish().unwrap_or_default())
 }
 
 /// Name und Menge, wenn die Währungsbörse es handelt: Währung, Runen, Essenzen, Fragmente.
@@ -463,6 +503,8 @@ impl Character {
             .map(|s| Fit {
                 change: Change::between(&compared.base, &s.stats),
                 missing: missing(needs, self.build.level, &compared.base, &s),
+                // Zwei Wörter sind Zierde wie „Extra blood“.
+                uncounted: s.uncounted.into_iter().find(|l| l.split(' ').count() > 2),
                 slot: s.slot,
                 replaces: s.replaced,
             })
@@ -622,6 +664,10 @@ mod stub;
 #[cfg(test)]
 mod tests {
     use super::stub::{Canned, StubServer};
+    use std::io::Read as _;
+
+    use flate2::read::GzDecoder;
+
     use super::*;
 
     /// Gemeldet am 25.12.2026: 93 statt 65 Exalted, weil auch die Stärke so hoch sein musste.
@@ -732,5 +778,38 @@ mod tests {
         let asked = market.with_league("Hardcore").asked(&body);
         assert_eq!(asked["query"]["status"]["option"], "available");
         assert_eq!(asked["sort"], body["sort"]);
+    }
+
+    /// Von der Handelsseite selbst vergeben (26.12.2026).
+    #[test]
+    fn the_id_of_a_search_holds_the_same_as_the_one_from_the_trade_site() {
+        let unpacked = |id: &str| {
+            let mut out = String::new();
+            let packed = URL_SAFE_NO_PAD.decode(id).unwrap();
+            GzDecoder::new(packed.as_slice()).read_to_string(&mut out).unwrap();
+            serde_json::from_str::<Value>(&out).unwrap()
+        };
+        for (seller, base, id) in [
+            (
+                "Exalith#0000",
+                "Ornate Mitts",
+                "H4sIAAAAAAAAA02KMQrDQAwEvxKUNkXq9CmNnxCUs4wFx91xWkGM8d8tp_JUw-xuNGuGdKPXRug8yecSLsopVS84VUvzEHr_OCuW-zOgPXiQgeH_f23QWuJlkrzzNwvFjrVJtLEXhtwGBYz2A51stDOEAAAA",
+            ),
+            (
+                "Jemand#1234",
+                "Pearlescent Amulet",
+                "H4sIAAAAAAAAA02Kuw4CMQwEfwWZloZHRUdLxR8gk1ukSDknStYFOt2_Y6huq9HsLPLOhehDrouw64TnRmxQU6pu_GG25gFyx6w27Y-n80XW2EEGlf7Pa2OuFtFA8q6vAomfn4ZwD2gvGAnG3W32Asr6BfStOyeJAAAA",
+            ),
+            (
+                "Müßiggang#9876",
+                "Prismatic Ring",
+                "H4sIAAAAAAAAA02LvQoCQQyEX0Via3GVf-8giLUgMZddAmd22U0KOe7dzVndFMPHN8wMSSbj1uE6gzUc-bURG0Si4morilYPgNvThyHR2mOSnFHz_nI-HWGJHKAbmv-_pZoUjUdn8obviSF2-1YOd2_SP2hCu4dohuUHrFUPZJIAAAA",
+            ),
+        ] {
+            let own = query_id(&seller_query(seller, base));
+            assert_eq!(unpacked(&own), unpacked(id));
+            // Auch der Kopf mit Betriebssystem und Zeit.
+            assert_eq!(own[..13], id[..13]);
+        }
     }
 }

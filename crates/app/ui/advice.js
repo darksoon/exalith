@@ -84,6 +84,19 @@ const weapon = (p, most) => (p.scaling.length
   ? facts(t("onWeapon"), p.scaling.slice(0, most), { sub: t("onWeaponHint", { weapon: p.weapon }) }) : null);
 const waiting = (key) => el("p", { className: "waiting", textContent: t(key) });
 
+/** Knopf zu genau einem Angebot. Ist es weg, sagt er das. */
+export function offerButton(label, className, open) {
+  const button = el("button", { className, type: "button", textContent: label });
+  button.onclick = async () => {
+    button.disabled = true;
+    button.textContent = t("offerOpening");
+    const there = await open().catch(() => true);
+    button.textContent = there ? label : t("offerGone");
+    button.disabled = !there;
+  };
+  return button;
+}
+
 /** Drei Käufe mit Knopf zum Angebot. Gesucht wird nur, wenn der Spieler es will. */
 function shop(s, act) {
   const busy = s.searching != null;
@@ -93,7 +106,7 @@ function shop(s, act) {
     el("span", {}, el("em", { textContent: one.slot }), one.title, one.base !== one.title ? el("i", { textContent: one.base }) : null),
     el("b", { textContent: one.price }),
     el("small", { textContent: one.reasons.map((r) => r.text).join(", ") }),
-    el("button", { className: "act", type: "button", textContent: t("toOffer"), onclick: () => act.offer(one.url) }));
+    offerButton(t("toOffer"), "act", () => act.offer(one.offer)));
   const status = busy ? t(s.searching ? "shopSearching" : "starting", { slot: s.searching })
     : s.problem ?? (s.done && !s.found.length ? t("planNone") : t("shopBudget", { budget: s.budget }));
   return el("section", { className: "facts shop" },

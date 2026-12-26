@@ -43,6 +43,7 @@ const MAX_SPEED_LOSS: f64 = 10.0;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Suggestion {
     pub slot: String,
+    pub seller: String,
     pub name: String,
     pub base: String,
     pub lines: Vec<String>,
@@ -237,6 +238,7 @@ fn best_for_slot(
         let price_divine = price_ex / ex_per_divine;
         Suggestion {
             slot: slot.to_owned(),
+            seller: o.seller,
             name: o.name,
             base: o.base,
             lines: o.lines,

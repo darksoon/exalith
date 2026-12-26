@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.1.6 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.6_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.6_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.6_amd64.deb` für Debian und Ubuntu.
+
+**Behoben**
+- **„Zum Angebot“ führt jetzt zum richtigen Item:** Bisher öffnete der Knopf die ganze Suche, und man musste das Item selbst finden. Ist es schon verkauft, sagt der Knopf das.
+- **Warnung vor versteckten Verlusten:** Manche Effekte einzigartiger Items rechnet Path of Building nicht mit, etwa die Heilung vor jedem Treffer auf „Dem Schicksal zum Trotz“. Würdest du so ein Item ersetzen, steht jetzt „Vorsicht“ mit dem Effekt dabei.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.6_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.6_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.6_amd64.deb` for Debian and Ubuntu.
+
+**Fixed**
+- **“View offer” now leads to the right item:** the button used to open the whole search and left you to find the item. If it has been sold, the button says so.
+- **A warning about hidden losses:** Path of Building leaves some effects of unique items out of its numbers, such as the recovery before every hit on “Defiance of Destiny”. If you would replace such an item, Exalith now says “Careful” and names the effect.
+
 ## 0.1.5 (Beta)
 
 ### Deutsch
