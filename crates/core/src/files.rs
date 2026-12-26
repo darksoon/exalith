@@ -122,7 +122,12 @@ pub fn save_json(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
     // Andere Nutzer des Rechners geht der Inhalt nichts an.
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    options.open(&tmp)?.write_all(&serde_json::to_vec_pretty(value)?)?;
+    let text = serde_json::to_vec_pretty(value)?;
+    let mut file = options.open(&tmp)?;
+    file.write_all(&text)?;
+    // Ohne das kann nach einem Stromausfall der neue Name auf eine leere Datei zeigen.
+    file.sync_all()?;
+    drop(file);
     std::fs::rename(tmp, path)
 }
 

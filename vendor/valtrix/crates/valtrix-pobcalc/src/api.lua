@@ -330,6 +330,20 @@ function VX.defence()
 	}
 end
 
+-- Added for Exalith: what has to leave the other hand when `item` goes into the main hand.
+local function lost_offhand(item, slotName)
+	if not slotName:match("^Weapon 1") then return end
+	local items = build.itemsTab
+	local offName = slotName:gsub("^Weapon 1", "Weapon 2")
+	local off = items.slots[offName] and items.items[items.slots[offName].selItemId]
+	if not off then return end
+	local set = setmetatable({ [slotName] = { selItemId = -1 } }, { __index = items.activeItemSet })
+	items.items[-1] = item
+	local ok, fits = pcall(items.IsItemValidForSlot, items, off, offName, set)
+	items.items[-1] = nil
+	if ok and not fits then return off end
+end
+
 -- An item (game text) in each slot it fits, against what is there now.
 function VX.item(text)
 	local item = new("Item"):Item(text)
@@ -347,9 +361,13 @@ function VX.item(text)
 			local current = items.items[slot.selItemId]
 			local ok, o = pcall(calcFunc, { repSlotName = slotName, repItem = item }, false)
 			if ok then
+				local names = {}
+				if current then names[1] = plain(current.name) end
+				local off = lost_offhand(item, slotName)
+				if off then names[#names + 1] = plain(off.name) end
 				out.slots[#out.slots + 1] = {
 					slot = slotName,
-					replaced = current and plain(current.name) or nil,
+					replaced = names[1] and table.concat(names, " + ") or nil,
 					stats = snap(o),
 				}
 			end
@@ -806,6 +824,18 @@ function VX.weights(slotName, mode)
 	local slot = items.slots[slotName]
 	if not slot then error("no such slot") end
 	local existing = items.items[slot.selItemId]
+	-- Added for Exalith: an empty second hand takes what goes with the first, or nothing at all.
+	if not existing and slotName:match("^Weapon 2") then
+		local function goes(base)
+			local try = new("Item"):Item("Rarity: RARE\nStat Tester\n" .. base)
+			return try.base and items:IsItemValidForSlot(try, slotName) and try
+		end
+		-- Without an item the search covers every one-handed weapon.
+		if not goes("Wooden Club") then
+			existing = goes("Twig Focus") or goes("Broadhead Quiver") or goes("Splintered Tower Shield")
+			if not existing then return { category = "", weights = {} } end
+		end
+	end
 	local tradeHelpers = LoadModule("Classes/TradeHelpers")
 	local queryStr, category = tradeHelpers.getTradeCategory(slotName, existing)
 	if not category or category == "Jewel" then error("this item type has no weighted search") end

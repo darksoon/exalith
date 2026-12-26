@@ -11,15 +11,15 @@ mod view;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build, BuildError};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
-use exalith_core::check::{Character, CheckError, Market, MarketError, TreeFit, check};
+use exalith_core::check::{Character, CheckError, Checked, Market, MarketError, TreeFit, check};
 use exalith_core::compare::compare;
 use exalith_core::files;
 use exalith_core::guide::{Ahead, Guide, Stages, planner_dir};
@@ -29,8 +29,8 @@ use exalith_core::planner::{SLOTS, Step, plan};
 use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
 use exalith_core::stash::{Added, Kept, Stash};
-use exalith_core::text;
-use exalith_core::verdict::{Fit, judge};
+use exalith_core::text::{self, Lang};
+use exalith_core::verdict::{Fit, Rules, judge};
 use serde::Serialize;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -44,17 +44,55 @@ use crate::view::{
     SuggestionView, guide_next,
 };
 
+/// Wer auf eine Antwort wartet. Jedes Fenster hat sein eigenes Ereignis: sonst hörten beide mit.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Asker {
+    /// Die Taste im Spiel, Antwort auf der Karte.
+    Key,
+    /// Eingefügter Text, Antwort im Hauptfenster.
+    Main,
+}
+
+/// Eine Prüfung mit ihrem Abbruchschalter.
+#[derive(Clone)]
+struct Ask {
+    from: Asker,
+    /// Damit das Ausblenden einer alten Karte nicht die nächste Prüfung abbricht.
+    nr: u32,
+    cancel: Arc<AtomicBool>,
+}
+
+impl Ask {
+    fn off(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+
+    fn answer(&self, handle: &AppHandle, card: CardView) {
+        #[derive(Clone, Serialize)]
+        struct Answer {
+            nr: u32,
+            #[serde(flatten)]
+            card: CardView,
+        }
+        if !self.off() {
+            let (window, event) = match self.from {
+                Asker::Key => ("card", "card"),
+                Asker::Main => ("main", "checked"),
+            };
+            let _ = handle.emit_to(window, event, Answer { nr: self.nr, card });
+        }
+    }
+}
+
 /// Was der Prüf-Thread tun soll.
 enum Job {
     Load(Option<Build>),
-    /// Item unter der Maus, Ergebnis auf der Karte.
-    Hotkey(Arc<AtomicBool>),
-    /// Eingefügter Text, Ergebnis im Hauptfenster.
-    Text(String, Arc<AtomicBool>),
+    /// Ein Item in jeder Client-Sprache.
+    Check(String, Ask),
     /// Ein gefundenes Angebot im eigenen Build rechnen.
     Rate(Box<Offer>, Arc<AtomicBool>),
     /// Ein frisch gemerktes Item rechnen und die Karte ergänzen.
-    Kept(Added, Kept, Arc<AtomicBool>),
+    Kept(Added, Kept, Ask),
     /// In der Kiste gibt es etwas zu rechnen.
     Stash,
 }
@@ -87,8 +125,12 @@ struct App {
     /// Nur ein Buildwechsel zur Zeit, sonst rechnen Prüfer und Berater mit verschiedenen.
     importing: Mutex<()>,
     jobs: Sender<Job>,
-    /// Bricht die laufende Prüfung ab, wenn eine neue kommt.
-    checking: Mutex<Arc<AtomicBool>>,
+    /// So viele Builds warten noch auf den Prüf-Thread.
+    loading: AtomicU32,
+    /// Die laufende Prüfung der Taste. Eine neue bricht sie ab.
+    checking: Mutex<Option<Ask>>,
+    /// Dasselbe für eingefügten Text.
+    testing: Mutex<Option<Ask>>,
     planning: Mutex<Option<Arc<AtomicBool>>>,
     /// Holt gerade Preise für die Kiste. Der Schalter bricht ab.
     pricing: Mutex<Option<Arc<AtomicBool>>>,
@@ -122,8 +164,37 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl App {
-    fn next_check(&self) -> Arc<AtomicBool> {
-        renew(&self.checking)
+    fn next_check(&self, from: Asker) -> Ask {
+        static COUNT: AtomicU32 = AtomicU32::new(0);
+        let new = Ask {
+            from,
+            nr: COUNT.fetch_add(1, Ordering::Relaxed),
+            cancel: Arc::default(),
+        };
+        self.stop_check(from, None);
+        *lock(self.running(from)) = Some(new.clone());
+        new
+    }
+
+    fn running(&self, from: Asker) -> &Mutex<Option<Ask>> {
+        match from {
+            Asker::Key => &self.checking,
+            Asker::Main => &self.testing,
+        }
+    }
+
+    /// `nr`: nur diese Prüfung.
+    fn stop_check(&self, from: Asker, nr: Option<u32>) {
+        if let Some(old) = &*lock(self.running(from))
+            && nr.is_none_or(|nr| nr == old.nr)
+        {
+            old.cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn load(&self, build: Option<Build>) {
+        self.loading.fetch_add(1, Ordering::Relaxed);
+        let _ = self.jobs.send(Job::Load(build));
     }
 
     fn beside(&self, name: &str) -> PathBuf {
@@ -137,7 +208,7 @@ impl App {
     }
 
     /// Leer heißt: die neueste Liga, die die Handelsseite nennt.
-    fn use_league(&self, wanted: &str) {
+    fn use_league(&self, handle: &AppHandle, wanted: &str) {
         let catalog = Arc::clone(&lock(&self.catalog));
         let league = match wanted {
             "" => catalog.current_league().unwrap_or_default(),
@@ -145,10 +216,13 @@ impl App {
         };
         let new = lock(&self.market).with_league_if_other(league);
         if let Some(new) = new {
-            self.next_check();
+            self.stop_check(Asker::Key, None);
+            self.stop_check(Asker::Main, None);
             renew(&self.searching);
             cancel_plan(self);
             *lock(&self.market) = Arc::new(new);
+            // Wer noch auf eine Antwort wartet, soll wissen, dass keine mehr kommt.
+            let _ = handle.emit("stopped", ());
         }
     }
 }
@@ -228,7 +302,7 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
     }
     lock(&app.market).set_in_person(settings.in_person);
     if settings.league != old.league {
-        app.use_league(&settings.league);
+        app.use_league(&handle, &settings.league);
     }
     settings.log_path = settings.log_path.trim().to_owned();
     {
@@ -236,6 +310,7 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         // Erst hier übernehmen: inzwischen kann ein Build geladen worden sein.
         settings.build.clone_from(&now.build);
         settings.build_file.clone_from(&now.build_file);
+        settings.account.clone_from(&now.account);
         settings.save(&app.path).map_err(|e| e.to_string())?;
         now.clone_from(&settings);
     }
@@ -286,7 +361,7 @@ fn use_build(
     }
     lock(&app.build).clone_from(&new);
     *lock(&app.build_error) = None;
-    let _ = app.jobs.send(Job::Load(new.clone()));
+    app.load(new.clone());
     advise(handle, new);
     Ok(())
 }
@@ -487,9 +562,13 @@ fn start_pricing(handle: &AppHandle) {
 
 /// So viele Preisabfragen bleiben für die Taste im Spiel frei.
 const CHECKS_FOR_THE_GAME: u32 = 2;
+/// Scheitern mehr Items nacheinander, liegt es nicht an ihnen.
+const MOST_ODD: u32 = 3;
 
 fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
     let app = handle.state::<App>();
+    let mut odd: Vec<u32> = Vec::new();
+    let mut in_a_row = 0;
     let _ = handle.emit("stash", ());
     while !cancel.load(Ordering::Relaxed) {
         let market = Arc::clone(&lock(&app.market));
@@ -499,6 +578,7 @@ fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
             let mut pricing = lock(&app.pricing);
             let next = stash
                 .unpriced(&market.league, exalith_core::stash::now())
+                .filter(|k| !odd.contains(&k.id))
                 .min_by_key(|k| k.worth(&market.league).map_or(0, |w| w.at))
                 .cloned();
             if next.is_none() && !cancel.load(Ordering::Relaxed) {
@@ -513,17 +593,21 @@ fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
         }
         match kept.appraise(&market, cancel) {
             Ok(worth) => {
-                // Bei einem Ligawechsel mittendrin wäre der Preis aus beiden Ligen gemischt.
-                if lock(&app.market).league == market.league {
-                    let mut stash = lock(&app.stash);
-                    stash.set_price(kept.id, worth);
-                    stash.note_total(&market.league, exalith_core::stash::now());
-                    save_stash(&app, &stash);
-                    handle.state::<cloud::Cloud>().changed();
-                }
+                in_a_row = 0;
+                let mut stash = lock(&app.stash);
+                stash.set_price(kept.id, worth);
+                stash.note_total(&market.league, exalith_core::stash::now());
+                save_stash(&app, &stash);
+                handle.state::<cloud::Cloud>().changed();
             }
             Err(MarketError::RateLimited { .. }) => std::thread::sleep(Duration::from_secs(5)),
             Err(MarketError::Cancelled) => {}
+            // Mit diesem Item kann die Handelsseite nichts anfangen, die anderen sollen trotzdem drankommen.
+            Err(MarketError::BadResponse(e)) if in_a_row < MOST_ODD => {
+                tracing::warn!("Preis übersprungen: {e}");
+                odd.push(kept.id);
+                in_a_row += 1;
+            }
             Err(e) => {
                 tracing::warn!("Preise: {e}");
                 let mut pricing = lock(&app.pricing);
@@ -637,7 +721,7 @@ fn keep(handle: &AppHandle, app: &App, item: &str) -> Result<(Added, Option<Kept
         if added == Added::New {
             save_stash(app, &stash);
         }
-        let kept = stash.items().iter().find(|k| k.text == item.trim()).cloned();
+        let kept = stash.find(item).cloned();
         (added, kept)
     };
     let _ = app.jobs.send(Job::Stash);
@@ -661,8 +745,8 @@ fn compare_build(app: State<'_, App>, source: &str) -> Result<CompareView, Strin
 
 #[tauri::command]
 fn check_text(app: State<'_, App>, item: String) {
-    let cancel = app.next_check();
-    let _ = app.jobs.send(Job::Text(item, cancel));
+    let ask = app.next_check(Asker::Main);
+    let _ = app.jobs.send(Job::Check(item, ask));
 }
 
 #[derive(Serialize)]
@@ -741,9 +825,12 @@ fn show_card(handle: AppHandle, app: State<'_, App>, width: f64, height: f64) ->
     card.show()
 }
 
+/// `nr`: die Karte, die ausgeblendet wird. Eine neuere Prüfung läuft weiter.
 #[tauri::command]
-fn hide_card(handle: AppHandle, app: State<'_, App>) -> tauri::Result<()> {
-    lock(&app.checking).store(true, Ordering::Relaxed);
+fn hide_card(handle: AppHandle, app: State<'_, App>, nr: Option<u32>) -> tauri::Result<()> {
+    if nr.is_some() {
+        app.stop_check(Asker::Key, nr);
+    }
     handle.get_webview_window("card").map_or(Ok(()), |c| c.hide())
 }
 
@@ -1007,9 +1094,12 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
                     problem: p
                         .skipped
                         .iter()
-                        .find_map(|s| s.error.as_ref().filter(|e| matches!(e, CheckError::Market(_))))
+                        .find_map(|s| s.error.as_ref())
                         .map(|e| text::problem(e, lang)),
-                    empty: p.skipped.iter().map(|s| text::slot(&s.slot, lang)).collect(),
+                    empty: {
+                        let none = p.skipped.iter().filter(|s| s.error.is_none());
+                        none.map(|s| text::slot(&s.slot, lang)).collect()
+                    },
                 },
                 Err(e) => PlanEvent::Done {
                     empty: Vec::new(),
@@ -1048,7 +1138,7 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
                 job
             }
         };
-        let (window, item, cancel) = match job {
+        let (item, ask) = match job {
             Job::Load(build) => {
                 let app = handle.state::<App>();
                 let loaded = build.map(Character::new).transpose();
@@ -1057,22 +1147,17 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
                     text::build_unusable(lock(&app.settings).lang)
                 });
                 character = loaded.ok().flatten();
+                app.loading.fetch_sub(1, Ordering::Relaxed);
                 lock(&app.stash_fits).clear();
                 let _ = handle.emit("stash", ());
                 let _ = handle.emit_to("main", "ready", ());
                 continue;
             }
-            Job::Hotkey(cancel) => {
-                if cancel.load(Ordering::Relaxed) {
-                    continue;
-                }
-                ("card", game::copied_item().unwrap_or_default(), cancel)
-            }
-            Job::Text(item, cancel) => ("main", item, cancel),
+            Job::Check(item, ask) => (item, ask),
             Job::Stash => continue,
-            Job::Kept(added, kept, cancel) => {
+            Job::Kept(added, kept, ask) => {
                 let fits = character.as_ref().map(|c| kept.fits(c).unwrap_or_default());
-                kept_card(handle, added, &kept, fits.as_deref(), false, &cancel);
+                kept_card(handle, added, &kept, fits.as_deref(), false, &ask);
                 continue;
             }
             Job::Rate(offer, cancel) => {
@@ -1087,25 +1172,35 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
             let s = lock(&app.settings);
             (s.lang, s.rules())
         };
-        let market = Arc::clone(&lock(&app.market));
-        let send = |card: CardView| {
-            if !cancel.load(Ordering::Relaxed) {
-                let _ = handle.emit_to(window, "card", card);
-            }
-        };
-        // Erst die sofortige Antwort aus dem Build, dann mit Preis.
-        for market in [None, Some(&*market)] {
-            if cancel.load(Ordering::Relaxed) {
-                break;
-            }
-            match check(&item, character.as_ref(), market, rules, &cancel) {
-                Ok(c) => send(CardView::new(&c, lang, market.is_none())),
-                Err(e) => {
-                    send(CardView::failed(&e, lang));
-                    break;
-                }
-            }
+        if ask.off() {
+            continue;
         }
+        // Erst die sofortige Antwort aus dem Build, dann mit Preis.
+        match check(&item, character.as_ref(), None, rules, &ask.cancel) {
+            Ok(c) => {
+                ask.answer(handle, CardView::new(&c, lang, true));
+                price(handle, c, ask, rules, lang);
+            }
+            Err(e) => ask.answer(handle, CardView::failed(&e, lang)),
+        }
+    }
+}
+
+/// Der Preis kommt aus dem Netz und darf den Prüf-Thread nicht aufhalten: das nächste Item soll sofort dran sein.
+fn price(handle: &AppHandle, mut checked: Checked, ask: Ask, rules: Rules, lang: Lang) {
+    let for_thread = handle.clone();
+    let spawned = std::thread::Builder::new()
+        .name("preis".into())
+        .stack_size(exalith_core::STACK_SIZE)
+        .spawn(move || {
+            let market = Arc::clone(&lock(&for_thread.state::<App>().market));
+            if !ask.off() {
+                checked.add_price(&market, rules, &ask.cancel);
+                ask.answer(&for_thread, CardView::new(&checked, lang, false));
+            }
+        });
+    if let Err(e) = spawned {
+        tracing::error!("Preis: {e}");
     }
 }
 
@@ -1137,41 +1232,45 @@ fn rate_stash(handle: &AppHandle, character: Option<&Character>) -> bool {
 }
 
 /// Merkt sich das Item sofort. Gerechnet wird danach: der Prüf-Thread lädt vielleicht gerade einen Build.
-fn keep_copied(handle: &AppHandle, cancel: Arc<AtomicBool>) {
+fn keep_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
     let app = handle.state::<App>();
-    let copied = game::copied_item().unwrap_or_default();
+    let copied = game::copied_item(pressed).unwrap_or_default();
     match keep(handle, &app, &copied) {
         Ok((added, Some(kept))) => {
             let pending = lock(&app.build).is_some();
-            kept_card(handle, added, &kept, None, pending, &cancel);
-            let _ = app.jobs.send(Job::Kept(added, kept, cancel));
+            kept_card(handle, added, &kept, None, pending, &ask);
+            let _ = app.jobs.send(Job::Kept(added, kept, ask));
         }
         Ok((added, None)) => {
             let lang = lock(&app.settings).lang;
-            show_result(handle, CardView::full(added, lang), &cancel);
+            ask.answer(handle, CardView::full(added, lang));
         }
         Err(e) => {
             let lang = lock(&app.settings).lang;
-            show_result(handle, CardView::failed(&e, lang), &cancel);
+            ask.answer(handle, CardView::failed(&e, lang));
         }
     }
 }
 
-fn kept_card(handle: &AppHandle, added: Added, kept: &Kept, fits: Option<&[Fit]>, pending: bool, cancel: &AtomicBool) {
+fn kept_card(handle: &AppHandle, added: Added, kept: &Kept, fits: Option<&[Fit]>, pending: bool, ask: &Ask) {
     let app = handle.state::<App>();
     let (lang, rules) = {
         let s = lock(&app.settings);
         (s.lang, s.rules())
     };
     if let Some(view) = KeptView::new(kept, fits, rules, app.level(), lang) {
-        show_result(handle, CardView::kept(added, &view, pending, lang), cancel);
+        ask.answer(handle, CardView::kept(added, &view, pending, lang));
     }
 }
 
-fn show_result(handle: &AppHandle, card: CardView, cancel: &AtomicBool) {
-    if !cancel.load(Ordering::Relaxed) {
-        let _ = handle.emit_to("card", "card", card);
+/// Kopiert sofort, auch wenn der Prüf-Thread noch beschäftigt ist: später läge etwas anderes unter der Maus.
+fn check_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
+    let app = handle.state::<App>();
+    let item = game::copied_item(pressed).unwrap_or_default();
+    if !item.trim().is_empty() && app.loading.load(Ordering::Relaxed) > 0 {
+        ask.answer(handle, CardView::loading(lock(&app.settings).lang));
     }
+    let _ = app.jobs.send(Job::Check(item, ask));
 }
 
 fn rate(handle: &AppHandle, character: &Character, offer: &Offer) {
@@ -1201,7 +1300,7 @@ fn load_catalog(handle: &AppHandle) {
         let complete = catalog.complete();
         *lock(&app.catalog) = Arc::new(catalog);
         let wanted = lock(&app.settings).league.clone();
-        app.use_league(&wanted);
+        app.use_league(handle, &wanted);
         let _ = handle.emit_to("main", "ready", ());
         if complete {
             break;
@@ -1216,11 +1315,18 @@ fn usable(hotkey: &str) -> bool {
     let Some((key, mods)) = parts.split_last() else {
         return false;
     };
-    let function_key = key.strip_prefix('F').is_some_and(|n| n.parse::<u8>().is_ok());
-    let special = matches!(*key, "Escape" | "Backspace" | "Enter" | "Space");
+    let function_key = key
+        .strip_prefix('F')
+        .is_some_and(|n| n.parse::<u8>().is_ok_and(|n| (1..=24).contains(&n)));
     let has = |m: &str| mods.contains(&m);
+    // Alt+F4 schließt Fenster, Alt+Tab wechselt sie.
+    let special =
+        matches!(*key, "Escape" | "Backspace" | "Enter" | "Space" | "Tab" | "Delete") || (*key == "F4" && has("Alt"));
     !special && (function_key || has("Ctrl") || has("Alt")) && !(*key == "C" && has("Ctrl"))
 }
+
+/// Dieselbe Taste zweimal. Das Wort kennt auch die Oberfläche.
+const TAKEN: &str = "taken";
 
 type OnKey = fn(&AppHandle, ShortcutState);
 
@@ -1239,7 +1345,7 @@ fn register(handle: &AppHandle, settings: &Settings) -> [Option<String>; 3] {
             return Err("nicht erlaubt".to_owned());
         }
         if keys[..i].iter().any(|(other, _)| *other == key) {
-            return Err("schon vergeben".to_owned());
+            return Err(TAKEN.to_owned());
         }
         shortcuts
             .on_shortcut(key, move |handle, _, event| run(handle, event.state()))
@@ -1251,35 +1357,43 @@ fn register(handle: &AppHandle, settings: &Settings) -> [Option<String>; 3] {
     [0, 1, 2].map(|i| bind(i).err())
 }
 
-fn item_key(handle: &AppHandle, state: ShortcutState) {
-    if let Some(cancel) = let_go(handle, state) {
-        let _ = handle.state::<App>().jobs.send(Job::Hotkey(cancel));
+/// Solange ein Tastenfeld den Fokus hat, sind die Tasten frei. Sonst käme eine belegte dort nie an.
+#[tauri::command]
+fn pause_keys(handle: AppHandle, app: State<'_, App>, on: bool) {
+    if on {
+        let _ = handle.global_shortcut().unregister_all();
+    } else {
+        let settings = lock(&app.settings).clone();
+        *lock(&app.key_errors) = register(&handle, &settings);
     }
 }
 
+fn item_key(handle: &AppHandle, state: ShortcutState) {
+    let_go(handle, state, check_copied);
+}
+
 fn keep_key(handle: &AppHandle, state: ShortcutState) {
-    if let Some(cancel) = let_go(handle, state) {
-        let handle = handle.clone();
-        let spawned = std::thread::Builder::new()
-            .name("merken".into())
-            .spawn(move || keep_copied(&handle, cancel));
-        if let Err(e) = spawned {
-            tracing::error!("Merken: {e}");
-        }
-    }
+    let_go(handle, state, keep_copied);
 }
 
 /// Erst beim Loslassen kopieren: solange die Taste unten ist, leitet X11 alle Tasten
 /// hierher um, und das Spiel bekäme vom Strg+C nichts mit.
-fn let_go(handle: &AppHandle, state: ShortcutState) -> Option<Arc<AtomicBool>> {
+fn let_go(handle: &AppHandle, state: ShortcutState, run: fn(&AppHandle, Ask, Instant)) {
     let app = handle.state::<App>();
     if state == ShortcutState::Pressed {
         if let Ok(at) = handle.cursor_position() {
             *lock(&app.card_at) = at;
         }
-        return None;
+        return;
     }
-    Some(app.next_check())
+    let (ask, pressed) = (app.next_check(Asker::Key), Instant::now());
+    let for_thread = handle.clone();
+    let spawned = std::thread::Builder::new()
+        .name("kopieren".into())
+        .spawn(move || run(&for_thread, ask, pressed));
+    if let Err(e) = spawned {
+        tracing::error!("Kopieren: {e}");
+    }
 }
 
 /// Beim Loslassen, sonst würde eine gehaltene Taste das Fenster flackern lassen.
@@ -1366,6 +1480,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             overview,
             save_settings,
+            pause_keys,
             import_build,
             compare_build,
             pob_builds,
@@ -1406,9 +1521,9 @@ fn main() {
             let settings = Settings::load(&path);
             let build = settings.build.as_deref().and_then(|xml| build::load(xml).ok());
             let (jobs, inbox) = channel();
-            let _ = jobs.send(Job::Load(build.clone()));
+            let for_worker = build.clone();
             let for_advisor = build.clone();
-            let key_errors = register(&handle, &settings);
+            let keys = settings.clone();
             let guide = files::load_json(&path.with_file_name("guide.json"));
             let stash = files::load_json(&path.with_file_name("stash.json"));
             let market = Market::new(&settings.league);
@@ -1418,7 +1533,9 @@ fn main() {
                 build: Mutex::new(build),
                 importing: Mutex::default(),
                 jobs,
+                loading: AtomicU32::new(0),
                 checking: Mutex::default(),
+                testing: Mutex::default(),
                 planning: Mutex::default(),
                 pricing: Mutex::default(),
                 pricing_error: Mutex::default(),
@@ -1432,7 +1549,7 @@ fn main() {
                 place: Mutex::default(),
                 log: Mutex::default(),
                 logging: Mutex::default(),
-                key_errors: Mutex::new(key_errors),
+                key_errors: Mutex::default(),
                 guide: Mutex::new(guide),
                 stash: Mutex::new(stash),
                 stash_fits: Mutex::default(),
@@ -1440,8 +1557,15 @@ fn main() {
                 settings: Mutex::new(settings),
                 path,
             });
+            let state = handle.state::<App>();
+            state.load(for_worker);
             let (wake, changes) = channel();
-            app.manage(cloud::Cloud::new(&handle.state::<App>(), wake));
+            app.manage(cloud::Cloud::new(&state, wake));
+            // Erst jetzt: Tasten und Fenster rufen Befehle, die all das schon brauchen.
+            *lock(&state.key_errors) = register(&handle, &keys);
+            for window in &app.config().app.windows {
+                tauri::WebviewWindowBuilder::from_config(&handle, window)?.build()?;
+            }
             let for_cloud = handle.clone();
             std::thread::Builder::new()
                 .name("konto".into())
@@ -1486,7 +1610,18 @@ mod tests {
         for ok in ["F4", "F12", "Ctrl+D", "Alt+Q", "Ctrl+Shift+C2"] {
             assert!(usable(ok), "{ok}");
         }
-        for bad in ["A", "Shift+A", "Ctrl+C", "Escape", "Ctrl+Enter", ""] {
+        for bad in [
+            "A",
+            "Shift+A",
+            "Ctrl+C",
+            "Escape",
+            "Ctrl+Enter",
+            "Alt+F4",
+            "Alt+Tab",
+            "F0",
+            "F99",
+            "",
+        ] {
             assert!(!usable(bad), "{bad}");
         }
     }

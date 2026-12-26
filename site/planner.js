@@ -7,13 +7,16 @@ import { el, german, name, plain, ready, tree as loadTree } from "./words.js";
 const $ = (id) => document.getElementById(id);
 const base = german ? "" : "/en";
 const say = german
-  ? { either: ["Stärke", "Geschick", "Intelligenz"], remove: "Punkt entfernen", none: "Keine Aszendenz", points: "Punkte", ascendancy: "Aszendenz", sets: "Waffensätze", empty: "Klick einen Punkt an. Der Planer nimmt den kürzesten Weg dorthin.", linked: "Link kopiert.", copied: "Code kopiert.", failed: "Das hat nicht geklappt. Bitte versuch es noch einmal.", broken: "Dieser Link ist unvollständig. Du startest mit einem leeren Baum.", saved: "Datei geladen.", title: "Mein Plan", clear: "Alle Punkte entfernen?", way: (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`), free: "kostet keinen Punkt", short: { way: "Von hier aus nicht erreichbar", points: "Dafür reichen deine Punkte nicht.", sets: "Dafür reichen die Punkte dieses Waffensatzes nicht.", ascendancy: "Dafür reichen deine Aszendenzpunkte nicht." }, keep: "Dieser Punkt schenkt dir weitere. Nimm erst andere weg.", much: (n) => `${n === 1 ? "1 Punkt" : `${n} Punkte`} zu viel. So viele bekommt keine Figur, nimm welche weg.` }
-  : { either: ["Strength", "Dexterity", "Intelligence"], remove: "Remove this point", none: "No ascendancy", points: "Points", ascendancy: "Ascendancy", sets: "Weapon sets", empty: "Click a point. The planner takes the shortest way there.", linked: "Link copied.", copied: "Code copied.", failed: "That didn't work. Please try again.", broken: "This link is incomplete. You're starting with an empty tree.", saved: "File downloaded.", title: "My plan", clear: "Remove all points?", way: (n) => (n === 1 ? "1 point" : `${n} points`), free: "costs no point", short: { way: "Can't be reached from here", points: "You don't have enough points for this.", sets: "This weapon set doesn't have enough points for this.", ascendancy: "You don't have enough ascendancy points for this." }, keep: "This point grants you others. Remove some of those first.", much: (n) => `${n === 1 ? "1 point" : `${n} points`} too many. No character gets that many, so remove some.` };
+  ? { either: ["Stärke", "Geschick", "Intelligenz"], offline: "Der Baum ließ sich nicht laden. Bitte lade die Seite neu.", take: "Punkt setzen", remove: "Punkt entfernen", none: "Keine Aszendenz", points: "Punkte", ascendancy: "Aszendenz", sets: "Waffensätze", empty: "Klick einen Punkt an. Der Planer nimmt den kürzesten Weg dorthin.", linked: "Link kopiert.", copied: "Code kopiert.", failed: "Das hat nicht geklappt. Bitte versuch es noch einmal.", broken: "Dieser Link ist unvollständig. Du startest mit einem leeren Baum.", saved: "Datei geladen.", title: "Mein Plan", clear: "Alle Punkte entfernen?", way: (n) => (n === 1 ? "1 Punkt" : `${n} Punkte`), free: "kostet keinen Punkt", short: { way: "Von hier aus nicht erreichbar", points: "Dafür reichen deine Punkte nicht.", sets: "Dafür reichen die Punkte dieses Waffensatzes nicht.", ascendancy: "Dafür reichen deine Aszendenzpunkte nicht." }, keep: "Dieser Punkt schenkt dir weitere. Nimm erst andere weg.", much: (n) => `${n === 1 ? "1 Punkt" : `${n} Punkte`} zu viel. So viele bekommt keine Figur, nimm welche weg.` }
+  : { either: ["Strength", "Dexterity", "Intelligence"], offline: "The tree could not be loaded. Please reload the page.", take: "Take this point", remove: "Remove this point", none: "No ascendancy", points: "Points", ascendancy: "Ascendancy", sets: "Weapon sets", empty: "Click a point. The planner takes the shortest way there.", linked: "Link copied.", copied: "Code copied.", failed: "That didn't work. Please try again.", broken: "This link is incomplete. You're starting with an empty tree.", saved: "File downloaded.", title: "My plan", clear: "Remove all points?", way: (n) => (n === 1 ? "1 point" : `${n} points`), free: "costs no point", short: { way: "Can't be reached from here", points: "You don't have enough points for this.", sets: "This weapon set doesn't have enough points for this.", ascendancy: "You don't have enough ascendancy points for this." }, keep: "This point grants you others. Remove some of those first.", much: (n) => `${n === 1 ? "1 point" : `${n} points`} too many. No character gets that many, so remove some.` };
 const status = (text = "") => ($("status").textContent = text);
 
-const [data] = await Promise.all([loadTree(), ready()]);
+const [data] = await Promise.all([loadTree(), ready()]).catch((error) => {
+  status(say.offline);
+  throw error;
+});
 const plan = new Plan(data);
-const view = createTree($("stage"), data, { pick, wheel: true, preview: (i) => (blocked(i) ? null : plan.path(i, set())), note });
+const view = createTree($("stage"), data, { pick, act, wheel: true, preview: (i) => (blocked(i) ? null : plan.path(i, set())), note });
 const back = [];
 const forth = [];
 const now = () => ({ className: plan.className, spec: plan.spec() });
@@ -51,6 +54,15 @@ function pick(i) {
   show();
   if (plan.variants(i).length) view.card(i, chooser(i));
   return true;
+}
+
+// Dasselbe wie ein Klick auf den Punkt, als Knopf in der Karte: für Tastatur und Vorleser.
+function act(i) {
+  if (plan.taken.has(i)) return options(i).length ? chooser(i) : el("button", { type: "button", class: "quiet", onclick: () => drop(i) }, say.remove);
+  if (!plan.open(i)) return null;
+  const short = blocked(i);
+  if (short) return el("p", { class: "cost" }, say.short[short]);
+  return el("button", { type: "button", class: "quiet", onclick: () => pick(i) }, `${say.take} (${note(i, plan.path(i, set()))})`);
 }
 
 function options(i) {

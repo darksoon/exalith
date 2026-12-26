@@ -14,6 +14,7 @@ use crate::verdict::Phase;
 const LOOK_BACK: u64 = 4 << 20;
 /// Aus so vielen letzten Aufstiegen wird die eigene Figur bestimmt.
 const RISES: usize = 6;
+const START: &str = "G1_1";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Event {
@@ -63,7 +64,13 @@ impl Place {
 
     fn apply(&mut self, event: Event) {
         match event {
-            Event::Area { level, code } => self.area = Some(Area { level, code }),
+            Event::Area { level, code } => {
+                // Hier beginnt jede neue Figur, die Stufen der alten gelten nicht mehr.
+                if code == START && level <= 1 {
+                    self.rises.clear();
+                }
+                self.area = Some(Area { level, code });
+            }
             Event::Level { name, level } => {
                 if self.rises.len() == RISES {
                     self.rises.pop_front();
@@ -205,6 +212,14 @@ mod tests {
         let mut p = Place::default();
         lines.iter().filter_map(|l| parse(l)).for_each(|e| p.apply(e));
         p
+    }
+
+    #[test]
+    fn a_new_character_starts_over() {
+        let up = |name: &str, level: u32| line(&format!(": {name} (Hexe) ist jetzt Stufe {level}"));
+        let mut lines: Vec<String> = (38..=43).map(|l| up("Alt", l)).collect();
+        lines.extend([area(1, "G1_1"), up("Neu", 2)]);
+        assert_eq!(place(&lines).level(), Some(2));
     }
 
     #[test]

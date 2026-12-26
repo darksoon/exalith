@@ -37,13 +37,13 @@ function row(k) {
   return item;
 }
 
-function drawSite(site) {
+function drawSite(site, filled) {
   for (const id of ["site-key", "site-connect"]) $(id).hidden = site.connected;
   $("site-key").placeholder = $("site-key").ariaLabel = t("siteField");
   $("site-end").hidden = !site.connected;
   $("site-open").textContent = t(site.connected ? "siteShow" : "siteKey");
   $("site-hint").textContent = !site.connected ? t("siteHint")
-    : site.sent ? t("siteSent", { time: new Date(site.sent).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" }) }) : t("siteWait");
+    : site.sent ? t("siteSent", { time: new Date(site.sent).toLocaleTimeString(document.documentElement.lang, { hour: "2-digit", minute: "2-digit" }) }) : t(filled ? "siteWait" : "siteEmpty");
   if (site.connected) $("site-problem").textContent = site.problem ?? "";
 }
 
@@ -57,9 +57,17 @@ async function draw() {
   $("stash-prices").hidden = !view.waiting;
   $("stash-prices").textContent = t(pricing ? "stashStop" : "stashPrices", { n: view.waiting });
   $("stash-problem").textContent = view.problem ?? "";
-  drawSite(view.site);
+  drawSite(view.site, list.length > 0);
   const open = new Set([...$("stash-list").querySelectorAll("details[open]")].map((d) => d.closest("li.kept").dataset.id));
+  // Auch den Fokus behalten: beim Preiseholen wird nach jedem Preis neu gezeichnet.
+  const focused = document.activeElement.closest?.("li.kept");
+  const place = focused && [[...$("stash-list").children].indexOf(focused), document.activeElement.tagName];
   $("stash-list").replaceChildren(...list.map(row));
+  if (focused) {
+    const same = [...$("stash-list").children].find((li) => li.dataset.id === focused.dataset.id);
+    const next = same ?? $("stash-list").children[Math.min(place[0], list.length - 1)];
+    (next?.querySelector(place[1]) ?? $("test-item")).focus({ preventScroll: true });
+  }
   for (const li of $("stash-list").children) if (open.has(li.dataset.id)) li.querySelector("details").open = true;
   $("stash-note").textContent = t(!list.length ? "stashEmpty" : build ? "stashNote" : "stashNoBuild");
 }

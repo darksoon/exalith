@@ -51,18 +51,18 @@ pub type RatesProvider = Arc<dyn Fn(&str) -> Option<Rates> + Send + Sync>;
 pub struct TradeMarket {
     agent: ureq::Agent,
     /// The site's cookies for this run of the app. In memory only.
-    cookies: CookieJar,
+    cookies: Arc<CookieJar>,
     api: String,
-    limiter: RateLimiter,
+    limiter: Arc<RateLimiter>,
     league: Mutex<String>,
     rates: RatesProvider,
-    cache: Mutex<HashMap<String, (Instant, SearchResponse)>>,
+    cache: Arc<Mutex<HashMap<String, (Instant, SearchResponse)>>>,
     max_wait: Duration,
     /// A search's listings are fetched right after it, as the trade site itself does.
     fetch_at_once: bool,
     /// Held for a whole request: one request in flight at a time, so every request sees
     /// the rate-limit state from the previous response.
-    in_flight: Mutex<()>,
+    in_flight: Arc<Mutex<()>>,
 }
 
 impl TradeMarket {
@@ -78,15 +78,15 @@ impl TradeMarket {
             .into();
         let mut market = Self {
             agent,
-            cookies: CookieJar::default(),
+            cookies: Arc::default(),
             api: API.to_owned(),
-            limiter: RateLimiter::new(),
+            limiter: Arc::new(RateLimiter::new()),
             league: Mutex::new(trade_data::latest_league().id.to_owned()),
             rates,
-            cache: Mutex::new(HashMap::new()),
+            cache: Arc::default(),
             max_wait: MAX_LIMIT_WAIT,
             fetch_at_once: false,
-            in_flight: Mutex::new(()),
+            in_flight: Arc::default(),
         }
         // A small random gap between checks on top of GGG's rules: no bursts.
         .with_random_spacing(MIN_GAP, MAX_GAP);
@@ -151,6 +151,23 @@ impl TradeMarket {
             self.limiter.snapshot(Endpoint::Search, now),
             self.limiter.snapshot(Endpoint::Fetch, now),
         ]
+    }
+
+    /// Added for Exalith: the same visitor (limits, cookies, cache) in another league.
+    /// Requests already running through `self` stay in theirs.
+    pub fn for_league(&self, configured: &str) -> Self {
+        Self {
+            agent: self.agent.clone(),
+            cookies: Arc::clone(&self.cookies),
+            api: self.api.clone(),
+            limiter: Arc::clone(&self.limiter),
+            league: Mutex::new(trade_data::resolve_league(configured).to_owned()),
+            rates: Arc::clone(&self.rates),
+            cache: Arc::clone(&self.cache),
+            max_wait: self.max_wait,
+            fetch_at_once: self.fetch_at_once,
+            in_flight: Arc::clone(&self.in_flight),
+        }
     }
 
     /// Configured league id ("" = latest challenge league).

@@ -18,6 +18,8 @@ const decide = (label, body, sure) => el("button", { type: "button", class: "qui
   }
 } }, label);
 const block = (kind, target) => decide(pick("Sperren", "Block"), { kind, target, state: "blocked" }, pick("Wirklich sperren?", "Really block?"));
+// Alles, was jemand schreiben konnte, damit nichts ungesehen freigegeben wird.
+const written = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(written) : []);
 const entry = (title, href, texts, ...buttons) => el("li", {}, el("h3", {}, el("a", { href, target: "_blank", rel: "noopener" }, title)), ...texts.filter(Boolean).map((text) => el("p", {}, text)), el("p", { class: "actions" }, ...buttons));
 
 async function load() {
@@ -26,7 +28,7 @@ async function load() {
   const part = (title, list) => [el("h2", {}, `${title} (${list.length})`), el("ul", { class: "queue" }, ...list)];
   queue.replaceChildren(
     ...part(pick("Meldungen", "Reports"), reports.map((r) => entry(`${r.kind}: ${r.target}`, `/${r.kind === "build" ? "b" : "c"}/${r.target}`, [r.reason, r.note], block(r.kind, r.target), decide(pick("Erledigt", "Done"), { kind: "report", target: String(r.id) })))),
-    ...part("Builds", builds.map((b) => entry(b.title, `/b/${b.id}`, [`${b.ascendancy || b.class}, ${b.level}${b.creator ? `, ${b.creator}` : ""}`, b.about, b.video], decide(pick("Freigeben", "Approve"), { kind: "build", target: b.id, state: "public", updated: b.updated }), decide(pick("Nur mit Link", "Link only"), { kind: "build", target: b.id, state: "link" }), block("build", b.id)))),
+    ...part("Builds", builds.map((b) => entry(b.title, `/b/${b.id}`, [`${b.ascendancy || b.class}, ${b.level}${b.creator ? `, ${b.creator}` : ""}`, b.about, ...written(JSON.parse(b.guide)), ...written(JSON.parse(b.changes))], decide(pick("Freigeben", "Approve"), { kind: "build", target: b.id, state: "public", updated: b.updated }), decide(pick("Nur mit Link", "Link only"), { kind: "build", target: b.id, state: "link" }), block("build", b.id)))),
     ...part("Creator", creators.map((c) => entry(c.name, `/c/${c.handle}`, [c.bio, ...JSON.parse(c.links)], decide(pick("Freigeben", "Approve"), { kind: "creator", target: c.handle, state: "public", updated: c.updated }), block("creator", c.handle)))));
 }
 form.addEventListener("submit", async (event) => {

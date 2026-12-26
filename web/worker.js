@@ -136,9 +136,11 @@ async function createBuild(request, env) {
   const id = newId();
   const key = secret();
   const now = Date.now();
-  await env.DB.prepare(
-    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner, guide) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null, f.guide ?? "{}").run();
+  const { meta } = await env.DB.prepare(
+    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner, guide) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19 WHERE ?18 IS NULL OR (SELECT count(*) FROM builds WHERE owner = ?18) < ?20",
+  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null, f.guide ?? "{}", MOST_BUILDS).run();
+  // Gleichzeitig hochgeladen: Erst das Einfügen zählt verbindlich.
+  if (!meta.changes) throw new Refused("many", 403);
   return json({ id, key }, 201);
 }
 
@@ -221,7 +223,7 @@ async function admin(request, env) {
   if (!env.ADMIN_KEY || (await hash(bearer(request))) !== (await hash(env.ADMIN_KEY))) throw new Refused("key", 403);
   if (request.method === "GET") {
     const [builds, people, reports] = await env.DB.batch([
-      env.DB.prepare("SELECT id, title, about, video, class, ascendancy, level, creator, updated FROM builds WHERE state = 'pending' ORDER BY updated LIMIT 50"),
+      env.DB.prepare("SELECT id, title, about, guide, changes, class, ascendancy, level, creator, updated FROM builds WHERE state = 'pending' ORDER BY updated LIMIT 50"),
       env.DB.prepare("SELECT handle, name, bio, links, updated FROM creators WHERE state = 'pending' ORDER BY updated LIMIT 50"),
       env.DB.prepare("SELECT id, kind, target, reason, note, created FROM reports WHERE done = 0 ORDER BY row_number() OVER (PARTITION BY kind, target ORDER BY created), created LIMIT 100"),
     ]);
@@ -269,10 +271,12 @@ const LISTED = "SELECT b.id, b.title, b.class, b.ascendancy, b.level, b.skill, b
 async function show(path, lang, url, env) {
   if (path === "/builds/") {
     const q = line(url.searchParams.get("q"), 60);
+    // lower() in SQLite kennt keine Umlaute.
+    const small = "lower(replace(replace(replace(b.title || ' ' || b.skill || ' ' || b.ascendancy, 'Ä', 'ä'), 'Ö', 'ö'), 'Ü', 'ü'))";
     const chosen = BASE_CLASSES.find((name) => name === url.searchParams.get("class")) ?? "";
     const number = Math.min(200, Math.max(1, Math.trunc(Number(url.searchParams.get("page"))) || 1));
-    const { results } = await env.DB.prepare(`${LISTED} AND (?1 = '' OR b.class = ?1) AND (?2 = '' OR instr(lower(b.title || ' ' || b.skill || ' ' || b.ascendancy), lower(?2))) ORDER BY b.updated DESC LIMIT ?3 OFFSET ?4`)
-      .bind(chosen, q, PAGE + 1, (number - 1) * PAGE).all();
+    const { results } = await env.DB.prepare(`${LISTED} AND (?1 = '' OR b.class = ?1) AND (?2 = '' OR instr(${small}, ?2)) ORDER BY b.updated DESC LIMIT ?3 OFFSET ?4`)
+      .bind(chosen, q.toLowerCase(), PAGE + 1, (number - 1) * PAGE).all();
     return page(list({ lang, builds: results.slice(0, PAGE), q, chosen, page: number, more: results.length > PAGE }));
   }
   if (path === "/builds/new/") return page(buildForm({ lang, sitekey: env.TURNSTILE_SITEKEY }));

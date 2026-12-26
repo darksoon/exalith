@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.1.4 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.4_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.4_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.4_amd64.deb` für Debian und Ubuntu.
+
+**Behoben**
+- **F4 kopiert sofort,** auch wenn dein Build noch lädt. Vorher konnte das Kopieren Sekunden zu spät kommen und das falsche Item treffen.
+- **Deine Zwischenablage bleibt:** Was vor F4 oder F7 darin lag, Text oder Bild, ist danach wieder da.
+- **Liga gewechselt, Kiste weg:** Wer die Liga wechselte, während die eigenen Angebote geladen wurden, konnte Items aus der Kiste verlieren. Das geht nicht mehr.
+- **Gesamtwert der Kiste:** Preise von verschiedenen Tagen werden jetzt richtig zusammengezählt.
+- **Kein Item doppelt:** Ein auf Deutsch gemerktes Item und dein Angebot dafür sind jetzt ein Eintrag.
+- **Zweihandwaffen:** Beim Vergleich steht dabei, wenn auch das Teil in der anderen Hand wegfällt. Der Upgrade-Planer sucht für die zweite Hand nur noch, was dort passt.
+- **Ein Item ohne Antwort** hält die übrigen Preise der Kiste nicht mehr auf.
+- Guides mit mehreren Dateien wählen die passende Etappe unabhängig von der Reihenfolge. Einstellungen gehen beim Bearbeiten nicht mehr verloren, und die App meldet, wenn eine Taste schon belegt ist.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.4_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.4_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.4_amd64.deb` for Debian and Ubuntu.
+
+**Fixed**
+- **F4 copies at once,** even while your build is loading. Before, the copy could come seconds late and hit the wrong item.
+- **Your clipboard stays yours:** whatever was in it before F4 or F7, text or picture, is back afterwards.
+- **Switching leagues could empty your stash:** changing the league while your own listings were loading could remove items. It can't any more.
+- **Stash total:** prices from different days now add up correctly.
+- **No item twice:** an item kept in German and your listing of it are now one entry.
+- **Two-handed weapons:** comparisons now say when you also lose what is in the other hand. The upgrade planner only looks for things that fit there.
+- **One item without an answer** no longer holds up the other prices in your stash.
+- Guides made of several files pick the right stage whatever the order. Settings are no longer lost while you edit them, and the app tells you when a key is already taken.
+
 ## 0.1.3 (Beta)
 
 ### Deutsch

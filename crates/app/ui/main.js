@@ -13,6 +13,8 @@ let planning = false;
 let picks = [];
 // Gefundene neue Version.
 let newer = null;
+// Geänderte, noch nicht gespeicherte Einstellungen bleiben stehen, auch wenn sich sonst etwas tut.
+let unsaved = false;
 // Meldung zum geladenen Build, solange sie zu sehen ist.
 let unusable = "";
 
@@ -38,24 +40,17 @@ function draw(next) {
   $("budget").value = s.budget_divine;
   $("plan-go").disabled = !state.build;
   $("compare-form").hidden = !state.build || !!state.build_error;
-  $("lang").value = s.lang;
-  $("hotkey").value = s.hotkey;
-  $("advisor-key").value = s.advisor_key;
-  $("keep-key").value = s.keep_key;
-  $("keep-key-error").textContent = state.keep_key_error ? t("hotkeyError") : "";
-  $("advisor-key-error").textContent = state.advisor_key_error ? t("hotkeyError") : "";
-  $("hotkey-error").textContent = state.hotkey_error ? t("hotkeyError") : "";
+  for (const [id, error] of [["hotkey", state.hotkey_error], ["advisor-key", state.advisor_key_error], ["keep-key", state.keep_key_error]]) {
+    $(`${id}-error`).textContent = error ? t(error === "taken" ? "hotkeyTaken" : "hotkeyError") : "";
+  }
+  const league = $("league").value;
   const leagues = [...new Set([...state.leagues, s.league])].filter(Boolean);
   $("league").replaceChildren(
     el("option", { value: "", textContent: t("leagueNow", { league: s.league ? state.leagues[0] ?? "?" : state.league }) }),
     ...leagues.map((l) => el("option", { value: l, textContent: l })));
-  $("league").value = s.league;
+  $("league").value = unsaved ? league : s.league;
+  if (!unsaved) fillSettings(s);
   drawMarket(state);
-  $("worth").value = s.worth_selling_ex;
-  $("in-person").checked = s.in_person;
-  $("read-log").checked = s.read_log;
-  $("log-path").value = s.log_path;
-  $("find-updates").checked = s.find_updates;
   $("log-path-field").hidden = !s.log_path && state.log !== "missing";
   $("log-state").textContent = state.log === "off" ? "" : t(state.log === "missing" ? "logMissing" : "logReading");
   $("log-state").classList.toggle("error", state.log === "missing");
@@ -66,7 +61,28 @@ function draw(next) {
   if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
 }
 
-const save = async (changes) => draw(await core.invoke("save_settings", { settings: { ...state.settings, ...changes } }));
+function fillSettings(s) {
+  $("lang").value = s.lang;
+  $("hotkey").value = s.hotkey;
+  $("advisor-key").value = s.advisor_key;
+  $("keep-key").value = s.keep_key;
+  $("worth").value = s.worth_selling_ex;
+  $("in-person").checked = s.in_person;
+  $("read-log").checked = s.read_log;
+  $("log-path").value = s.log_path;
+  $("find-updates").checked = s.find_updates;
+}
+
+/** `false`, wenn sich nicht speichern ließ. Der Grund steht dann in `status`. */
+async function save(changes, status) {
+  try {
+    draw(await core.invoke("save_settings", { settings: { ...state.settings, ...changes } }));
+    return true;
+  } catch (message) {
+    status.textContent = `${t("notSaved")} ${message}`;
+    return false;
+  }
+}
 
 function open(name) {
   document.body.classList.toggle("home", name === "upgrades");
@@ -155,7 +171,7 @@ $("plan-stop").onclick = stopPlan;
 $("plan-form").onsubmit = async (e) => {
   e.preventDefault();
   const form = new FormData(e.target);
-  await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) });
+  if (!(await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) }, $("plan-status")))) return;
   picks = [];
   $("plan-list").replaceChildren();
   $("plan-progress").value = 0;
@@ -172,8 +188,8 @@ $("plan-form").onsubmit = async (e) => {
 $("plan-form").onchange = async (e) => {
   // Gleich merken: die Taste im Spiel urteilt nach demselben Ziel.
   const form = new FormData(e.currentTarget);
-  await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) });
-  if (picks.length && !planning) $("plan-status").textContent = t("stale");
+  const saved = await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) }, $("plan-status"));
+  if (saved && picks.length && !planning) $("plan-status").textContent = t("stale");
 };
 
 function pick(s) {
@@ -224,9 +240,23 @@ event.listen("plan", ({ payload: p }) => {
 $("test-form").onsubmit = (e) => {
   e.preventDefault();
   $("test-result").replaceChildren(el("p", { className: "status", textContent: t("checking") }));
+  testing = true;
   core.invoke("check_text", { item: $("test-item").value });
 };
-event.listen("card", ({ payload }) => $("test-result").replaceChildren(card(payload)));
+let testing = false;
+event.listen("checked", ({ payload }) => {
+  testing = payload.pending;
+  $("test-result").replaceChildren(card(payload));
+});
+// Etwa nach einem Ligawechsel: laufende Suchen sind abgebrochen, es kommt nichts mehr nach.
+event.listen("stopped", () => {
+  if (planning) {
+    setPlanning(false);
+    $("plan-status").textContent = t("planStopped");
+  }
+  if (testing) $("test-result").replaceChildren(el("p", { className: "status", textContent: t("planStopped") }));
+  testing = false;
+});
 
 // Einstellungen
 const KEYS = { Control: "", Shift: "", Alt: "", Meta: "", AltGraph: "" };
@@ -240,13 +270,22 @@ for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"],
   }
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
   $(id).value = [...mods, e.code.replace(/^(Key|Digit)/, "")].join("+");
+  unsaved = true;
 };
+for (const id of ["hotkey", "advisor-key", "keep-key"]) {
+  $(id).addEventListener("focus", () => core.invoke("pause_keys", { on: true }));
+  $(id).addEventListener("blur", () => core.invoke("pause_keys", { on: false }));
+}
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, keep_key: $("keep-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked });
+  const saved = await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, keep_key: $("keep-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked }, $("settings-status"));
+  if (!saved) return;
+  unsaved = false;
+  fillSettings(state.settings);
+  $("league").value = state.settings.league;
   $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.keep_key_error || state.log === "missing" ? "" : t("saved");
 };
-$("settings-form").oninput = () => { $("settings-status").textContent = ""; };
+$("settings-form").oninput = () => { unsaved = true; $("settings-status").textContent = ""; };
 
 $("compare-form").onsubmit = async (e) => {
   e.preventDefault();

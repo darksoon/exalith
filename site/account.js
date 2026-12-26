@@ -11,6 +11,7 @@ const STATES = {
 const PROBLEMS = {
   expired: ["Die Anmeldung ist abgelaufen. Bitte noch einmal.", "The sign-in has expired. Please try again."],
   cancelled: ["Anmeldung abgebrochen.", "Sign-in cancelled."],
+  slow: ["Zu viele Anfragen. Warte eine Minute und melde dich dann noch einmal an.", "Too many requests. Wait a minute, then sign in again."],
   steam: ["Steam hat die Anmeldung nicht bestätigt. Bitte versuch es noch einmal.", "Steam didn't confirm the sign-in. Please try again."],
 };
 const say = (text, bad = false) => {
@@ -84,9 +85,15 @@ function show(me) {
   $("claim").replaceChildren(...(loose.length ? [
     el("p", {}, pick(`In diesem Browser liegen Schlüssel zu ${loose.length} weiteren Einträgen. Gehören sie dir?`, `This browser holds keys to ${loose.length} more entries. Are they yours?`)),
     button(pick("Ins Konto übernehmen", "Move to my account"), async () => {
-      const got = await call("POST", "/api/account/claim", { body: { keys: loose.map(([, key]) => key).slice(0, 50) } });
+      let moved = 0;
+      for (let at = 0; at < loose.length; at += 50) {
+        const part = loose.slice(at, at + 50);
+        const got = await call("POST", "/api/account/claim", { body: { keys: part.map(([, key]) => key) } });
+        moved += got.builds + got.creators;
+        for (const [id, key] of part) if (got.dead.includes(key)) keys.set(id);
+      }
       await load();
-      return got.builds + got.creators ? pick(`Übernommen: ${got.builds + got.creators}.`, `Moved: ${got.builds + got.creators}.`) : pick("Davon ließ sich nichts übernehmen.", "None of these could be moved.");
+      return moved ? pick(`Übernommen: ${moved}.`, `Moved: ${moved}.`) : pick("Davon ließ sich nichts übernehmen.", "None of these could be moved.");
     }, "quiet"),
   ] : []));
   $("claim").hidden = !loose.length;

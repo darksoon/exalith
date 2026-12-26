@@ -160,7 +160,9 @@ function drawOffers() {
   const byGain = state.build && $("market-sort").value === "gain";
   const good = (o) => ["wear", "careful"].includes(ratings.get(o.id)?.kind);
   const gain = (o) => (good(o) ? ratings.get(o.id).score : -Infinity);
-  const sorted = [...offers].sort((a, b) => (byGain && gain(a) !== gain(b) ? (gain(b) > gain(a) ? 1 : -1) : a.price_ex - b.price_ex));
+  // Ohne Kurs lässt sich der Preis nicht einordnen: ans Ende.
+  const cost = (o) => o.price_ex ?? Number.MAX_VALUE;
+  const sorted = [...offers].sort((a, b) => (byGain && gain(a) !== gain(b) ? (gain(b) > gain(a) ? 1 : -1) : cost(a) - cost(b)));
   $("market-list").replaceChildren(...sorted.map((o) => el("li", { className: "offer" },
     el("div", {},
       el("h3", { textContent: o.title }),

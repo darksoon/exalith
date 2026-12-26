@@ -12,13 +12,21 @@ const token = () => form.querySelector("[name=cf-turnstile-response]")?.value ??
 const fromLink = location.hash.slice(1);
 if (fromLink) history.replaceState(null, "", location.pathname);
 
+// Lange Texte nicht versehentlich verlieren.
+let dirty = false;
+form.addEventListener("input", () => (dirty = true));
+addEventListener("beforeunload", (event) => dirty && event.preventDefault());
+
 async function run(work) {
+  const unsaved = dirty;
+  dirty = false;
   main.disabled = true;
   status.textContent = pick("Einen Moment …", "One moment …");
   status.classList.remove("bad");
   try {
     await work();
   } catch (error) {
+    dirty ||= unsaved;
     status.textContent = error.message;
     status.classList.add("bad");
     globalThis.turnstile?.reset();
@@ -107,11 +115,6 @@ if (form.id === "build") {
       });
     });
   }
-  // Lange Texte nicht versehentlich verlieren.
-  let dirty = false;
-  form.addEventListener("input", () => (dirty = true));
-  form.addEventListener("submit", () => (dirty = false));
-  addEventListener("beforeunload", (event) => dirty && event.preventDefault());
 } else {
   const mine = !fromLink && (await account.get())?.creator;
   let key = mine ? "" : fromLink || keys.all().creator;

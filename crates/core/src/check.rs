@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -69,24 +69,51 @@ pub struct Hits {
 }
 
 #[derive(Default)]
-struct RatesCache(Mutex<HashMap<String, (Instant, Option<Rates>)>>);
+struct RatesCache {
+    /// Kurse je Liga und ab wann neu gefragt wird.
+    known: Mutex<HashMap<String, (Instant, Option<Rates>)>>,
+    /// Es fragt immer nur einer.
+    asking: Mutex<()>,
+}
 
 impl RatesCache {
     fn get(&self, league: &str) -> Option<Rates> {
-        let mut map = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((at, rates)) = map.get(league) {
-            let keep = if rates.is_some() { RATES_FRESH } else { RATES_RETRY };
-            if at.elapsed() < keep {
-                return *rates;
-            }
+        self.get_with(league, crate::rates::fetch)
+    }
+
+    fn get_with<E: std::fmt::Display>(
+        &self,
+        league: &str,
+        fetch: impl FnOnce(&str) -> Result<Rates, E>,
+    ) -> Option<Rates> {
+        let known = || {
+            let map = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+            map.get(league).map(|(until, r)| (Instant::now() < *until, *r))
+        };
+        let old = match known() {
+            Some((true, rates)) => return rates,
+            Some((false, rates)) => rates,
+            None => None,
+        };
+        let _turn = match self.asking.try_lock() {
+            Ok(turn) => turn,
+            // Ein anderer fragt schon. Alte Kurse sind besser als warten.
+            Err(TryLockError::WouldBlock) if old.is_some() => return old,
+            Err(_) => self.asking.lock().unwrap_or_else(PoisonError::into_inner),
+        };
+        if let Some((true, rates)) = known() {
+            return rates;
         }
-        let fresh = crate::rates::fetch(league)
-            .inspect_err(|e| tracing::warn!("Kurse: {e}"))
-            .ok()
-            // Alte Kurse sind besser als keine.
-            .or_else(|| map.get(league).and_then(|(_, r)| *r));
-        map.insert(league.to_owned(), (Instant::now(), fresh));
-        fresh
+        let (keep, rates) = match fetch(league) {
+            Ok(rates) => (RATES_FRESH, Some(rates)),
+            Err(e) => {
+                tracing::warn!("Kurse: {e}");
+                (RATES_RETRY, old)
+            }
+        };
+        let mut map = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        map.insert(league.to_owned(), (Instant::now() + keep, rates));
+        rates
     }
 }
 
@@ -110,12 +137,11 @@ impl Market {
     }
 
     /// Andere Liga, derselbe Anfragezähler: die Handelsseite zählt über Ligen hinweg.
-    /// Laufende Suchen vorher abbrechen, sie würden sonst in der neuen Liga weitersuchen.
+    /// Laufende Suchen bleiben in ihrer Liga.
     pub fn with_league(&self, league: &str) -> Self {
         let league = valtrix_poe_data::trade_data::resolve_league(league).to_owned();
-        self.trade.set_league(&league);
         Self {
-            trade: Arc::clone(&self.trade),
+            trade: Arc::new(self.trade.for_league(&league)),
             league,
             rates: Arc::clone(&self.rates),
             searches: Arc::clone(&self.searches),
@@ -236,7 +262,8 @@ impl Market {
                 break;
             }
         }
-        let found = self.listings(&ids, &query, false, cancel)?;
+        // Immer frisch: der eigene Preis kann gerade erst geändert worden sein.
+        let found = self.listings(&ids, &query, true, cancel)?;
         // Fehlt beim Abruf eins, ist unklar, ob es verkauft ist.
         let complete = complete && found.len() == ids.len();
         Ok((found, complete))
@@ -364,6 +391,13 @@ impl Character {
         })
     }
 
+    /// Wonach die Handelsseite für diesen Platz sucht. Leer, wenn dort nichts hinpasst.
+    pub fn trade_category(&self, slot: &str) -> String {
+        self.engine
+            .weights(slot, "both")
+            .map_or_else(|_| String::new(), |w| w.category)
+    }
+
     /// Das Item (englischer Text) an jedem Platz, an den es passt.
     pub fn fits(&self, english: &str, needs: &Requirements) -> Result<Vec<Fit>, CheckError> {
         let compared = self.engine.item(english).map_err(pob)?;
@@ -415,6 +449,26 @@ pub struct Checked {
     pub waystone: Option<Waystone>,
     /// Was nicht geklappt hat. Das Urteil gilt dann nur für den Rest.
     pub problems: Vec<CheckError>,
+    fits: Option<Vec<Fit>>,
+}
+
+impl Checked {
+    /// Reicht den Preis nach und urteilt neu. Braucht keinen Charakter und darf darum in einem anderen Thread laufen.
+    pub fn add_price(&mut self, market: &Market, rules: Rules, cancel: &AtomicBool) {
+        // Der Preis der leeren Basis wäre irreführend, der Wert steckt in den verborgenen Eigenschaften.
+        if self.item.flags.unidentified {
+            return;
+        }
+        match market.price(&self.item, cancel) {
+            Ok(price) => {
+                self.verdict = Verdict {
+                    hint: self.verdict.hint,
+                    ..judge(self.fits.as_deref(), price, rules)
+                }
+            }
+            Err(e) => self.problems.push(e.into()),
+        }
+    }
 }
 
 /// Ein kopiertes Item in jeder Client-Sprache prüfen.
@@ -452,29 +506,29 @@ pub fn check(
         f.retain(|f| calculable(&f.slot));
         f
     });
-    // Der Preis der leeren Basis wäre irreführend, der Wert steckt in den verborgenen Eigenschaften.
-    let price = market
-        .filter(|_| !item.flags.unidentified)
-        .and_then(|m| match m.price(&item, cancel) {
-            Ok(p) => p,
-            Err(e) => {
-                problems.push(e.into());
-                None
-            }
-        });
-    Ok(Checked {
+    let mut checked = Checked {
         verdict: Verdict {
             hint,
-            ..judge(fits.as_deref(), price, rules)
+            ..judge(fits.as_deref(), None, rules)
         },
         item,
         waystone,
         problems,
-    })
+        fits,
+    };
+    if let Some(market) = market {
+        checked.add_price(market, rules, cancel);
+    }
+    Ok(checked)
 }
 
 #[cfg(test)]
+#[path = "../../../vendor/valtrix/crates/valtrix-pricecheck/tests/support/stub_server.rs"]
+mod stub;
+
+#[cfg(test)]
 mod tests {
+    use super::stub::{Canned, StubServer};
     use super::*;
 
     /// Gemeldet am 25.12.2026: 93 statt 65 Exalted, weil auch die Stärke so hoch sein musste.
@@ -487,6 +541,65 @@ mod tests {
         let on: Vec<_> = filters.enabled_stats().map(|s| s.item_value).collect();
         assert_eq!(on, [Some(9.0), Some(21.0)]);
         assert_eq!(config.similarity.roll_elasticity, 0.0);
+    }
+
+    fn stand_in(base: &str, league: &str) -> Market {
+        let mut market = Market::new(league);
+        let trade = TradeMarket::new("test", Arc::new(|_: &str| None)).with_api_base(&format!("{base}/api/trade2"));
+        trade.set_league(league);
+        market.trade = Arc::new(trade);
+        market.league = league.into();
+        market
+    }
+
+    /// Gefunden am 26.12.2026: der zweite Teil der Suche lief in der neuen Liga, und alles Verkaufte „fehlte“.
+    #[test]
+    fn a_running_request_stays_in_its_league() {
+        let server = StubServer::start(|q| {
+            if q.path.contains("/search/poe2/A") {
+                let ids = if q.body.contains("asc") {
+                    r#"["1","2"]"#
+                } else {
+                    r#"["3","2"]"#
+                };
+                Canned::json(200, &format!(r#"{{"id":"q","total":3,"result":{ids}}}"#))
+                    .delay(Duration::from_millis(400))
+            } else if q.path.contains("/search/") {
+                Canned::json(200, r#"{"id":"q","total":0,"result":[]}"#)
+            } else {
+                Canned::json(200, r#"{"result":[{"id":"1"},{"id":"2"},{"id":"3"}]}"#)
+            }
+        });
+        let old = stand_in(&server.base, "A");
+        let on = AtomicBool::new(false);
+        let (found, complete) = std::thread::scope(|s| {
+            let running = s.spawn(|| old.sold_by("Ich#1", &on));
+            std::thread::sleep(Duration::from_millis(150));
+            let new = old.with_league("B");
+            assert_eq!(new.league, "B");
+            running.join().unwrap().unwrap()
+        });
+        assert_eq!((found.len(), complete), (3, true));
+        assert!(server.seen().iter().all(|q| !q.path.contains("/poe2/B")));
+    }
+
+    #[test]
+    fn old_rates_help_out_but_are_asked_for_again_soon() {
+        let cache = RatesCache::default();
+        let ago = Instant::now();
+        let put = |r| cache.known.lock().unwrap().insert("A".into(), (ago, r));
+        put(Some(Rates::DEMO));
+        assert!(cache.get_with("A", |_| Err("aus")).is_some());
+        let until = cache.known.lock().unwrap()["A"].0;
+        assert!(until <= Instant::now() + RATES_RETRY);
+        // Während einer fragt, bekommen andere sofort die alten.
+        put(Some(Rates::DEMO));
+        let _busy = cache.asking.lock().unwrap();
+        assert!(
+            cache
+                .get_with("A", |_| -> Result<Rates, &str> { panic!("doppelt gefragt") })
+                .is_some()
+        );
     }
 
     #[test]

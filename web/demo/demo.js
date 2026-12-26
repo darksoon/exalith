@@ -72,6 +72,7 @@
     async load_guide() {
       throw say("Das geht in der App: Hier ist nur ein fester Build geladen.", "This works in the app: this demo only comes with one fixed build.");
     },
+    pause_keys: async () => {},
     stash: async () => ({ items: [], total: null, total_note: "", waiting: 0, pricing: false, problem: null, site: { connected: false, sent: null, problem: null } }),
     async keep_item() {
       throw say("Deine Kiste gibt es in der App.", "Your stash lives in the app.");
@@ -94,10 +95,10 @@
     async check_text({ item }) {
       const { cards } = await data();
       const hit = cards.find((one) => one.text.trim() === item.trim());
-      if (!hit) return emit("card", { kind: "unknown", headline: "?", item: "", reasons: [], problems: [say("In der Probe kannst du nur die Beispiel-Items prüfen.", "In this demo you can only check the sample items.")] });
-      emit("card", hit.first);
+      if (!hit) return emit("checked", { kind: "unknown", headline: "?", item: "", reasons: [], problems: [say("In der Probe kannst du nur die Beispiel-Items prüfen.", "In this demo you can only check the sample items.")] });
+      emit("checked", hit.first);
       await wait(900);
-      emit("card", hit.last);
+      emit("checked", hit.last);
     },
     async start_plan() {
       start();

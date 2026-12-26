@@ -62,7 +62,11 @@ export async function steamReturn(request, env, ask) {
   };
   const state = cookie(request, "login");
   if (!state || url.searchParams.getAll("state").join() !== state) return to("de", "expired");
-  await slow(request, env);
+  try {
+    await slow(request, env);
+  } catch {
+    return to(/\bde\b/i.test(request.headers.get("accept-language") ?? "de") ? "de" : "en", "slow");
+  }
   const now = Date.now();
   const login = await env.DB.prepare("DELETE FROM logins WHERE hash = ? AND expires > ? RETURNING lang").bind(await hash(state), now).first();
   if (!login) return to("de", "expired");
@@ -105,12 +109,16 @@ async function overview(me, env) {
 async function claim(me, request, env) {
   const { keys } = await input(request);
   if (!Array.isArray(keys) || keys.length > 50 || !keys.every((key) => typeof key === "string" && /^[\w-]{16,100}$/.test(key))) throw new Refused("input");
-  const list = JSON.stringify(await Promise.all(keys.map(hash)));
-  const [builds, creators] = await env.DB.batch([
-    env.DB.prepare(`UPDATE builds SET owner = ?1 WHERE owner IS NULL AND key_hash IN (SELECT value FROM json_each(?2)) AND (SELECT count(*) FROM builds WHERE owner = ?1) < ${MOST_BUILDS}`).bind(me.id, list),
+  const hashes = await Promise.all(keys.map(hash));
+  const list = JSON.stringify(hashes);
+  const [builds, creators, known] = await env.DB.batch([
+    env.DB.prepare(`UPDATE builds SET owner = ?1 WHERE id IN (SELECT id FROM builds WHERE owner IS NULL AND key_hash IN (SELECT value FROM json_each(?2)) LIMIT max(0, ${MOST_BUILDS} - (SELECT count(*) FROM builds WHERE owner = ?1)))`).bind(me.id, list),
     env.DB.prepare("UPDATE creators SET owner = ?1 WHERE handle = (SELECT handle FROM creators WHERE owner IS NULL AND key_hash IN (SELECT value FROM json_each(?2)) LIMIT 1) AND NOT EXISTS (SELECT 1 FROM creators WHERE owner = ?1)").bind(me.id, list),
+    env.DB.prepare("SELECT key_hash FROM builds WHERE key_hash IN (SELECT value FROM json_each(?1)) UNION SELECT key_hash FROM creators WHERE key_hash IN (SELECT value FROM json_each(?1))").bind(list),
   ]);
-  return json({ builds: builds.meta.changes, creators: creators.meta.changes });
+  // dead: Schlüssel, zu denen es nichts mehr gibt. Der Browser kann sie vergessen.
+  const alive = new Set(known.results.map((row) => row.key_hash));
+  return json({ builds: builds.meta.changes, creators: creators.meta.changes, dead: keys.filter((_, i) => !alive.has(hashes[i])) });
 }
 
 // Neuer Zufallswert statt des alten Schlüssels: Der geheime Link führt danach ins Leere.
@@ -119,7 +127,7 @@ async function rotate(me, request, env) {
   const key = await hash(secret());
   const { meta } = id === "creator"
     ? await env.DB.prepare("UPDATE creators SET key_hash = ? WHERE owner = ?").bind(key, me.id).run()
-    : await env.DB.prepare("UPDATE builds SET key_hash = ? WHERE id = ? AND owner = ?").bind(key, String(id), me.id).run();
+    : await env.DB.prepare("UPDATE builds SET key_hash = ?1 WHERE id = ?2 AND (owner = ?3 OR creator = (SELECT handle FROM creators WHERE owner = ?3))").bind(key, String(id), me.id).run();
   if (!meta.changes) throw new Refused("missing", 404);
   return json({});
 }
@@ -190,7 +198,12 @@ export async function account(path, request, env) {
   if (path === "/api/account/rotate" && method === "POST") return rotate(me, request, env);
   const id = /^\/api\/saved\/(\w{10})$/.exec(path)?.[1];
   if (id && method === "PUT") {
-    await env.DB.prepare("INSERT INTO saved (user, build, created) SELECT ?1, id, ?3 FROM builds WHERE id = ?2 AND state <> 'blocked' AND (SELECT count(*) FROM saved WHERE user = ?1) < 200 ON CONFLICT DO NOTHING").bind(me.id, id, Date.now()).run();
+    const { meta } = await env.DB.prepare("INSERT INTO saved (user, build, created) SELECT ?1, id, ?3 FROM builds WHERE id = ?2 AND state <> 'blocked' AND (SELECT count(*) FROM saved WHERE user = ?1) < 200 ON CONFLICT DO NOTHING").bind(me.id, id, Date.now()).run();
+    if (!meta.changes) {
+      const row = await env.DB.prepare("SELECT EXISTS (SELECT 1 FROM saved WHERE user = ?1 AND build = ?2) AS mine, EXISTS (SELECT 1 FROM builds WHERE id = ?2 AND state <> 'blocked') AS there").bind(me.id, id).first();
+      if (!row.there) throw new Refused("missing", 404);
+      if (!row.mine) throw new Refused("full", 403);
+    }
     return json({});
   }
   if (id && method === "DELETE") {

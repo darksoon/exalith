@@ -472,7 +472,7 @@ impl RateLimiter {
         let now = Instant::now();
         self.with(e, |p| {
             let min_window = p.rules.iter().map(|r| r.window.as_secs()).min().unwrap_or(60);
-            let secs = retry_after_secs.unwrap_or(min_window).max(1);
+            let secs = retry_after_secs.unwrap_or(min_window).clamp(1, 24 * 3600);
             p.blocked_until = Some(now + Duration::from_secs(secs));
             secs
         })

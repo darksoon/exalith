@@ -151,7 +151,8 @@ fn best_for_slot(
     let weights = character.engine.weights(slot, mode).map_err(pob)?;
     let ex_per_divine = rates.rate(Currency::Divine);
     let stats = wanted(&weights, rules.goal);
-    if stats.is_empty() {
+    // Ohne Kategorie ist der Platz belegt, etwa die zweite Hand neben einem Stab.
+    if stats.is_empty() || weights.category.is_empty() {
         return Ok(None);
     }
 
@@ -184,6 +185,7 @@ fn best_for_slot(
     }
 
     let mut best: Option<(f64, Offer, Verdict, f64, String)> = None;
+    let (mut calculated, mut failed) = (false, None);
     for (query_id, raw) in offers {
         let Some(o) = offer(&raw).filter(|o| !taken.contains(&o.id)) else {
             continue;
@@ -193,9 +195,14 @@ fn best_for_slot(
             continue;
         }
         // Ein Angebot, das PoB nicht versteht, darf den Platz nicht verderben.
-        let Ok(mut fits) = character.fits(&o.text, &o.needs) else {
-            continue;
+        let mut fits = match character.fits(&o.text, &o.needs) {
+            Ok(fits) => fits,
+            Err(e) => {
+                failed = Some(e);
+                continue;
+            }
         };
+        calculated = true;
         fits.retain(|f| f.slot == slot && f.missing.is_empty() && f.change.speed > -MAX_SPEED_LOSS);
         let verdict = judge(Some(&fits), None, rules);
         if !matches!(verdict.kind, VerdictKind::Wear | VerdictKind::Careful) {
@@ -211,6 +218,10 @@ fn best_for_slot(
         if best.as_ref().is_none_or(|(k, ..)| key > *k) {
             best = Some((key, o, verdict, price_ex, query_id));
         }
+    }
+    // Ging kein einziges durch die Rechnung, liegt es nicht am Budget.
+    if let Some(e) = failed.filter(|_| !calculated) {
+        return Err(e);
     }
     Ok(best.map(|(key, o, verdict, price_ex, query_id)| {
         taken.insert(o.id.clone());

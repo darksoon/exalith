@@ -94,6 +94,7 @@ pub fn parse(json: &str, league: &str) -> Result<Rates, RatesError> {
     };
     // Gehandelte Menge gegen gehandelte Menge: der Durchschnittskurs, unempfindlich gegen Lockangebote.
     let ex_per_div = volume(Currency::Exalted, Currency::Divine)
+        .filter(|(ex, _)| *ex >= MIN_VOLUME)
         .map(|(ex, div)| ex / div)
         .ok_or_else(|| RatesError::League(league.to_owned()))?;
     let ex_per_chaos = volume(Currency::Exalted, Currency::Chaos).map(|(ex, c)| ex / c);

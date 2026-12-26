@@ -5,23 +5,30 @@ use std::io::Read as _;
 
 const ENTRY: &[u8] = b"PK\x01\x02";
 const END: &[u8] = b"PK\x05\x06";
+const TOGETHER: usize = 4;
 
 fn number(b: &[u8], at: usize, len: usize) -> Option<usize> {
     let bytes = b.get(at..at.checked_add(len)?)?;
     Some(bytes.iter().rev().fold(0, |n, b| n << 8 | usize::from(*b)))
 }
 
-/// Der Inhalt aller Dateien mit dieser Endung, höchstens `most` Stück zu je `most_bytes`.
-/// Kaputtes und Größeres fehlt einfach.
+/// Der Inhalt aller Dateien mit dieser Endung, höchstens `most` Stück zu je `most_bytes`
+/// und zusammen höchstens [`TOGETHER`]-mal so viel. Kaputtes und Größeres fehlt einfach.
 pub fn files(zip: &[u8], ending: &str, most: usize, most_bytes: usize) -> Vec<Vec<u8>> {
     // Das Verzeichnis steht am Ende, dahinter höchstens ein Kommentar.
     let end = zip.windows(END.len()).rposition(|w| w == END);
     let mut at = end.and_then(|e| number(zip, e + 16, 4)).unwrap_or(zip.len());
     let mut out = Vec::new();
-    while out.len() < most && zip.get(at..).is_some_and(|z| z.starts_with(ENTRY)) {
+    let (mut tried, mut left) = (0, most_bytes.saturating_mul(TOGETHER));
+    while tried < most && left > 0 && zip.get(at..).is_some_and(|z| z.starts_with(ENTRY)) {
         let Some((name, next)) = name(zip, at) else { break };
         if name.to_ascii_lowercase().ends_with(ending.as_bytes()) {
-            out.extend(content(zip, at, most_bytes));
+            tried += 1;
+            let limit = most_bytes.min(left);
+            let found = content(zip, at, limit);
+            // Auch Verworfenes wurde ausgepackt.
+            left -= found.as_ref().map_or(limit, Vec::len);
+            out.extend(found);
         }
         at = next;
     }
@@ -125,5 +132,15 @@ mod tests {
             broken[i] = 0xff;
             files(&broken, ".build", 10, 1000);
         }
+    }
+
+    #[test]
+    fn a_bomb_is_not_unpacked_again_and_again() {
+        // Lauter zu große Einträge, danach ein guter: vorher wurde jeder einzelne ausgepackt.
+        let big = vec![b' '; 5000];
+        let mut entries: Vec<(&str, &[u8], bool)> = vec![("a.build", &big, true); 50];
+        entries.push(("gut.build", b"x", true));
+        assert!(files(&pack(&entries), ".build", 40, 1000).is_empty());
+        assert_eq!(files(&pack(&entries[48..]), ".build", 40, 1000), [b"x"]);
     }
 }

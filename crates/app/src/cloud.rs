@@ -155,9 +155,9 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
             left = next.min(wait.saturating_sub(started.elapsed()));
         }
         let cloud = handle.state::<Cloud>();
-        let (key, emptied) = {
+        let (key, emptied, sent) = {
             let s = cloud.status();
-            (s.key.clone(), s.emptied)
+            (s.key.clone(), s.emptied, s.sent.is_some())
         };
         if key.is_empty() {
             last.clear();
@@ -175,7 +175,8 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
             continue;
         };
         let body_id = format!("{key}{body}");
-        if body_id == last {
+        // Frisch verbunden: auch Unverändertes noch einmal, sonst käme nie eine Bestätigung.
+        if sent && body_id == last {
             continue;
         }
         let result = site::send(SITE, &key, &body);

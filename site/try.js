@@ -6,7 +6,10 @@ const $ = (id) => document.getElementById(id);
 const stage = $("scene");
 const narrow = matchMedia("(max-width: 760px)");
 const lang = german ? "de" : "en";
-const data = await fetch(`/demo/${lang}.json`).then((answer) => answer.json());
+const data = await fetch(`/demo/${lang}.json`).then((answer) => answer.json()).catch((error) => {
+  stage.replaceChildren(el("p", { class: "offline", role: "alert" }, pick("Die Beispiele ließen sich nicht laden. Bitte lade die Seite neu.", "The examples could not be loaded. Please reload the page.")));
+  throw error;
+});
 let live = 0;
 let tick;
 

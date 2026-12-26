@@ -234,16 +234,22 @@ fn number(line: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+/// Jede Eigenschaft einmal: steht sie doppelt da, zählen die Werte zusammen.
 fn read(text: &str) -> Vec<Read> {
-    text.lines()
-        .filter_map(|l| {
-            let wanted = key(l);
-            let line = LINES
-                .iter()
-                .position(|(en, de, _)| key(en) == wanted || key(de) == wanted)?;
-            Some(Read { line, value: number(l) })
-        })
-        .collect()
+    let mut out: Vec<Read> = Vec::new();
+    for l in text.lines() {
+        let wanted = key(l);
+        let same = |(en, de, _): &(&str, &str, _)| key(en) == wanted || key(de) == wanted;
+        let Some(line) = LINES.iter().position(same) else {
+            continue;
+        };
+        let value = number(l);
+        match out.iter_mut().find(|r| r.line == line) {
+            Some(r) => r.value += value,
+            None => out.push(Read { line, value }),
+        }
+    }
+    out
 }
 
 fn mods(read: Read) -> Vec<MapMod> {
@@ -333,6 +339,12 @@ mod tests {
             Some((Extra("DamageGainAsCold"), 12.0))
         );
         assert_eq!(one("Map contains 2 additional Shrines"), None);
+    }
+
+    #[test]
+    fn a_repeated_line_is_one_line() {
+        let all = read(&"-6% maximum Player Resistances\n".repeat(3));
+        assert_eq!((all.len(), all[0].value), (1, 18.0));
     }
 
     #[test]

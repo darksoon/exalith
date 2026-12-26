@@ -110,12 +110,31 @@ impl Stash {
     }
 
     pub fn add(&mut self, text: &str) -> Result<Added, CheckError> {
+        let mut keys = self.keys();
+        self.add_to(text, &mut keys)
+    }
+
+    /// Dasselbe Item, auch in anderer Sprache oder Schreibweise kopiert.
+    pub fn find(&self, text: &str) -> Option<&Kept> {
+        let text = text.trim();
+        self.items.iter().find(|k| k.text == text).or_else(|| {
+            let wanted = key_of(text)?;
+            self.items.iter().find(|k| key_of(&k.text).as_ref() == Some(&wanted))
+        })
+    }
+
+    fn keys(&self) -> Vec<Option<Key>> {
+        self.items.iter().map(|k| key_of(&k.text)).collect()
+    }
+
+    /// `keys` gehören zu `items`, damit beim Abgleich nicht jedes Mal alles neu gelesen wird.
+    fn add_to(&mut self, text: &str, keys: &mut Vec<Option<Key>>) -> Result<Added, CheckError> {
         let text = text.trim();
         if text.is_empty() || text.len() > MOST_CHARS {
             return Err(CheckError::Nothing);
         }
-        parse_item(text)?;
-        if self.items.iter().any(|k| k.text == text) {
+        let key = key(&parse_item(text)?.item);
+        if self.items.iter().any(|k| k.text == text) || (key.is_some() && keys.contains(&key)) {
             return Ok(Added::Already);
         }
         if self.items.len() >= MOST {
@@ -128,17 +147,18 @@ impl Stash {
             text: text.to_owned(),
             ..Kept::default()
         });
+        keys.push(key);
         Ok(Added::New)
     }
 
     /// Gleicht die Kiste mit den eigenen Angeboten ab und nennt, wie viele neu sind.
     /// `complete`: was dieses Konto in dieser Liga nicht mehr anbietet, verschwindet.
     pub fn sync(&mut self, listings: &[Value], complete: bool, league: &str, account: &str) -> usize {
-        let mut seen: HashSet<&str> = HashSet::new();
+        let seen: HashSet<&str> = listings.iter().filter_map(|v| v["id"].as_str()).collect();
+        let mut keys = self.keys();
         let mut new = 0;
         for v in listings {
             let Some(id) = v["id"].as_str() else { continue };
-            seen.insert(id);
             let Some(text) = as_in_game(v) else { continue };
             let offer = Listed {
                 id: id.to_owned(),
@@ -149,11 +169,26 @@ impl Stash {
             let same = |k: &Kept| k.offer.as_ref().is_some_and(|o| o.id == id);
             if let Some(known) = self.items.iter_mut().find(|k| same(k)) {
                 known.offer = Some(offer);
-            } else if matches!(self.add(&text), Ok(Added::New))
-                && let Some(added) = self.items.last_mut()
-            {
-                added.offer = Some(offer);
-                new += 1;
+                continue;
+            }
+            match self.add_to(&text, &mut keys) {
+                Ok(Added::New) => {
+                    if let Some(added) = self.items.last_mut() {
+                        added.offer = Some(offer);
+                        new += 1;
+                    }
+                }
+                Ok(Added::Already) => {
+                    // Neu eingestellt hat dasselbe Item eine neue Kennung.
+                    let wanted = key_of(&text);
+                    let gone = |k: &Kept| k.offer.as_ref().is_some_and(|o| !seen.contains(o.id.as_str()));
+                    let same = |k: &Kept, key: &Option<Key>| k.text == text || (key.is_some() && *key == wanted);
+                    let mut both = self.items.iter_mut().zip(&keys);
+                    if let Some((known, _)) = both.find(|(k, key)| gone(k) && same(k, key)) {
+                        known.offer = Some(offer);
+                    }
+                }
+                _ => {}
             }
         }
         if complete {
@@ -217,11 +252,25 @@ impl Stash {
     }
 
     pub fn total(&self, league: &str) -> Total {
-        let mut out = Total::default();
-        for r in self.items.iter().filter_map(|k| k.worth(league)?.range) {
-            out.low_ex += r.low_ex;
-            out.high_ex += r.likely_ex();
-            out.ex_per_divine = r.ex_per_divine;
+        let worths = || {
+            let latest = self.items.iter().filter_map(|k| k.worth(league));
+            latest.filter_map(|w| Some((w.at, w.range?)))
+        };
+        let rated = worths().filter(|(_, r)| r.ex_per_divine > 0.0);
+        let today = rated.max_by_key(|(at, _)| *at).map_or(0.0, |(_, r)| r.ex_per_divine);
+        let mut out = Total {
+            ex_per_divine: today,
+            ..Total::default()
+        };
+        for (_, r) in worths() {
+            // Ein Preis von gestern zählt in Divine: Exalted sind heute weniger wert.
+            let then = if r.ex_per_divine > 0.0 {
+                today / r.ex_per_divine
+            } else {
+                1.0
+            };
+            out.low_ex += r.low_ex * then;
+            out.high_ex += r.likely_ex() * then;
             out.priced += 1;
         }
         out
@@ -269,7 +318,7 @@ impl Kept {
         }
         let (then, old) = sure.next()?;
         let change = new / old - 1.0;
-        (change.is_finite() && change.abs() >= TREND_FROM).then_some((change, now / DAY - then / DAY))
+        (change.is_finite() && change.abs() >= TREND_FROM).then_some((change, (now / DAY).saturating_sub(then / DAY)))
     }
 
     /// Die verlässlichen Preise mit ihrem Zeitpunkt, in Divine, die ältesten zuerst.
@@ -303,6 +352,27 @@ impl Kept {
         }
         Ok(fits)
     }
+}
+
+/// Basis, Gegenstandsstufe und Eigenschaften im englischen Wortlaut. Der Name fehlt: das Spiel
+/// übersetzt ihn, die Handelsseite nicht.
+type Key = (String, Option<u32>, Vec<String>);
+
+/// `None` ohne Eigenschaften: zwei leere Basen sind nicht dasselbe Item.
+fn key(item: &ItemData) -> Option<Key> {
+    let mut lines: Vec<String> = item
+        .mods
+        .iter()
+        .flat_map(|m| &m.lines)
+        .map(|l| l.text.clone())
+        .collect();
+    lines.sort_unstable();
+    let base = item.base_type.clone()?;
+    (!lines.is_empty()).then_some((base, item.item_level, lines))
+}
+
+fn key_of(text: &str) -> Option<Key> {
+    key(&parse_item(text).ok()?.item)
 }
 
 fn label(item: &ItemData) -> Label {
@@ -399,6 +469,49 @@ mod tests {
         let odd = serde_json::json!({"id": "a"});
         assert_eq!((s.sync(&[odd], true, "L", "Ich#1"), s.items().len()), (0, 2));
         assert_eq!((s.sync(&[], true, "L", "Ich#1"), s.items().len()), (0, 1));
+    }
+
+    #[test]
+    fn a_total_over_days_counts_in_divine() {
+        let mut s = Stash::default();
+        s.add(ITEM).unwrap();
+        s.add("Item Class: Rings\nRarity: Rare\nHate Grip\nRuby Ring\n--------\nItem Level: 41\n--------\n+50 to maximum Life")
+            .unwrap();
+        // Gestern 100 je Divine, heute 200: beide Items sind je einen Divine wert.
+        s.set_price(1, worth(3, "A", 100.0, Trust::High));
+        let mut today = worth(4, "A", 200.0, Trust::High);
+        today.range.as_mut().unwrap().ex_per_divine = 200.0;
+        s.set_price(2, today);
+        let t = s.total("A");
+        assert_eq!((t.high_ex, t.ex_per_divine, t.priced), (400.0, 200.0, 2));
+        // Die Uhr wurde zurückgestellt.
+        s.set_price(2, worth(1, "A", 900.0, Trust::High));
+        assert_eq!(s.items()[1].trend("A").unwrap().1, 0);
+    }
+
+    #[test]
+    fn the_same_item_counts_once_in_every_language() {
+        let line = |t: &str| serde_json::json!({"description": t});
+        let listed = |id: &str| {
+            serde_json::json!({"id": id, "item": {"name": "Defiance of Destiny", "typeLine": "Jade Amulet",
+                "baseType": "Jade Amulet", "rarity": "Unique", "ilvl": 81, "identified": true,
+                "implicitMods": [line("+14 to Dexterity")],
+                "explicitMods": [line("9% increased maximum Life"), line("+20 to Strength"),
+                    line("31% increased Mana Regeneration Rate"),
+                    line("Recover 21% of Missing Life before being Hit by an Enemy")]}})
+        };
+        let mut s = Stash::default();
+        s.add(ITEM).unwrap();
+        let english = as_in_game(&listed("a")).unwrap();
+        assert_eq!(key_of(ITEM), key_of(&english));
+        assert_eq!((s.sync(&[listed("a")], true, "L", "Ich#1"), s.items().len()), (0, 1));
+        assert_eq!(s.find(&english).unwrap().id, 1);
+
+        // Neu eingestellt: neue Kennung, dasselbe Item.
+        let mut s = Stash::default();
+        s.sync(&[listed("a")], true, "L", "Ich#1");
+        assert_eq!((s.sync(&[listed("b")], true, "L", "Ich#1"), s.items().len()), (0, 1));
+        assert_eq!(s.items()[0].offer.as_ref().unwrap().id, "b");
     }
 
     #[test]

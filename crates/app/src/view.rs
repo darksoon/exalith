@@ -117,6 +117,18 @@ impl CardView {
         }
     }
 
+    /// Das Item ist da, der Build noch nicht.
+    pub fn loading(lang: Lang) -> Self {
+        let (headline, note) = text::still_loading(lang);
+        Self {
+            headline,
+            note: Some(note),
+            pending: true,
+            problems: Vec::new(),
+            ..Self::failed(&CheckError::Nothing, lang)
+        }
+    }
+
     /// Nichts gemerkt, weil kein Platz mehr ist.
     pub fn full(added: Added, lang: Lang) -> Self {
         Self {
@@ -210,7 +222,7 @@ pub struct OfferView {
     title: String,
     base: String,
     price: String,
-    price_ex: f64,
+    price_ex: Option<f64>,
     lines: Vec<String>,
 }
 

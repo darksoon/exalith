@@ -132,7 +132,8 @@ pub struct Found {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PricedOffer {
     pub offer: Offer,
-    pub price_ex: f64,
+    /// Leer, wenn es für die Währung keinen Kurs gibt.
+    pub price_ex: Option<f64>,
 }
 
 /// Eine Seite Angebote ab Treffer `from`, billigste zuerst. `again` fragt auf jeden Fall neu.
@@ -153,7 +154,7 @@ pub fn search(
         .iter()
         .filter_map(offer)
         .map(|offer| PricedOffer {
-            price_ex: rates.to_exalted(offer.price),
+            price_ex: Some(rates.to_exalted(offer.price)).filter(|ex| *ex > 0.0),
             offer,
         })
         .collect();

@@ -1179,8 +1179,8 @@ insights.
 ================================================================================
 GNU General Public License v3.0 or later (GPL-3.0-or-later)
 Used by:
-  - exalith-app 0.1.1 https://github.com/darksoon/exalith
-  - exalith-core 0.1.1 https://github.com/darksoon/exalith
+  - exalith-app 0.1.3 https://github.com/darksoon/exalith
+  - exalith-core 0.1.3 https://github.com/darksoon/exalith
 --------------------------------------------------------------------------------
 GNU GENERAL PUBLIC LICENSE
 Version 3, 29 June 2007
@@ -5680,10 +5680,10 @@ SOFTWARE.
 ================================================================================
 MIT License (MIT)
 Used by:
-  - valtrix-build 0.1.1 https://github.com/dvxzr/poe2-valtrix
-  - valtrix-pobcalc 0.1.1 https://github.com/dvxzr/poe2-valtrix
-  - valtrix-poe-data 0.1.1 https://github.com/dvxzr/poe2-valtrix
-  - valtrix-pricecheck 0.1.1 https://github.com/dvxzr/poe2-valtrix
+  - valtrix-build 0.1.3 https://github.com/dvxzr/poe2-valtrix
+  - valtrix-pobcalc 0.1.3 https://github.com/dvxzr/poe2-valtrix
+  - valtrix-poe-data 0.1.3 https://github.com/dvxzr/poe2-valtrix
+  - valtrix-pricecheck 0.1.3 https://github.com/dvxzr/poe2-valtrix
   - brotli-decompressor 6.4.2 https://github.com/dropbox/rust-brotli-decompressor
   - dlopen2 0.8.2 https://github.com/OpenByteDev/dlopen2
   - dlopen2_derive 0.4.3 https://github.com/OpenByteDev/dlopen2

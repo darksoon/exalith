@@ -198,9 +198,11 @@ fn run(a: &Args) -> Result<(), Error> {
                 let found = catalog::stats(typed, a.lang, 1).pop();
                 let stat = found.ok_or(format!("{typed}: unbekannt / unknown"))?;
                 eprintln!("{}", stat.label);
+                let min = Some(min.trim().replace(',', ".")).filter(|m| !m.is_empty());
+                let min = min.map(|m| m.parse().map_err(|_| format!("{s}: Zahl? / number?")));
                 stats.push(Wanted {
                     id: stat.id,
-                    min: min.parse().ok(),
+                    min: min.transpose()?,
                 });
             }
             let wanted = Find {

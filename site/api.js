@@ -23,6 +23,8 @@ const ERRORS = {
   fresh: ["Bitte melde dich dafür noch einmal an.", "Please sign in again first."],
   origin: ["Diese Anfrage kam nicht von unserer Seite.", "This request didn't come from our site."],
   many: ["Mehr als 100 Builds passen nicht in ein Konto. Lösche alte oder melde dich ab.", "An account holds up to 100 builds. Delete old ones or sign out."],
+  full: ["Mehr als 200 Builds lassen sich nicht merken. Entferne in deinem Konto alte.", "You can save up to 200 builds. Remove old ones in your account."],
+  missing: ["Das gibt es nicht mehr.", "This no longer exists."],
   one: ["Zu deinem Konto gehört schon ein Profil.", "Your account already has a profile."],
   broken: ["Das hat nicht geklappt. Bitte versuch es noch einmal.", "That didn't work. Please try again."],
 };

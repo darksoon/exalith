@@ -8,6 +8,7 @@ body.build { background: var(--bg) linear-gradient(90deg, var(--bg) 25%, #0c0908
 body.build main { background: linear-gradient(#0000 260px, var(--bg) 560px), linear-gradient(90deg, var(--bg) 22%, #0c090840 62%), url("hero.webp") right -60px top / auto 640px no-repeat; }
 .who { color: var(--muted); font-size: 19px; }
 .head .who { margin-bottom: 8px; }
+.head h1, .head p { overflow-wrap: anywhere; }
 .creator { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 12px; }
 .creator a, .list a, .words a, .plain p a, .empty a { text-decoration-color: var(--ember); text-underline-offset: 5px; }
 .notice { margin-top: 18px; color: var(--warn); }
@@ -400,3 +401,4 @@ body.stash .head { padding-bottom: 0; }
 #connection .actions + .small { margin-top: 18px; }
 @media (max-width: 760px) { #items > li { grid-template-columns: 1fr; } #items .worth { text-align: left; } #find, #sort { flex: 1 1 160px; } }
 @media (max-width: 480px) { .head, .plain { padding-top: 176px; } }
+.offline { padding: 48px 24px; text-align: center; }

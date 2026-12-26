@@ -68,6 +68,18 @@ impl Lang {
     }
 }
 
+/// Taste gedrückt, während der Build noch lädt: Überschrift und Satz dazu.
+pub fn still_loading(lang: Lang) -> (String, String) {
+    let (headline, note) = match lang {
+        Lang::De => ("Einen Moment", "Dein Build lädt noch, das Urteil kommt gleich."),
+        Lang::En => (
+            "One moment",
+            "Your build is still loading, the verdict follows shortly.",
+        ),
+    };
+    (headline.into(), note.into())
+}
+
 pub fn headline(kind: VerdictKind, lang: Lang) -> String {
     match kind {
         VerdictKind::Wear => lang.pick("Anziehen", "Wear it"),

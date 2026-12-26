@@ -14,12 +14,12 @@ const FRAMES = [
 const ASCENDED = { [SMALL]: ["AscendancyFrameNormalUnallocated", "AscendancyFrameNormalAllocated"], [NOTABLE]: ["AscendancyFrameNotableUnallocated", "AscendancyFrameNotableAllocated"] };
 const ATTRIBUTES = [26297, 14927, 57022];
 const say = german
-  ? { in: "Näher", out: "Weiter weg", fit: "Ganzer Build", big: "Groß", small: "Kleiner", label: "Passivbaum. Mit Pfeiltasten verschieben, mit Plus und Minus zoomen. Alle wichtigen Punkte stehen als Liste darunter.", set1: "Nur Waffensatz 1", set2: "Nur Waffensatz 2", jewel: "Juwel", search: "Im Baum suchen", close: "Schließen", anoint: "Salbung", by: "Durch Salbung", hits: (n) => `${n} Treffer`, points: (n) => `Gewährt ${n} Punkte`,
+  ? { in: "Näher", out: "Weiter weg", fit: "Ganzer Build", big: "Groß", small: "Kleiner", label: "Passivbaum. Mit Pfeiltasten verschieben, mit Plus und Minus zoomen. Punkte findest du über die Suche, Enter wählt den gefundenen. Alle wichtigen Punkte stehen als Liste darunter.", set1: "Nur Waffensatz 1", set2: "Nur Waffensatz 2", jewel: "Juwel", search: "Im Baum suchen", close: "Schließen", anoint: "Salbung", by: "Durch Salbung", hits: (n) => `${n} Treffer`, points: (n) => `Gewährt ${n} Punkte`,
       kinds: { [KEYSTONE]: "Schlüsselfertigkeit", [NOTABLE]: "Bedeutende Fertigkeit", [JEWEL]: "Juwelenfassung" }, either: "Stärke, Geschick oder Intelligenz: du wählst beim Setzen." }
-  : { in: "Closer", out: "Further out", fit: "Whole build", big: "Large", small: "Smaller", label: "Passive tree. Move with the arrow keys, zoom with plus and minus. All key points are listed below.", set1: "Weapon set 1 only", set2: "Weapon set 2 only", jewel: "Jewel", search: "Search the tree", close: "Close", anoint: "Anoint", by: "From an anoint", hits: (n) => `${n} found`, points: (n) => `Grants ${n} points`,
+  : { in: "Closer", out: "Further out", fit: "Whole build", big: "Large", small: "Smaller", label: "Passive tree. Move with the arrow keys, zoom with plus and minus. Use the search to find points, Enter picks the one found. All key points are listed below.", set1: "Weapon set 1 only", set2: "Weapon set 2 only", jewel: "Jewel", search: "Search the tree", close: "Close", anoint: "Anoint", by: "From an anoint", hits: (n) => `${n} found`, points: (n) => `Grants ${n} points`,
       kinds: { [KEYSTONE]: "Keystone", [NOTABLE]: "Notable", [JEWEL]: "Jewel socket" }, either: "Strength, Dexterity or Intelligence: you choose when you take it." };
 
-export function createTree(host, data, { pick, preview, note, wheel } = {}) {
+export function createTree(host, data, { pick, act, preview, note, wheel } = {}) {
   const canvas = el("canvas", { tabindex: "0", role: "img", "aria-label": say.label });
   const tip = el("div", { class: "tip", hidden: true });
   const card = el("aside", { class: "nodecard", hidden: true });
@@ -316,7 +316,8 @@ export function createTree(host, data, { pick, preview, note, wheel } = {}) {
     view.scale = Math.max(view.scale, 0.22);
     hovered = i;
     plan(i);
-    pin(i);
+    pin(i, act?.(i));
+    found.textContent = `${hitAt + 1} / ${hits.length}: ${describe(i).title}`;
     redraw();
   }
 
@@ -346,7 +347,10 @@ export function createTree(host, data, { pick, preview, note, wheel } = {}) {
   }
 
   function pin(i, more) {
+    // Der Knopf mit dem Fokus verschwindet gleich, die Tastatur soll im Baum bleiben.
+    const inside = card.contains(document.activeElement);
     card.hidden = i === undefined;
+    if (inside) canvas.focus({ preventScroll: true });
     if (i === undefined) return;
     card.replaceChildren(el("button", { type: "button", class: "close", "aria-label": say.close, onclick: () => pin() }, "×"), ...words(i, true), ...(more ? [more] : []));
     card.scrollTop = 0;
@@ -441,6 +445,7 @@ export function createTree(host, data, { pick, preview, note, wheel } = {}) {
     const act = {
       ArrowLeft: () => (view.x -= step), ArrowRight: () => (view.x += step), ArrowUp: () => (view.y -= step), ArrowDown: () => (view.y += step),
       "+": () => zoom(1.4), "-": () => zoom(1 / 1.4), 0: fit,
+      Enter: () => hovered !== undefined && !pick?.(hovered, event) && pin(hovered),
     }[event.key];
     if (!act) return;
     event.preventDefault();

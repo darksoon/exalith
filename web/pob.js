@@ -147,7 +147,7 @@ const RARITIES = { NORMAL: "normal", MAGIC: "magic", RARE: "rare", UNIQUE: "uniq
 function roll(line, range) {
   return line.replace(/\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g, (all, low, high) => {
     const digits = Math.max(low.split(".")[1]?.length ?? 0, high.split(".")[1]?.length ?? 0);
-    return String(Number((Number(low) + range * (Number(high) - Number(low))).toFixed(digits)));
+    return String(Number((Number(low) + range * (Number(high) - Number(low))).toFixed(Math.min(digits, 9))));
   });
 }
 

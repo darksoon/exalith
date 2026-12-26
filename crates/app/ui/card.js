@@ -8,15 +8,20 @@ const TICK_MS = 2500;
 let visible = VISIBLE_MS;
 let timer;
 let open = false;
+// Nummer der gezeigten Prüfung: beim Ausblenden darf nur sie abgebrochen werden.
+let nr;
+let pending = false;
+// Kommt gar keine Antwort mehr, verschwindet die Karte trotzdem.
+const PENDING_MS = 90000;
 
 const hide = () => {
   clearTimeout(timer);
   open = false;
-  core.invoke("hide_card");
+  core.invoke("hide_card", { nr });
 };
 const wait = () => {
   clearTimeout(timer);
-  timer = setTimeout(hide, visible);
+  timer = setTimeout(hide, pending ? PENDING_MS : visible);
 };
 root.addEventListener("mouseenter", () => clearTimeout(timer));
 root.addEventListener("mouseleave", wait);
@@ -27,6 +32,8 @@ event.listen("card", async ({ payload }) => {
   // Nur beim Öffnen: kommt der Preis nach, bleibt die Karte ruhig stehen.
   if (!open) node.classList.add("enter");
   open = true;
+  ({ nr, pending } = payload);
+  visible = payload.kept ? TICK_MS : VISIBLE_MS;
   root.replaceChildren(node);
   const box = root.getBoundingClientRect();
   try {
@@ -34,8 +41,10 @@ event.listen("card", async ({ payload }) => {
   } finally {
     node.classList.add("shown");
   }
-  visible = payload.kept ? TICK_MS : VISIBLE_MS;
-  // Solange der Preis noch gesucht wird, bleibt die Karte stehen.
-  if (payload.pending) clearTimeout(timer);
-  else wait();
+  wait();
+});
+// Abgebrochen, etwa weil die Liga gewechselt hat: es kommt nichts mehr nach.
+event.listen("stopped", () => {
+  pending = false;
+  if (open) wait();
 });

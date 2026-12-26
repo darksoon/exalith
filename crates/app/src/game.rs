@@ -1,24 +1,79 @@
 //! Der einzige Kontakt zum Spiel: ein Tastendruck des Spielers löst genau ein "Item kopieren"
 //! (Strg+C) aus, und nur, wenn das Spiel im Vordergrund ist. Kein Speicherzugriff, keine Automatik.
 
+use std::borrow::Cow;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use arboard::{Clipboard, ImageData};
+
 const TITLE: &str = "Path of Exile 2";
 const COPY_WAIT: Duration = Duration::from_millis(600);
+/// So schnell antwortet das Spiel normalerweise. Danach macht ein leerer Platz dem nächsten Tastendruck Platz.
+const COPY_USUAL: Duration = Duration::from_millis(200);
+/// Älter darf ein Tastendruck nicht sein: später läge etwas anderes unter der Maus.
+const PRESS_FRESH: Duration = Duration::from_millis(300);
 
-/// Kopiert das Item unter der Maus. Außerhalb des Spiels wird nur die Zwischenablage gelesen:
+/// Was vor dem Kopieren in der Zwischenablage lag.
+enum Before {
+    Text(String),
+    Image(ImageData<'static>),
+}
+
+impl Before {
+    fn read(clipboard: &mut Clipboard) -> Option<Self> {
+        let text = clipboard.get_text().map(Self::Text);
+        text.or_else(|_| clipboard.get_image().map(Self::Image)).ok()
+    }
+
+    fn put_back(self, clipboard: &mut Clipboard) {
+        let done = match self {
+            Self::Text(text) => clipboard.set_text(Cow::Owned(text)),
+            Self::Image(image) => clipboard.set_image(image),
+        };
+        if let Err(e) = done {
+            tracing::warn!("Zwischenablage zurücklegen: {e}");
+        }
+    }
+}
+
+/// Kopiert das Item unter der Maus und legt danach zurück, was in der Zwischenablage lag. Außerhalb des Spiels wird nur die Zwischenablage gelesen:
 /// Strg+C könnte dort etwas anderes auslösen, in einem Terminal zum Beispiel einen Abbruch.
-pub fn copied_item() -> Option<String> {
+pub fn copied_item(pressed: Instant) -> Option<String> {
     // Prüfen und Merken laufen in eigenen Threads und dürfen sich die Zwischenablage nicht wegnehmen.
-    static ONE: Mutex<()> = Mutex::new(());
-    let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
-    let mut clipboard = arboard::Clipboard::new()
-        .inspect_err(|e| tracing::warn!("Zwischenablage: {e}"))
-        .ok()?;
+    // Unter X11 gehört das Zurückgelegte diesem Objekt und wäre ohne es weg, darum lebt es weiter.
+    static CLIPBOARD: Mutex<Option<Clipboard>> = Mutex::new(None);
+    static WAITING: AtomicU32 = AtomicU32::new(0);
+    WAITING.fetch_add(1, Ordering::Relaxed);
+    let mut clipboard = CLIPBOARD.lock().unwrap_or_else(PoisonError::into_inner);
+    WAITING.fetch_sub(1, Ordering::Relaxed);
+    if clipboard.is_none() {
+        *clipboard = Clipboard::new()
+            .inspect_err(|e| tracing::warn!("Zwischenablage: {e}"))
+            .ok();
+    }
+    let clipboard = clipboard.as_mut()?;
     if !in_front() {
         return clipboard.get_text().ok();
     }
+    if pressed.elapsed() > PRESS_FRESH {
+        tracing::info!("Tastendruck zu alt, nichts kopiert");
+        return None;
+    }
+    let before = Before::read(clipboard);
+    let item = copy(clipboard, || WAITING.load(Ordering::Relaxed) > 0);
+    // Hat inzwischen jemand anderes kopiert, gehört die Zwischenablage ihm.
+    let now = clipboard.get_text().ok().filter(|t| !t.trim().is_empty());
+    if now == item
+        && let Some(before) = before
+    {
+        before.put_back(clipboard);
+    }
+    item
+}
+
+fn copy(clipboard: &mut Clipboard, next_waits: impl Fn() -> bool) -> Option<String> {
     // Leeren, sonst sähe ein leerer Platz im Inventar aus wie das vorige Item.
     let _ = clipboard.clear();
     if let Err(e) = send_copy() {
@@ -26,7 +81,7 @@ pub fn copied_item() -> Option<String> {
         return None;
     }
     let start = Instant::now();
-    while start.elapsed() < COPY_WAIT {
+    while start.elapsed() < if next_waits() { COPY_USUAL } else { COPY_WAIT } {
         std::thread::sleep(Duration::from_millis(25));
         if let Ok(text) = clipboard.get_text()
             && !text.trim().is_empty()

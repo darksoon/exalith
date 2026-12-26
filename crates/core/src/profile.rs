@@ -215,7 +215,7 @@ fn curves(engine: &mut Engine, build: &Build, main: &(usize, String)) -> Result<
     let damage = match main_gem(&build.xml, main.0).or_else(|| item_skill(&build.xml, &main.1, 0)) {
         Some(gem) => {
             let mut points = Vec::new();
-            for gem_level in steps(&GEM_LEVELS, &[gem.level, gem.level + 1]) {
+            for gem_level in steps(&GEM_LEVELS, &[gem.level, gem.level.saturating_add(1)]) {
                 let xml = replaced(&build.xml, gem.at, gem_level);
                 points.push(DamagePoint {
                     gem_level,

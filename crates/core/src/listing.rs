@@ -155,6 +155,18 @@ pub fn copied(v: &Value) -> Option<Copied> {
     }
 
     let mut lines = Vec::new();
+    let mut grants = false;
+    for g in item["grantedSkills"].as_array().into_iter().flatten() {
+        if let Some(skill) = g["values"][0][0].as_str() {
+            let line = format!("Grants Skill: {}", strip_markup(skill));
+            out.push(line.clone());
+            lines.push(line);
+            grants = true;
+        }
+    }
+    if grants {
+        out.push(SEPARATOR.into());
+    }
     for (key, suffix) in [
         ("enchantMods", " (enchant)"),
         ("runeMods", " (rune)"),
@@ -183,6 +195,10 @@ pub fn copied(v: &Value) -> Option<Copied> {
     if item["corrupted"] == Value::Bool(true) {
         out.push(SEPARATOR.into());
         out.push("Corrupted".into());
+    }
+    if item["mirrored"] == Value::Bool(true) || item["duplicated"] == Value::Bool(true) {
+        out.push(SEPARATOR.into());
+        out.push("Mirrored".into());
     }
     Some(Copied {
         name,
@@ -231,6 +247,22 @@ mod tests {
                 "properties": [{"name": "[Quality]", "values": [["+12%", 1]]}],
                 "implicitMods": [{"description": "+20% to [Resistances|Fire Resistance]"}],
                 "explicitMods": [{"description": "+98 to maximum Life"}]}})
+    }
+
+    #[test]
+    fn a_granted_skill_and_a_mirrored_copy_are_kept() {
+        let mut v = ring();
+        v["item"]["grantedSkills"] = json!([{"name": "Grants Skill", "values": [["Level 16 Fulmination", 25]]}]);
+        v["item"]["duplicated"] = json!(true);
+        let item = valtrix_poe_data::parse_item(&as_in_game(&v).unwrap()).unwrap().item;
+        assert_eq!(item.granted_skills, ["Level 16 Fulmination"]);
+        assert!(item.flags.mirrored && item.flags.corrupted);
+        assert!(
+            offer(&v)
+                .unwrap()
+                .text
+                .contains("\nGrants Skill: Level 16 Fulmination\n")
+        );
     }
 
     #[test]

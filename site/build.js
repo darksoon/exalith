@@ -1,4 +1,4 @@
-import { call } from "./api.js";
+import { account, call } from "./api.js";
 import { gameFile, saveFile } from "./gamefile.js";
 import { encode } from "./plan.js";
 import { mark, reference, useTree } from "./refs.js";
@@ -147,6 +147,8 @@ $("link").addEventListener("click", () => navigator.clipboard.writeText(`${locat
 try {
   const keys = JSON.parse(localStorage.getItem("exalith.keys") ?? "{}");
   if (keys[data.id]) $("edit").hidden = false;
+  // Auf einem anderen Gerät weiß es das Konto.
+  else account.get().then((me) => me?.builds.some((build) => build.id === data.id) && ($("edit").hidden = false));
 } catch {
   // Ohne Speicher gibt es den geheimen Link.
 }

@@ -136,17 +136,23 @@ fn span(v: &Value) -> Span {
     }
 }
 
-/// Das Spiel schreibt `<bold>{Text}`: übrig bleibt der Text.
+/// Das Spiel schreibt `<bold>{Text}`: übrig bleibt der Text. Ein einzelnes `<` ist keine Auszeichnung.
 fn without_tags(s: &str) -> String {
-    let mut in_tag = false;
-    s.chars()
-        .filter(|c| {
-            in_tag |= *c == '<';
-            let keep = !in_tag && !matches!(c, '{' | '}');
-            in_tag &= *c != '>';
-            keep
-        })
-        .collect()
+    let tag = |c: char| c.is_ascii_alphanumeric() || "(),:_- #".contains(c);
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(c) = rest.chars().next() {
+        let after = &rest[c.len_utf8()..];
+        let end = after.find('>').filter(|end| {
+            let name = &after[..*end];
+            c == '<' && name.starts_with(|c: char| c.is_ascii_alphabetic()) && name.chars().all(tag)
+        });
+        rest = end.map_or(after, |end| &after[end + 1..]);
+        if end.is_none() && !matches!(c, '{' | '}') {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn plain(s: &str) -> String {
@@ -301,20 +307,21 @@ impl Stages {
         self.texts.iter().filter_map(|t| read(t).ok()).collect()
     }
 
-    /// Die gewählte Etappe, sonst die erste, deren Baum man auf dieser Stufe noch nicht füllen kann.
+    /// Die gewählte Etappe, sonst die kleinste, deren Baum man auf dieser Stufe noch nicht füllen kann.
     pub fn at(&self, guides: &[Guide], level: u32) -> usize {
         let last = guides.len().saturating_sub(1);
-        let fits = |g: &Guide| {
-            // Manche Guides nennen einen Knoten mehrmals, für verschiedene Stufen.
-            let main: HashSet<u32> = g
-                .points
-                .iter()
-                .map(|(n, _)| *n)
-                .filter(|n| costs(*n) && !ascends(*n))
-                .collect();
-            main.len() > points_at(level)
+        // Manche Guides nennen einen Knoten mehrmals, für verschiedene Stufen.
+        let size = |g: &Guide| {
+            let main = g.points.iter().map(|(n, _)| *n).filter(|n| costs(*n) && !ascends(*n));
+            main.collect::<HashSet<u32>>().len()
         };
-        let by_level = || guides.iter().position(fits).unwrap_or(last);
+        let by_level = || {
+            // Nach Größe, nicht nach Reihenfolge der Dateien: die ist beim Auswählen oft Zufall.
+            let sizes = || guides.iter().map(size).enumerate();
+            let next = sizes().filter(|(_, n)| *n > points_at(level)).min_by_key(|(_, n)| *n);
+            let biggest = || sizes().max_by_key(|(_, n)| *n);
+            next.or_else(biggest).map_or(last, |(i, _)| i)
+        };
         self.chosen.filter(|c| *c <= last).unwrap_or_else(by_level)
     }
 
@@ -896,6 +903,9 @@ mod tests {
         let guides = s.guides();
         assert_eq!(short_names(&guides), ["Act 1", "Act 3 - 6", "Maps"]);
         assert_eq!([1, 43, 70, 95].map(|l| s.at(&guides, l)), [0, 1, 2, 2]);
+        // Die Reihenfolge der Dateien ist egal.
+        let mixed = [guides[2].clone(), guides[0].clone(), guides[1].clone()];
+        assert_eq!([1, 43, 70, 95].map(|l| s.at(&mixed, l)), [1, 2, 0, 0]);
         let chosen = Stages {
             chosen: Some(0),
             ..s.clone()
@@ -903,6 +913,12 @@ mod tests {
         assert_eq!(chosen.at(&guides, 95), 0);
         assert!(Stages::read(&[b"PK kaputt".to_vec()]).is_err());
         assert!(Stages::read(&[]).is_err());
+    }
+
+    #[test]
+    fn a_lone_angle_bracket_swallows_nothing() {
+        assert_eq!(plain("Life < 50% then > swap"), "Life < 50% then > swap");
+        assert_eq!(plain("<rgb(255,0,0)>{Rot} <bold>{x <3 y}"), "Rot x <3 y");
     }
 
     #[test]
