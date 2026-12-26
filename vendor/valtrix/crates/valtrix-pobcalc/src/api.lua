@@ -375,6 +375,42 @@ local function uncounted(item)
 	return out
 end
 
+-- Added for Exalith: whether every condition of a modifier is met in the build as configured.
+local function met(mod, env, cfg)
+	for _, tag in ipairs(mod) do
+		if tag.type == "Condition" or tag.type == "ActorCondition" then
+			local actor = env.player
+			if tag.type == "ActorCondition" then actor = tag.actor == "enemy" and env.enemy or nil end
+			if actor and (tag.var or tag.varList) then
+				local on = false
+				for _, var in ipairs(tag.varList or { tag.var }) do
+					on = on or actor.modDB:GetCondition(var, cfg) or (cfg and cfg.skillCond and cfg.skillCond[var]) or false
+				end
+				if tag.neg then on = not on end
+				if not on then return false end
+			end
+		end
+	end
+	return true
+end
+
+-- Added for Exalith: lines of an item that do nothing only because their condition is not met.
+local function idle(item)
+	local env, out = calcs().mainEnv, {}
+	if not env or not env.player or not env.enemy then return out end
+	local cfg = env.player.mainSkill and env.player.mainSkill.skillCfg
+	for _, m in ipairs(item.explicitModLines or {}) do
+		local mods, off = m.modList or {}, 0
+		for _, mod in ipairs(mods) do
+			if not met(mod, env, cfg) then off = off + 1 end
+		end
+		if #mods > 0 and off == #mods and not m.extra then
+			out[#out + 1] = plain(m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line)
+		end
+	end
+	return out
+end
+
 -- An item (game text) in each slot it fits, against what is there now.
 function VX.item(text)
 	local item = new("Item"):Item(text)
@@ -384,7 +420,7 @@ function VX.item(text)
 	local items = build.itemsTab
 	local calcFunc, base = calcs():GetMiscCalculator()
 	local weaponSet = calcs().mainEnv and calcs().mainEnv.weaponSet or items.activeItemSet.weaponSet
-	local out = { base = snap(base), slots = {} }
+	local out = { base = snap(base), slots = {}, idle = idle(item) }
 	for slotName, slot in pairs(items.slots) do
 		local shown = slot.weaponSet or (type(slot.shown) ~= "function" or slot.shown())
 		if items:IsItemValidForSlot(item, slotName) and not slot.inactive

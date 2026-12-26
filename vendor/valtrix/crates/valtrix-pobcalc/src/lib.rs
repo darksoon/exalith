@@ -240,6 +240,8 @@ pub struct SlotCompare {
 pub struct ItemCompare {
     pub base: Stats,
     pub slots: Vec<SlotCompare>,
+    /// Lines of the item whose condition the build as configured does not meet.
+    pub idle: Vec<String>,
 }
 
 /// One passive (or the path to it) allocated.

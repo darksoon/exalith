@@ -257,6 +257,13 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
             Lang::De => format!("Braucht Stufe {level}"),
             Lang::En => format!("Requires level {level}"),
         },
+        Reason::OnlyIf { line } => {
+            let line = mod_line(line, lang);
+            match lang {
+                Lang::De => format!("Zählt nur, wenn die Bedingung erfüllt ist: „{line}“"),
+                Lang::En => format!("Only counts while its condition is met: “{line}”"),
+            }
+        }
         Reason::Uncounted { line } => {
             let line = mod_line(line, lang);
             match lang {

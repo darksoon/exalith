@@ -422,6 +422,13 @@ fn valuation(item: &ItemData) -> (SearchFilters, ValuationConfig) {
             }
         }
     }
+    // Juwelen etwa haben weder Leben noch Widerstände: ohne Vorgabe käme irgendein billigstes.
+    let searched = filters.enabled_stats().count() + filters.enabled_totals().count() + filters.enabled_props().count();
+    if searched == 0 && matches!(item.rarity, Some(Rarity::Magic | Rarity::Rare)) {
+        for s in filters.stats.iter_mut().filter(|s| s.item_value.is_some()) {
+            s.enabled = true;
+        }
+    }
     (filters, config)
 }
 
@@ -497,12 +504,14 @@ impl Character {
     /// Das Item (englischer Text) an jedem Platz, an den es passt.
     pub fn fits(&self, english: &str, needs: &Requirements) -> Result<Vec<Fit>, CheckError> {
         let compared = self.engine.item(english).map_err(pob)?;
+        let only_if = compared.idle.into_iter().next();
         Ok(compared
             .slots
             .into_iter()
             .map(|s| Fit {
                 change: Change::between(&compared.base, &s.stats),
                 missing: missing(needs, self.build.level, &compared.base, &s),
+                only_if: only_if.clone(),
                 // Zwei Wörter sind Zierde wie „Extra blood“.
                 uncounted: s.uncounted.into_iter().find(|l| l.split(' ').count() > 2),
                 slot: s.slot,
@@ -811,5 +820,13 @@ mod tests {
             // Auch der Kopf mit Betriebssystem und Zeit.
             assert_eq!(own[..13], id[..13]);
         }
+    }
+
+    #[test]
+    fn a_jewel_is_searched_by_its_own_lines() {
+        let jewel = "Item Class: Jewels\nRarity: Rare\nTumult Stone\nRuby\n--------\nItem Level: 79\n--------\n\
+            17% increased Totem Placement speed\n19% increased Damage against Enemies with Fully Broken Armour\n";
+        let (filters, _) = valuation(&parse_item(jewel).unwrap().item);
+        assert_eq!(filters.enabled_stats().count(), 2);
     }
 }

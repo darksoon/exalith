@@ -255,12 +255,18 @@ pub enum Reason {
     Uncounted {
         line: String,
     },
+    /// Das neue Item kann mehr, wenn eine Bedingung erfüllt ist, die der Build nicht angibt.
+    OnlyIf {
+        line: String,
+    },
 }
 
 impl Reason {
     pub fn is_good(&self) -> bool {
         match *self {
-            Self::NeedsLevel { .. } | Self::NeedsAttribute { .. } | Self::Uncounted { .. } => false,
+            Self::NeedsLevel { .. } | Self::NeedsAttribute { .. } | Self::Uncounted { .. } | Self::OnlyIf { .. } => {
+                false
+            }
             Self::Damage { pct } | Self::Survival { pct } => pct > 0.0,
             Self::Resist { from, to, .. } => to > from,
             Self::Spirit { change } | Self::Speed { change } => change > 0.0,
@@ -331,6 +337,8 @@ pub struct Fit {
     pub missing: Vec<Reason>,
     /// Was der Vergleich am alten Item übersieht.
     pub uncounted: Option<String>,
+    /// Zählt nur unter einer Bedingung, die der Build nicht angibt.
+    pub only_if: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -385,7 +393,11 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
             r
         }
         VerdictKind::Wear => best.map(|f| f.change.gains()).unwrap_or_default(),
-        _ => warnings,
+        _ => {
+            let only_if = best.and_then(|f| f.only_if.clone());
+            let only_if = only_if.map(|line| Reason::OnlyIf { line });
+            warnings.into_iter().take(2).chain(only_if).collect()
+        }
     };
     reasons.truncate(3);
 
@@ -429,6 +441,7 @@ mod tests {
             change: Change::between(&old, &new),
             missing: Vec::new(),
             uncounted: None,
+            only_if: None,
         }
     }
 
@@ -492,8 +505,21 @@ mod tests {
             change: Change::between(&old, &new),
             missing: Vec::new(),
             uncounted: None,
+            only_if: None,
         };
         assert_eq!(judge(Some(&[f]), None, Rules::default()).kind, VerdictKind::Wear);
+    }
+
+    #[test]
+    fn a_condition_is_named_when_the_item_brings_nothing() {
+        let line = "19% increased Damage against Enemies with Fully Broken Armour".to_owned();
+        let f = Fit {
+            only_if: Some(line.clone()),
+            ..fit(|_| {})
+        };
+        let v = judge(Some(&[f]), None, Rules::default());
+        assert_eq!(v.kind, VerdictKind::NoUpgrade);
+        assert_eq!(v.reasons, [Reason::OnlyIf { line }]);
     }
 
     #[test]

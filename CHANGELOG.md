@@ -12,6 +12,8 @@
 **Behoben**
 - **„Zum Angebot“ führt jetzt zum richtigen Item:** Bisher öffnete der Knopf die ganze Suche, und man musste das Item selbst finden. Ist es schon verkauft, sagt der Knopf das.
 - **Warnung vor versteckten Verlusten:** Manche Effekte einzigartiger Items rechnet Path of Building nicht mit, etwa die Heilung vor jedem Treffer auf „Dem Schicksal zum Trotz“. Würdest du so ein Item ersetzen, steht jetzt „Vorsicht“ mit dem Effekt dabei.
+- **Bedingungen werden genannt:** Zählt eine Eigenschaft nur unter einer Bedingung, etwa gegen Gegner mit zerbrochener Rüstung, sagt F4 das, statt nur „Bringt deinem Build nichts“.
+- **Juwelen haben öfter einen Preis:** Exalith vergleicht sie jetzt nach ihren eigenen Eigenschaften.
 
 ### English
 
@@ -23,6 +25,8 @@
 **Fixed**
 - **“View offer” now leads to the right item:** the button used to open the whole search and left you to find the item. If it has been sold, the button says so.
 - **A warning about hidden losses:** Path of Building leaves some effects of unique items out of its numbers, such as the recovery before every hit on “Defiance of Destiny”. If you would replace such an item, Exalith now says “Careful” and names the effect.
+- **Conditions are named:** if a modifier only counts under a condition, such as against enemies with broken armour, F4 says so instead of just “Does nothing for your build”.
+- **Jewels have a price more often:** Exalith now compares them by their own modifiers.
 
 ## 0.1.5 (Beta)
 
