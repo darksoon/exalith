@@ -118,6 +118,10 @@ function shop(s, act) {
 /** Das Fenster im Spiel: nur, was sofort hilft. */
 export function advice(view, act) {
   const place = [view.place, view.tree].filter(Boolean).map((text) => el("p", { className: "place", textContent: text }));
+  if (view.stale && !view.problem) {
+    place.push(el("div", { className: "place stale" }, el("span", { textContent: t("staleBuild") }),
+      el("button", { className: "reload", type: "button", textContent: t("staleLoad"), onclick: act.main })));
+  }
   if (view.problem) {
     return [...place, el("p", { textContent: view.problem }),
       view.who ? null : el("button", { className: "act", type: "button", textContent: t("loadNow"), onclick: act.main })].filter(Boolean);

@@ -285,7 +285,7 @@ fn passives(paths: &[NodeGain], base: &Stats) -> Vec<Idea> {
     paths
         .iter()
         // Juwelenplätze sind leer wertlos, und kleine Knoten haben keine merkbaren Namen.
-        .filter(|n| matches!(n.kind.as_str(), "Notable" | "Keystone") && works(&n.lines, &n.stats))
+        .filter(|n| matches!(n.kind.as_str(), "Notable" | "Keystone") && works(&n.lines, &n.stats) && !risky(&n.lines))
         .map(|n| Idea {
             action: Action::Passive {
                 name: n.name.clone(),
@@ -307,6 +307,12 @@ fn extra(found: Result<Vec<Idea>, valtrix_pobcalc::Error>) -> Vec<Idea> {
 /// Boni „nicht bei wenig Mana“ trotzdem ein.
 fn works(lines: &[String], after: &Stats) -> bool {
     after.mana >= 1.0 || !lines.iter().any(|l| l.contains("not on Low Mana"))
+}
+
+/// Nimmt Fläschchen und Regeneration weg, wie Vaal-Pakt. Den Schaden rechnet Path of Building vor,
+/// den Preis nicht: ohne Umbau stirbt man damit, darum ist das kein nächster Schritt.
+fn risky(lines: &[String]) -> bool {
+    lines.iter().any(|l| l.contains("Cannot Recover Life"))
 }
 
 /// Nach dem Tausch muss alles Getragene noch passen.
@@ -449,6 +455,21 @@ mod tests {
             })
             .collect();
         assert_eq!(elements, [Element::Fire, Element::Chaos]);
+    }
+
+    #[test]
+    fn losing_flasks_and_regeneration_is_no_next_step() {
+        let node = |line: &str| NodeGain {
+            name: "X".into(),
+            kind: "Keystone".into(),
+            lines: vec![line.into()],
+            ..NodeGain::default()
+        };
+        let found = [
+            node("Cannot Recover Life other than from Leech"),
+            node("+10 to Strength"),
+        ];
+        assert_eq!(passives(&found, &Stats::default()).len(), 1);
     }
 
     #[test]

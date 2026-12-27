@@ -57,6 +57,14 @@ const texts = {
     compareSteps: "Was dir noch fehlt", compareSame: "Nichts. Du bist angekommen.", compareNumbers: "Zahlen im Vergleich", mine: "Du", theirs: "Guide",
     otherClass: "Das ist eine andere Klasse. Der Passivbaum bleibt deshalb außen vor.", compareMore: "Dazu kommen {n} kleinere Schritte. Vergleiche nach den ersten einfach neu.",
     yourStats: "Deine Werte", today: "Heute", atStart: "Stufe 1, nackt", stat: "Wert",
+    atlas: "Atlas", advisorBuild: "Build", advisorMove: "Ziehen verschiebt das Fenster, Doppelklick setzt es zurück", advisorSize: "Ziehen ändert die Höhe",
+    staleBuild: "Neue Ausrüstung seit dem letzten Laden? Dann lad deinen Build neu, sonst passen diese Ratschläge nicht.", staleLoad: "Build neu laden",
+    atlasTree: "Baum", atlasGoal: "Was willst du zuerst?", atlasMain: "Hauptbaum", atlasBreach: "Riss", atlasRitual: "Ritual", atlasDelirium: "Delirium", atlasAbyss: "Abgrund", atlasExpedition: "Expedition", atlasIncursion: "Atziris Tempel",
+    atlas_maps: "Mehr Wegsteine", atlas_bosses: "Mehr Bosse", atlas_chests: "Tresore und Essenzen",
+    atlasNext: "Als Nächstes", atlasPoint: "{n} Punkt", atlasPoints: "{n} Punkte", atlasOver: "Auf dem Weg: {names}", atlasHave: "Hab ich", atlasDone: "Dieser Baum ist voll.",
+    atlasThen: "Danach", atlasThenHint: "Hast du schon mehr? Klick beim letzten, den du hast, auf „Bis hier“.", atlasUpTo: "Bis hier", atlasUpToHint: "Alles bis zu diesem Punkt abhaken", atlasCount: "{n} von {of} Punkten",
+    atlasChoice: "Hier wählst du im Spiel eine von mehreren Wirkungen.", atlasFree: "Kostet keinen Punkt.", atlasUndo: "Rückgängig", atlasReset: "Haken in diesem Baum entfernen",
+    atlasNote: "Das Spiel verrät der App deine Punkte nicht, darum hakst du selbst ab. Die Reihenfolge ist unser Vorschlag.", atlasFailed: "Der Atlas ließ sich nicht laden.",
     advising: "Dein Charakter wird durchgerechnet …", more: "Schaden und Waffe werden noch gerechnet …", fromBuild: "Stand: dein geladener Build. Neue Ausrüstung? Build neu laden. Schaden wie in Path of Building eingestellt, meist gegen einen Boss.",
     findUpdates: "Beim Start nach Updates suchen", findUpdatesHint: "Fragt nur bei GitHub nach der neuesten Version. Installiert wird erst, wenn du es sagst.",
     updateLook: "Jetzt suchen", updateLooking: "Wird gesucht …", updateNone: "Du hast die neueste Version.", updateNews: "Was ist neu?",
@@ -122,6 +130,14 @@ const texts = {
     compareSteps: "What you are still missing", compareSame: "Nothing. You made it.", compareNumbers: "Numbers side by side", mine: "You", theirs: "Guide",
     otherClass: "That is a different class, so the passive tree is left out.", compareMore: "There are {n} smaller steps on top. Do the first ones, then compare again.",
     yourStats: "Your stats", today: "Now", atStart: "Level 1, naked", stat: "Stat",
+    atlas: "Atlas", advisorBuild: "Build", advisorMove: "Drag to move the window, double-click to put it back", advisorSize: "Drag to change the height",
+    staleBuild: "New gear since you last loaded your build? Load it again, or this advice won't fit.", staleLoad: "Reload build",
+    atlasTree: "Tree", atlasGoal: "What do you want first?", atlasMain: "Main tree", atlasBreach: "Breach", atlasRitual: "Ritual", atlasDelirium: "Delirium", atlasAbyss: "Abyss", atlasExpedition: "Expedition", atlasIncursion: "Atziri's Temple",
+    atlas_maps: "More Waystones", atlas_bosses: "More bosses", atlas_chests: "Strongboxes and Essences",
+    atlasNext: "Up next", atlasPoint: "{n} point", atlasPoints: "{n} points", atlasOver: "On the way: {names}", atlasHave: "Got it", atlasDone: "This tree is full.",
+    atlasThen: "After that", atlasThenHint: "Already further along? Choose “Up to here” on the last one you have.", atlasUpTo: "Up to here", atlasUpToHint: "Tick off everything up to this point", atlasCount: "{n} of {of} points",
+    atlasChoice: "In the game you pick one of several effects here.", atlasFree: "Doesn't cost a point.", atlasUndo: "Undo", atlasReset: "Clear ticks in this tree",
+    atlasNote: "The game doesn't tell the app which points you have, so you tick them off yourself. The order is our suggestion.", atlasFailed: "The atlas could not be loaded.",
     advising: "Calculating your character …", more: "Still calculating damage and weapon …", fromBuild: "Based on the build you loaded. New gear? Load the build again. Damage as set in Path of Building, usually against a boss.",
     findUpdates: "Look for updates at startup", findUpdatesHint: "Only asks GitHub for the latest version. Nothing is installed until you say so.",
     updateLook: "Look now", updateLooking: "Looking …", updateNone: "You have the latest version.", updateNews: "What's new?",
@@ -137,6 +153,8 @@ export function setLang(next) {
   document.documentElement.lang = lang;
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
 }
+
+export const language = () => lang;
 
 export function t(key, values = {}) {
   return texts[lang][key].replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");

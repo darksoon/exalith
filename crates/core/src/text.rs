@@ -1056,6 +1056,20 @@ pub fn guide_gear(g: &GearGap, level: u32, lang: Lang) -> (String, String, Strin
     )
 }
 
+/// Wie alt der geladene Build ist.
+pub fn build_age(hours: u64, lang: Lang) -> String {
+    match (hours, lang) {
+        (0, Lang::De) => "gerade geladen".into(),
+        (0, Lang::En) => "just loaded".into(),
+        (1, Lang::De) => "vor 1 Stunde geladen".into(),
+        (1, Lang::En) => "loaded 1 hour ago".into(),
+        (2..48, Lang::De) => format!("vor {hours} Stunden geladen"),
+        (2..48, Lang::En) => format!("loaded {hours} hours ago"),
+        (_, Lang::De) => format!("vor {} Tagen geladen", hours / 24),
+        (_, Lang::En) => format!("loaded {} days ago", hours / 24),
+    }
+}
+
 /// Das Gebiet liegt zu weit über der eigenen Stufe.
 pub fn too_high((area, level): (u32, u32), lang: Lang) -> String {
     match lang {

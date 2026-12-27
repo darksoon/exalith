@@ -359,6 +359,10 @@ pub struct ShopView {
 #[derive(Debug, Clone, Serialize)]
 pub struct AdvisorView {
     pub who: Option<String>,
+    /// Wann der Build geladen wurde.
+    pub loaded: Option<String>,
+    /// Der Build ist so alt, dass die Ausrüstung wohl nicht mehr stimmt.
+    pub stale: bool,
     /// Warnung zum Gebiet, aus dem Log des Spiels.
     pub place: Option<String>,
     /// Der Passivbaum geht nicht ganz in die Zahlen ein.

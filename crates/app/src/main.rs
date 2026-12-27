@@ -33,7 +33,7 @@ use exalith_core::search::{self, Find};
 use exalith_core::stash::{Added, Kept, Stash};
 use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Fit, Phase, Rules, judge};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State, WindowEvent};
@@ -45,6 +45,11 @@ use crate::view::{
     AdviceView, AdvisorView, CardView, CompareView, FoundView, GuideView, KeptView, OfferLink, ProfileView, RatingView,
     ShopView, StashView, SuggestionView, guide_next,
 };
+
+/// Danach fragt der Berater, ob die Ausrüstung noch stimmt.
+const STALE_HOURS: u64 = 12;
+/// Niedriger wird der Berater nicht.
+const ADVISOR_LEAST: f64 = 160.0;
 
 /// Wer auf eine Antwort wartet. Jedes Fenster hat sein eigenes Ereignis: sonst hörten beide mit.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -157,6 +162,8 @@ struct App {
     advising: Mutex<Arc<AtomicBool>>,
     card_at: Mutex<PhysicalPosition<f64>>,
     advisor_at: Mutex<PhysicalPosition<f64>>,
+    /// Wo der Berater steht. Unter Linux weiß das Fenster es selbst nicht verlässlich.
+    advisor_corner: Mutex<PhysicalPosition<f64>>,
     /// Item, Berater, Merken: welche Taste sich nicht belegen ließ.
     key_errors: Mutex<[Option<String>; 3]>,
     guide: Mutex<Stages>,
@@ -326,6 +333,9 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         settings.build.clone_from(&now.build);
         settings.build_file.clone_from(&now.build_file);
         settings.account.clone_from(&now.account);
+        settings.build_since = now.build_since;
+        settings.advisor_spot = now.advisor_spot;
+        settings.advisor_height = now.advisor_height;
         settings.save(&app.path).map_err(|e| e.to_string())?;
         now.clone_from(&settings);
     }
@@ -369,6 +379,7 @@ fn use_build(
     {
         let mut s = lock(&app.settings);
         s.build = new.as_ref().map(|b| b.xml.clone());
+        s.build_since = exalith_core::stash::now();
         if let Some(file) = file {
             file.clone_into(&mut s.build_file);
             // Neu gewählter Build: die Stufe sagt, ob er noch in den Akten steckt.
@@ -858,10 +869,18 @@ fn hide_card(handle: AppHandle, app: State<'_, App>, nr: Option<u32>) -> tauri::
 
 #[tauri::command(async)]
 fn advisor(app: State<'_, App>) -> AdvisorView {
-    let (lang, rules, budget) = {
+    let (lang, rules, budget, since, follows) = {
         let s = lock(&app.settings);
-        (s.lang, s.rules(), s.budget_divine)
+        (
+            s.lang,
+            s.rules(),
+            s.budget_divine,
+            s.build_since,
+            !s.build_file.is_empty(),
+        )
     };
+    // Vor 0.1.8 geladen: das Alter ist unbekannt, neu ist der Build jedenfalls nicht.
+    let hours = (since > 0).then(|| exalith_core::stash::now().saturating_sub(since) / 3600);
     let (who, level) = match &*lock(&app.build) {
         Some(b) => (Some(text::who(&b.class, b.level, lang)), b.level),
         None => (None, 0),
@@ -885,6 +904,8 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
     AdvisorView {
         place,
         tree: a.ideas.as_ref().and_then(|_| text::tree_problem(&a.tree, level, lang)),
+        loaded: who.as_ref().and(hours).map(|h| text::build_age(h, lang)),
+        stale: who.is_some() && !follows && hours.is_none_or(|h| h >= STALE_HOURS),
         problem: match who {
             None => Some(text::problem(&CheckError::NoBuild, lang)),
             Some(_) => a.failed.then(|| text::build_unusable(lang)),
@@ -900,7 +921,7 @@ fn advisor(app: State<'_, App>) -> AdvisorView {
     }
 }
 
-/// Am rechten Rand des Bildschirms, auf dem gespielt wird.
+/// Auf dem Bildschirm, auf dem gespielt wird: rechts am Rand oder da, wohin ihn der Spieler gezogen hat.
 #[tauri::command]
 fn show_advisor(handle: AppHandle, app: State<'_, App>, width: f64, height: f64) -> tauri::Result<()> {
     let Some(window) = handle.get_webview_window("advisor") else {
@@ -914,20 +935,97 @@ fn show_advisor(handle: AppHandle, app: State<'_, App>, width: f64, height: f64)
         let scale = m.scale_factor();
         let screen = m.size().to_logical::<f64>(scale);
         let gap = 16.0;
-        let height = height.min(screen.height - 2.0 * gap);
+        let (spot, most) = {
+            let s = lock(&app.settings);
+            (s.advisor_spot, s.advisor_height)
+        };
+        // Oben fest: sonst springt das Fenster, sobald ein Abschnitt dazukommt.
+        let (x, y) = spot.unwrap_or((screen.width - width - gap, gap));
+        // Ein kleinerer Bildschirm als beim Ziehen: ganz sichtbar bleiben.
+        let x = x.min(screen.width - width).max(0.0);
+        let y = y.min(screen.height - ADVISOR_LEAST - gap).max(0.0);
+        let height = height
+            .min(most.unwrap_or(f64::MAX).max(ADVISOR_LEAST))
+            .min(screen.height - y - gap);
         window.set_size(LogicalSize::new(width, height))?;
-        window.set_position(PhysicalPosition::new(
-            f64::from(m.position().x) + (screen.width - width - gap) * scale,
-            // Oben fest: sonst springt das Fenster, sobald ein Abschnitt dazukommt.
-            f64::from(m.position().y) + gap * scale,
-        ))?;
+        let corner = PhysicalPosition::new(
+            f64::from(m.position().x) + x * scale,
+            f64::from(m.position().y) + y * scale,
+        );
+        window.set_position(corner)?;
+        *lock(&app.advisor_corner) = corner;
     }
     window.show()
 }
 
+/// Was der Spieler gerade mit dem Berater macht.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Moving {
+    /// Wo im Fenster er es angefasst hat, bleibt unter der Maus.
+    Move {
+        x: f64,
+        y: f64,
+    },
+    /// So weit liegt der Griff über dem unteren Rand.
+    Size {
+        rest: f64,
+    },
+    Drop,
+    Reset,
+}
+
+/// Verschieben und Höhe ändern. Das eigene Ziehen von Windows ginge nicht: der Berater bekommt
+/// nie den Fokus, damit das Spiel ihn behält.
 #[tauri::command]
-fn open_main(handle: AppHandle) {
+fn move_advisor(handle: AppHandle, app: State<'_, App>, how: Moving) -> tauri::Result<()> {
+    let Some(window) = handle.get_webview_window("advisor") else {
+        return Ok(());
+    };
+    let scale = window.scale_factor()?;
+    let mouse = handle.cursor_position()?;
+    match how {
+        Moving::Move { x, y } => {
+            let corner = PhysicalPosition::new(mouse.x - x * scale, mouse.y - y * scale);
+            window.set_position(corner)?;
+            *lock(&app.advisor_corner) = corner;
+        }
+        Moving::Size { rest } => {
+            let top = lock(&app.advisor_corner).y;
+            let height = ((mouse.y - top) / scale + rest).max(ADVISOR_LEAST);
+            let width = f64::from(window.inner_size()?.width) / scale;
+            window.set_size(LogicalSize::new(width, height))?;
+            lock(&app.settings).advisor_height = Some(height);
+        }
+        Moving::Drop => {
+            let corner = *lock(&app.advisor_corner);
+            let monitor = handle.monitor_from_point(mouse.x, mouse.y)?;
+            let mut s = lock(&app.settings);
+            if let Some(m) = monitor {
+                let edge = m.position().cast::<f64>();
+                s.advisor_spot = Some(((corner.x - edge.x) / scale, (corner.y - edge.y) / scale));
+                // Beim nächsten Neuzeichnen auf demselben Bildschirm bleiben.
+                *lock(&app.advisor_at) = mouse;
+            }
+            s.save(&app.path)?;
+        }
+        Moving::Reset => {
+            let mut s = lock(&app.settings);
+            s.advisor_spot = None;
+            s.advisor_height = None;
+            s.save(&app.path)?;
+        }
+    }
+    Ok(())
+}
+
+/// `build`: gleich dort, wo man einen Build lädt.
+#[tauri::command]
+fn open_main(handle: AppHandle, build: Option<bool>) {
     show_main(&handle);
+    if build == Some(true) {
+        let _ = handle.emit_to("main", "build", ());
+    }
 }
 
 #[tauri::command]
@@ -1598,6 +1696,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             overview,
             save_settings,
+            move_advisor,
             pause_keys,
             import_build,
             compare_build,
@@ -1667,6 +1766,7 @@ fn main() {
                 advising: Mutex::default(),
                 card_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 advisor_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
+                advisor_corner: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 place: Mutex::default(),
                 log: Mutex::default(),
                 logging: Mutex::default(),

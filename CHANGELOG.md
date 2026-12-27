@@ -1,5 +1,31 @@
 # Changelog
 
+## Noch nicht veröffentlicht / Unreleased
+
+### Deutsch
+
+**Neu**
+- **Atlas in der App:** Der Berater (F6) hat oben jetzt „Build“ und „Atlas“. Du siehst für alle sieben Atlas-Bäume den nächsten Punkt und hakst ab, was du hast. Im Hauptfenster gibt es dafür einen eigenen Reiter.
+- **Berater verschieben:** Oben anfassen und ziehen. Unten am Griff änderst du die Höhe. Exalith merkt sich beides, ein Doppelklick oben setzt es zurück.
+- **Hinweis auf alte Builds:** Der Berater zeigt, wann dein Build geladen wurde, und fragt nach 12 Stunden, ob deine Ausrüstung noch stimmt.
+- **Schneller:** Start und Ratschläge rechnen auf mehreren Prozessorkernen.
+
+**Behoben**
+- **Kein Rat mehr, der dich umbringt:** Fertigkeiten wie Vaal-Pakt, mit denen Fläschchen und Regeneration kein Leben mehr geben, werden nicht mehr als nächster Schritt empfohlen.
+- **× bleibt erreichbar:** Kopf und Schließen-Knopf des Beraters bleiben beim Scrollen stehen.
+
+### English
+
+**New**
+- **The atlas in the app:** the advisor (F6) now has “Build” and “Atlas” at the top. It shows the next point for all seven atlas trees, and you tick off what you have. The main window has its own tab for it.
+- **Move the advisor:** grab it at the top and drag. The handle at the bottom changes its height. Exalith remembers both, a double-click at the top resets them.
+- **A note on old builds:** the advisor shows when your build was loaded, and after 12 hours asks whether your gear still matches.
+- **Faster:** starting up and working out advice now use several processor cores.
+
+**Fixed**
+- **No more advice that gets you killed:** passives like Vaal Pact, which stop flasks and regeneration from restoring life, are no longer suggested as the next step.
+- **× stays within reach:** the advisor's header and close button stay in place while you scroll.
+
 ## 0.1.7 (Beta)
 
 ### Deutsch

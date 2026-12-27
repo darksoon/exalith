@@ -1,13 +1,14 @@
 import { setLang, t } from "./i18n.js";
 import { drawMarket, resetRatings } from "./market.js";
 import { character, comparison, offerButton } from "./advice.js";
+import { atlasPanel, onAtlas } from "./atlas.js";
 import { drawGuide } from "./guide.js";
 import { card, el, reasons } from "./render.js";
 import { drawStash } from "./stash.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
-const tabs = ["upgrades", "character", "guide", "test", "market", "settings"];
+const tabs = ["upgrades", "character", "guide", "atlas", "test", "market", "settings"];
 let state;
 let planning = false;
 let picks = [];
@@ -57,6 +58,7 @@ function draw(next) {
   $("league").value = unsaved ? league : s.league;
   if (!unsaved) fillSettings(s);
   drawMarket(state);
+  drawAtlas();
   $("log-path-field").hidden = !s.log_path && state.log !== "missing";
   $("log-state").textContent = state.log === "off" ? "" : t(state.log === "missing" ? "logMissing" : "logReading");
   $("log-state").classList.toggle("error", state.log === "missing");
@@ -359,6 +361,11 @@ const drawCharacter = async () => {
   $("character-view").replaceChildren(...character(view));
   await drawGuide();
 };
+async function drawAtlas() {
+  $("atlas").replaceChildren(...await atlasPanel(drawAtlas).catch(() => [el("p", { textContent: t("atlasFailed") })]));
+}
+onAtlas(drawAtlas);
+event.listen("build", () => $("build-chip").click());
 event.listen("advisor", drawCharacter);
 event.listen("settings", async () => draw(await core.invoke("overview")));
 

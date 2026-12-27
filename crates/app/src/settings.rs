@@ -36,6 +36,12 @@ pub struct Settings {
     pub build: Option<String>,
     /// Datei von Path of Building, der die App folgt. Leer: keiner.
     pub build_file: String,
+    /// Wann der Build geladen wurde, in Sekunden seit 1970. 0: unbekannt.
+    pub build_since: u64,
+    /// Wohin der Spieler den Berater gezogen hat, gezählt ab der Ecke seines Bildschirms.
+    pub advisor_spot: Option<(f64, f64)>,
+    /// Höher wird der Berater nicht. Leer: so hoch, wie der Inhalt braucht.
+    pub advisor_height: Option<f64>,
 }
 
 impl Default for Settings {
@@ -57,6 +63,9 @@ impl Default for Settings {
             account: String::new(),
             build: None,
             build_file: String::new(),
+            build_since: 0,
+            advisor_spot: None,
+            advisor_height: None,
         }
     }
 }

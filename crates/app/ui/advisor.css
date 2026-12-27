@@ -1,7 +1,17 @@
 html { background: transparent; user-select: none; scrollbar-width: none; }
 body { width: 460px; background: transparent; }
 #advisor { background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--ember); border-radius: 12px; padding: 10px 14px 12px; display: grid; gap: 11px; }
-#advisor > header { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+/* Kopf und Griff bleiben beim Scrollen da: sonst käme man an × nicht mehr heran. */
+#advisor > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; margin: -10px -14px 0; padding: 10px 14px 8px; background: var(--bg); border-bottom: 1px solid var(--line); border-radius: 9px 9px 0 0; font-weight: 600; cursor: move; touch-action: none; }
+#advisor > header > div:first-child { flex: 1; min-width: 0; line-height: 1.25; }
+#advisor > header small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.tabs { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; }
+.tabs button { border: 0; border-radius: 6px; background: none; color: var(--muted); padding: 4px 11px; font-size: 15px; font-weight: 600; }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-pressed="true"] { background: var(--raised); color: var(--text); }
+.grip { position: sticky; bottom: 0; height: 18px; margin: 0 -14px -12px; display: grid; place-items: center; background: var(--bg); border-radius: 0 0 11px 11px; cursor: ns-resize; touch-action: none; }
+.grip::before { content: ""; width: 46px; height: 4px; border-radius: 2px; background: var(--edge); }
+.grip:hover::before { background: var(--ember); }
 .close { width: 30px; height: 30px; margin: -4px -6px -4px 0; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 20px; line-height: 1; }
 .close:hover { background: var(--raised); color: var(--text); }
 /* Im Spiel zählt Höhe: alles eine Spur enger, die Kurve flacher. */
@@ -9,8 +19,7 @@ body { width: 460px; background: transparent; }
 .facts li { padding: 5px 0; }
 .curve svg { max-height: 118px; }
 /* Kaufen: Platz, Item, Preis, Knopf. */
-.act { border: 1px solid var(--ember); border-radius: 7px; background: none; color: var(--ember); padding: 4px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.act:hover { background: var(--ember); color: var(--ink); }
+.stale { display: grid; gap: 8px; justify-items: start; }
 .shop em { display: block; font-style: normal; font-size: 13px; color: var(--muted); }
 .shop i { font-style: normal; font-size: 13px; color: var(--muted); margin-left: 7px; }
 .shop li small { flex: 1 1 200px; }

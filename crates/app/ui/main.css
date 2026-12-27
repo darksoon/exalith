@@ -7,7 +7,7 @@ body { background: var(--bg) url("grund.webp") center top / cover fixed no-repea
 .brand { display: flex; align-items: center; gap: 11px; margin-right: 10px; }
 .brand .word { height: 17px; width: auto; }
 nav { display: flex; gap: 4px; flex: 1; }
-nav button { min-height: 39px; background: none; border: 0; padding: 8px 12px; font-weight: 600; font-size: 17px; color: var(--muted); border-radius: 8px; }
+nav button { min-height: 39px; background: none; border: 0; padding: 8px; font-weight: 600; font-size: 16px; color: var(--muted); border-radius: 8px; }
 nav button:hover { color: var(--text); }
 nav button[aria-selected="true"] { color: var(--text); background: var(--raised); }
 
@@ -224,3 +224,5 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--ember); border: 1px solid var(--ember); border-radius: 6px; padding: 6px 9px; white-space: nowrap; }
 #key-problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 #key-problem[hidden] { display: none; }
+#atlas:not([hidden]) { display: grid; gap: 14px; max-width: 760px; }
+#build-chip { white-space: nowrap; }

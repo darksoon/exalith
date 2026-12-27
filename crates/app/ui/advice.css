@@ -21,3 +21,19 @@
 .curve text.value { fill: var(--text); font-size: 15px; font-weight: 600; }
 /* Warnung zum Gebiet: steht über allem, gilt gerade jetzt. */
 .place { background: var(--warn); color: var(--ink); border-radius: 8px; padding: 9px 13px; font-weight: 600; line-height: 1.35; }
+.act { border: 1px solid var(--ember); border-radius: 7px; background: none; color: var(--ember); padding: 4px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.act:hover { background: var(--ember); color: var(--ink); }
+
+/* Atlas: im Spiel und im Hauptfenster derselbe. */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chips button { border: 1px solid var(--line); border-radius: 7px; background: var(--panel); padding: 4px 9px; font-size: 14px; font-weight: 500; }
+.chips button:hover { background: var(--raised); }
+.chips button[aria-pressed="true"] { border-color: var(--ember); background: var(--raised); }
+.chips small { margin-left: 6px; font-size: 13px; color: var(--muted); }
+.next { display: grid; gap: 5px; justify-items: start; background: var(--panel); border: 1px solid var(--ember); border-radius: 9px; padding: 11px 13px 13px; line-height: 1.35; }
+.next h3 { font: 700 20px/1.2 "Cinzel", "Cinzel Ersatz", serif; }
+.next .sub { color: var(--muted); font-size: 14px; }
+.next .act { margin-top: 5px; }
+.undo { display: flex; gap: 8px; }
+.undo:empty { display: none; }
+.reload { border: 0; border-radius: 7px; background: var(--ink); color: var(--text); padding: 5px 12px; font-size: 14px; font-weight: 600; }
