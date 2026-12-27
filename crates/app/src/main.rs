@@ -1528,7 +1528,7 @@ fn free_memory() -> Option<u64> {
     };
     // SAFETY: die Struktur gehört uns, und ihre Größe steht wie verlangt in `dwLength`.
     let known = unsafe { GlobalMemoryStatusEx(&raw mut status) } != 0;
-    known.then(|| status.ullAvailPhys / (1024 * 1024))
+    known.then_some(status.ullAvailPhys / (1024 * 1024))
 }
 #[cfg(not(windows))]
 fn free_memory() -> Option<u64> {
