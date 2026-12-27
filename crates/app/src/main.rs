@@ -24,6 +24,7 @@ use exalith_core::check::{Character, CheckError, Checked, Market, MarketError, T
 use exalith_core::compare::compare;
 use exalith_core::files;
 use exalith_core::guide::{Ahead, Guide, Stages, planner_dir};
+use exalith_core::helpers;
 use exalith_core::listing::Offer;
 use exalith_core::log::{self, Log, Place};
 use exalith_core::planner::{SLOTS, Step, Suggestion, plan};
@@ -1028,7 +1029,7 @@ fn advise(handle: &AppHandle, build: Option<Build>) {
                 let _ = handle.emit("advisor", ());
             };
             let result = (|| {
-                let mut character = Character::new(build)?;
+                let mut character = Character::with_helpers(build, helpers::affordable(free_memory()))?;
                 let ideas = character.ideas()?;
                 update(&|a| {
                     a.tree = character.tree.clone();
@@ -1515,6 +1516,24 @@ fn return_memory() {
 }
 #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
 fn return_memory() {}
+
+/// Freier Speicher in MB: danach richtet sich, wie viele Rechenkerne der Berater startet.
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn free_memory() -> Option<u64> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX {
+        dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: die Struktur gehört uns, und ihre Größe steht wie verlangt in `dwLength`.
+    let known = unsafe { GlobalMemoryStatusEx(&raw mut status) } != 0;
+    known.then(|| status.ullAvailPhys / (1024 * 1024))
+}
+#[cfg(not(windows))]
+fn free_memory() -> Option<u64> {
+    helpers::free_memory()
+}
 
 fn show_main(handle: &AppHandle) {
     if let Some(w) = handle.get_webview_window("main") {

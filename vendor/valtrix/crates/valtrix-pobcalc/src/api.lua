@@ -321,6 +321,54 @@ function VX.groups()
 	return out
 end
 
+-- Added for Exalith: the build at other levels of its main gem (the first active gem of group
+-- `index`, when it is one) and of the character, without loading it again for each.
+function VX.curves(index, gem_levels, char_levels)
+	local group = index and build.skillsTab.socketGroupList[index]
+	local gem
+	for _, g in ipairs(group and group.gemList or {}) do
+		if not tostring(g.skillId or ""):find("^Support") then gem = g break end
+	end
+	-- A skill granted by a worn item has its level there.
+	local granted
+	if gem and group.source then
+		local slot = group.slot and build.itemsTab.slots[group.slot]
+		local item = slot and build.itemsTab.items[slot.selItemId]
+		for _, skill in ipairs(item and item.grantedSkills or {}) do
+			if skill.skillId == gem.skillId and skill.level == gem.level then granted = skill break end
+		end
+		if not granted then gem = nil end
+	end
+	local out = { gem = {}, char = {} }
+	local function stats()
+		rebuild()
+		return snap(calcs().mainOutput)
+	end
+	local function set(level)
+		gem.level = level
+		if granted then granted.level = level end
+		build.skillsTab:ProcessSocketGroup(group)
+	end
+	if gem then
+		local saved = gem.level
+		for i, level in ipairs(gem_levels) do
+			set(level)
+			out.gem[i] = stats()
+		end
+		set(saved)
+	end
+	local saved = build.characterLevel
+	for i, level in ipairs(char_levels) do
+		build.characterLevel = level
+		build.configTab:BuildModList()
+		out.char[i] = stats()
+	end
+	build.characterLevel = saved
+	build.configTab:BuildModList()
+	rebuild()
+	return out
+end
+
 -- Defences of the build as saved (main skill, active weapon set).
 function VX.defence()
 	local o = calcs().mainOutput or {}
@@ -488,9 +536,18 @@ local function lines_of(list)
 	return out
 end
 
+-- Added for Exalith: long rankings can be split between engines on other threads. Each handles
+-- the entries whose key falls into its part (0 to parts - 1), the same in every engine.
+local function mine(key, part, parts)
+	if parts <= 1 then return true end
+	local h = 0
+	for i = 1, #key do h = (h * 31 + key:byte(i)) % 1000003 end
+	return h % parts == part
+end
+
 -- Allocating each passive one at a time (single-node power, for a heat map) and whole
 -- paths of up to `path_depth` points (for "best next points").
-function VX.nodes(max_depth, path_depth)
+function VX.nodes(max_depth, path_depth, part, parts)
 	local spec = build.spec
 	local calcFunc, base = calcs():GetMiscCalculator()
 	local granted = calcs().mainEnv and calcs().mainEnv.grantedPassives or {}
@@ -502,7 +559,11 @@ function VX.nodes(max_depth, path_depth)
 			and not node.ascendancyName and not node.isAttribute and dist <= max_depth then
 			local key = node.modKey .. "|" .. tostring(node.type)
 			local o = cache[key]
-			if not o then
+			if o == nil and not mine(key, part, parts) then
+				o = false
+				cache[key] = o
+			end
+			if o == nil then
 				local ok, r = pcall(calcFunc, { addNodes = { [node] = true } }, false)
 				o = ok and snap(r) or false
 				cache[key] = o
@@ -535,7 +596,7 @@ end
 
 -- Support gems for skill group `index`: what each socketed support adds (by turning it
 -- off) and what each compatible support would add.
-function VX.supports(index)
+function VX.supports(index, part, parts)
 	local group = build.skillsTab.socketGroupList[index]
 	if not group then error("no such skill group") end
 	build.mainSocketGroup = index
@@ -546,13 +607,14 @@ function VX.supports(index)
 	local have, haveFamily = {}, {}
 	local current = {}
 	local supportCount = 0
+	local first = part == 0
 	for _, gem in ipairs(group.gemList) do
 		local ge = gem.gemData and gem.gemData.grantedEffect
 		if ge and ge.support then
 			supportCount = supportCount + 1
 			have[gem.gemData.name] = true
 			for f in pairs(families(ge)) do haveFamily[f] = true end
-			if gem.enabled ~= false then
+			if first and gem.enabled ~= false then
 				gem.enabled = false
 				local ok, o = pcall(calcFunc, nil, false, fast)
 				gem.enabled = true
@@ -564,7 +626,7 @@ function VX.supports(index)
 	local gemUp
 	for _, gem in ipairs(group.gemList) do
 		local ge = gem.gemData and gem.gemData.grantedEffect
-		if ge and not ge.support and gem.enabled ~= false then
+		if first and ge and not ge.support and gem.enabled ~= false then
 			local level, quality = tonumber(gem.level) or 1, tonumber(gem.quality) or 0
 			gemUp = { name = gem.gemData.name, level = level, quality = quality }
 			gem.level = level + 1
@@ -583,7 +645,8 @@ function VX.supports(index)
 	local candidates = {}
 	for gemId, gemData in pairs(build.data.gems) do
 		local ge = gemData.grantedEffect
-		if ge and ge.support and not ge.legacy and not ge.fromItem and not have[gemData.name] then
+		if ge and ge.support and not ge.legacy and not ge.fromItem and not have[gemData.name]
+			and mine(gemData.name, part, parts) then
 			local clash = false
 			for f in pairs(families(ge)) do if haveFamily[f] then clash = true end end
 			local fits = false
@@ -668,7 +731,7 @@ end
 
 -- Amulet anoints: every notable that can be anointed, allocated on its own on the build
 -- without its current anoint.
-function VX.anoints()
+function VX.anoints(part, parts)
 	local items = build.itemsTab
 	local spec = build.spec
 	local calcFunc, base = calcs():GetMiscCalculator()
@@ -709,7 +772,7 @@ function VX.anoints()
 			node = name and spec.tree.notableMap and spec.tree.notableMap[name:lower()]
 		end
 		if node and not node.alloc and not node.ascendancyName and node.modKey and node.modKey ~= ""
-			and plain(node.dn) ~= current then
+			and plain(node.dn) ~= current and mine(node.modKey, part, parts) then
 			local o = cache[node.modKey]
 			if o == nil then
 				local ok, r = pcall(calc, node)
@@ -727,7 +790,7 @@ end
 -- Tree "what if": allocates (with the path) and refunds (with what depends on it) the
 -- given passives in order, calculates, then puts the build back.
 -- Added for Exalith: each plain rune in each different socket of the worn items.
-function VX.runes()
+function VX.runes(part, parts)
 	local items = build.itemsTab
 	local calcFunc, base = calcs():GetMiscCalculator()
 	local level = build.characterLevel or 100
@@ -751,7 +814,8 @@ function VX.runes()
 							limited = limited or m.limit ~= nil
 							needs = math.max(needs, m.levelReq or 0)
 						end
-						if data and not limited and needs <= level and rune.name ~= now then
+						if data and not limited and needs <= level and rune.name ~= now
+							and mine(slotName .. rune.name, part, parts) then
 							copy.runes[i] = rune.name
 							local ok, o = pcall(function()
 								copy:UpdateRunes()

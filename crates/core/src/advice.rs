@@ -2,7 +2,7 @@
 //! bringt. Die Schwachstellen sind reine Logik, die Schritte rechnet Path of Building durch.
 
 use serde::Serialize;
-use valtrix_pobcalc::{Anoints, Defence, GemUp, NodeGain, Runes, Stats, SupportRank};
+use valtrix_pobcalc::{Anoints, Defence, Engine, GemUp, NodeGain, Part, Runes, Stats, SupportRank};
 
 use crate::check::{Character, CheckError, lacking, pob};
 use crate::verdict::{Change, Element, Phase, Rules};
@@ -117,22 +117,78 @@ pub struct Advice {
     pub steps: Vec<Step>,
 }
 
+/// Ein Stück der Suche, damit mehrere Rechenkerne sie sich teilen können.
+#[derive(Debug, Clone, Copy)]
+enum Job {
+    Passives(Part),
+    Gems(Part),
+    Anoints(Part),
+    Runes(Part),
+}
+
+fn split(of: u32, job: fn(Part) -> Job) -> impl Iterator<Item = Job> {
+    (0..of).map(move |index| job(Part { index, of }))
+}
+
+impl Job {
+    /// Path of Building nennt die Funde in zufälliger Folge. Bei Gleichstand entscheidet sie,
+    /// was geraten wird, darum wird hier sortiert.
+    fn run(self, engine: &Engine, main: usize, base: &Stats) -> Result<Vec<Idea>, CheckError> {
+        Ok(match self {
+            Self::Passives(part) => {
+                let mut found = engine.nodes(PATH, PATH, part).map_err(pob)?;
+                found.paths.sort_by_key(|n| n.id);
+                passives(&found.paths, base)
+            }
+            Self::Gems(part) => {
+                let mut found = engine.supports(main, part).map_err(pob)?;
+                found
+                    .candidates
+                    .sort_by(|a, b| a.name.cmp(&b.name).then(b.stats.dps.total_cmp(&a.stats.dps)));
+                gems(&found)
+            }
+            // Beides nur Zugabe: ohne sie bleiben die übrigen Ratschläge brauchbar.
+            Self::Anoints(part) => extra(engine.anoints(part).map(|mut a| {
+                a.nodes.sort_by_key(|n| n.id);
+                anoints(&a)
+            })),
+            Self::Runes(part) => extra(engine.runes(part).map(|mut r| {
+                r.options
+                    .sort_by(|a, b| (&a.slot, &a.name, &a.replaced).cmp(&(&b.slot, &b.name, &b.replaced)));
+                runes(&r)
+            })),
+        })
+    }
+}
+
 impl Character {
-    pub fn ideas(&self) -> Result<Ideas, CheckError> {
+    pub fn ideas(&mut self) -> Result<Ideas, CheckError> {
         let defence = self.engine.defence().map_err(pob)?;
-        let mut options = passives(&self.engine.nodes(PATH, PATH).map_err(pob)?.paths, &defence.stats);
-        if self.has_damage {
-            options.extend(gems(&self.engine.supports(self.main.0).map_err(pob)?));
-        }
-        // Beides nur Zugabe: ohne sie bleiben die übrigen Ratschläge brauchbar.
+        let mut jobs: Vec<Job> = split(8, Job::Passives).collect();
         if self.build.level >= ANOINT_LEVEL {
-            options.extend(extra(self.engine.anoints().map(|a| anoints(&a))));
+            jobs.extend(split(6, Job::Anoints));
         }
-        options.extend(extra(self.engine.runes().map(|r| runes(&r))));
+        jobs.extend(split(4, Job::Runes));
+        if self.has_damage {
+            jobs.extend(split(3, Job::Gems));
+        }
+        let (main, base) = (self.main.0, defence.stats);
+        let pending = self.helpers.submit(jobs.into_iter().map(|job| {
+            move |engine: &mut Engine| {
+                // Ein Helfer kennt nur den gespeicherten Hauptskill.
+                if engine.main_group().map_err(pob)? != main {
+                    engine.choose(Some(main)).map_err(pob)?;
+                }
+                job.run(engine, main, &base)
+            }
+        }));
+        let found = self.helpers.finish(&mut self.engine, pending)?;
+        self.engine.collect();
+        let found = found.into_iter().collect::<Result<Vec<_>, _>>()?;
         Ok(Ideas {
             defence,
             has_damage: self.has_damage,
-            options,
+            options: found.into_iter().flatten().collect(),
         })
     }
 }

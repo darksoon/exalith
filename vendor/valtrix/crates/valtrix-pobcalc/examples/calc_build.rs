@@ -6,7 +6,7 @@
 
 use std::time::Instant;
 
-use valtrix_pobcalc::{ConfigValue, DAMAGE_TYPES, Engine, Stats};
+use valtrix_pobcalc::{ConfigValue, DAMAGE_TYPES, Engine, Part, Stats};
 
 fn pct(new: f64, old: f64) -> String {
     if old.abs() < 1e-9 {
@@ -101,7 +101,7 @@ fn main() {
                 .max_by(|a, b| a.combined_dps.total_cmp(&b.combined_dps))
                 .map_or(1, |r| r.index);
             let t = Instant::now();
-            let s = engine.supports(main).expect("supports");
+            let s = engine.supports(main, Part::ALL).expect("supports");
             println!(
                 "supports for group {main} {:.2}s: {} socketed, {} candidates",
                 t.elapsed().as_secs_f64(),
@@ -118,7 +118,7 @@ fn main() {
             }
 
             let t = Instant::now();
-            let p = engine.nodes(6, 5).expect("nodes");
+            let p = engine.nodes(6, 5, Part::ALL).expect("nodes");
             println!(
                 "nodes {:.2}s: {} nodes, {} paths",
                 t.elapsed().as_secs_f64(),
@@ -159,7 +159,7 @@ fn main() {
             }
 
             let t = Instant::now();
-            let a = engine.anoints().expect("anoints");
+            let a = engine.anoints(Part::ALL).expect("anoints");
             println!(
                 "anoints {:.2}s: {} notables, amulet {}, current {:?}",
                 t.elapsed().as_secs_f64(),

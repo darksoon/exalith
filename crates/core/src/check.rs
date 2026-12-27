@@ -26,6 +26,7 @@ use valtrix_pricecheck::valuation::{Confidence, StepKind, ValuationConfig, run_v
 
 use crate::build::Build;
 use crate::cache::Cache;
+use crate::helpers::Helpers;
 use crate::rates::{Exchange, good_name};
 use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use crate::waystone::Waystone;
@@ -505,6 +506,7 @@ fn valuation(item: &ItemData) -> (SearchFilters, ValuationConfig) {
 pub struct Character {
     pub build: Build,
     pub(crate) engine: Engine,
+    pub(crate) helpers: Helpers,
     /// Ohne Schaden im Build ist jeder Waffenvergleich sinnlos.
     pub has_damage: bool,
     /// Wie viel vom Passivbaum des Builds in die Rechnung eingeht.
@@ -550,6 +552,12 @@ fn main_skill(engine: &Engine) -> Result<(usize, String), CheckError> {
 
 impl Character {
     pub fn new(build: Build) -> Result<Self, CheckError> {
+        Self::with_helpers(build, 0)
+    }
+
+    /// Mit weiteren Rechenkernen für Ratschläge und Profil. Für einzelne Items lohnen sie nicht.
+    pub fn with_helpers(build: Build, many: usize) -> Result<Self, CheckError> {
+        let helpers = Helpers::start(&build.xml, many);
         let mut engine = Engine::new().map_err(pob)?;
         engine.load(&build.xml, &[]).map_err(pob)?;
         let main = main_skill(&engine)?;
@@ -559,6 +567,7 @@ impl Character {
             main,
             tree: engine.tree().map_err(pob)?,
             engine,
+            helpers,
             has_damage: stats.dps > 0.0 || stats.full_dps > 0.0,
         })
     }

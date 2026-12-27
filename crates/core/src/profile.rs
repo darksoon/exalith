@@ -157,10 +157,21 @@ impl Character {
             None => (None, Vec::new()),
         };
         let build = self.build.clone();
-        let curves = curves(&mut self.engine, &build, &self.main);
+        // Nur Zugabe: ohne Startwerte bleibt das Profil brauchbar.
+        let start = self.helpers.submit(naked(&build.xml).map(|xml| {
+            move |engine: &mut Engine| {
+                stats(engine, &xml)
+                    .inspect_err(|e| tracing::warn!("Startwerte: {e}"))
+                    .ok()
+                    .map(|s| Sheet::from(&s))
+            }
+        }));
+        let development = development(&mut self.engine, &build, &self.main);
+        let start = self.helpers.finish(&mut self.engine, start);
         // Danach muss wieder der echte Build geladen sein, auch nach einem Fehler.
         self.engine.load(&build.xml, &[]).map_err(pob)?;
-        let (damage, life, start) = curves?;
+        let (damage, life) = development?;
+        let start = start?.into_iter().flatten().next();
         Ok(Profile {
             class: build.class,
             level: build.level,
@@ -205,50 +216,45 @@ impl Character {
     }
 }
 
-type Curves = (Option<DamageCurve>, Vec<LifePoint>, Option<Sheet>);
+type Development = (Option<DamageCurve>, Vec<LifePoint>);
 
-fn curves(engine: &mut Engine, build: &Build, main: &(usize, String)) -> Result<Curves, CheckError> {
-    let mut stats = |xml: &str| -> Result<Stats, CheckError> {
-        engine.load(xml, &[]).map_err(pob)?;
-        Ok(engine.defence().map_err(pob)?.stats)
-    };
-    let damage = match main_gem(&build.xml, main.0).or_else(|| item_skill(&build.xml, &main.1, 0)) {
+fn stats(engine: &mut Engine, xml: &str) -> Result<Stats, CheckError> {
+    engine.load(xml, &[]).map_err(pob)?;
+    Ok(engine.defence().map_err(pob)?.stats)
+}
+
+fn development(engine: &mut Engine, build: &Build, main: &(usize, String)) -> Result<Development, CheckError> {
+    let gem = main_gem(&build.xml, main.0).or_else(|| item_skill(&build.xml, &main.1, 0));
+    let gem_levels = gem.as_ref().map_or(Vec::new(), |g| {
+        steps(&GEM_LEVELS, &[g.level, g.level.saturating_add(1)])
+    });
+    let levels = steps(&LEVELS, &[build.level]);
+    let curves = engine.curves(main.0, &gem_levels, &levels).map_err(pob)?;
+    let damage = match gem {
         Some(gem) => {
-            let mut points = Vec::new();
-            for gem_level in steps(&GEM_LEVELS, &[gem.level, gem.level.saturating_add(1)]) {
-                let xml = replaced(&build.xml, gem.at, gem_level);
-                points.push(DamagePoint {
-                    gem_level,
-                    dps: stats(&xml)?.dps,
-                });
-            }
+            let dps = if curves.gem.is_empty() {
+                // Die Stufe steht am Item, also muss es neu gelesen werden.
+                let mut at = |level: &u32| stats(engine, &replaced(&build.xml, gem.at, *level)).map(|s| s.dps);
+                gem_levels.iter().map(&mut at).collect::<Result<Vec<_>, _>>()?
+            } else {
+                curves.gem.iter().map(|s| s.dps).collect()
+            };
+            let point = |(gem_level, dps)| DamagePoint { gem_level, dps };
             Some(DamageCurve {
                 gem: gem.name,
                 gem_level: gem.level,
-                points,
+                points: gem_levels.into_iter().zip(dps).map(point).collect(),
             })
         }
         None => None,
     };
-    let mut life = Vec::new();
-    if let Some(at) = attribute(&build.xml, "<Build ", "level") {
-        for level in steps(&LEVELS, &[build.level]) {
-            let s = stats(&replaced(&build.xml, at, level))?;
-            life.push(LifePoint {
-                level,
-                life: s.life,
-                ehp: s.ehp,
-            });
-        }
-    }
-    // Nur Zugabe: ohne Startwerte bleibt das Profil brauchbar.
-    let start = naked(&build.xml).and_then(|xml| {
-        stats(&xml)
-            .inspect_err(|e| tracing::warn!("Startwerte: {e}"))
-            .ok()
-            .map(|s| Sheet::from(&s))
+    let life = levels.into_iter().zip(&curves.char).map(|(level, s)| LifePoint {
+        level,
+        life: s.life,
+        ehp: s.ehp,
     });
-    Ok((damage, life, start))
+    let life = life.collect();
+    Ok((damage, life))
 }
 
 fn steps(fixed: &[u32], own: &[u32]) -> Vec<u32> {

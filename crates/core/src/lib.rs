@@ -27,6 +27,7 @@ pub mod check;
 pub mod compare;
 pub mod files;
 pub mod guide;
+pub mod helpers;
 pub mod listing;
 pub mod log;
 pub mod planner;

@@ -16,7 +16,7 @@
 
 mod pack;
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use mlua::{Lua, LuaSerdeExt, Value};
 use serde::Deserialize;
@@ -260,6 +260,26 @@ pub struct NodeGain {
     /// For a path: every node on it, the target included.
     pub nodes: Vec<u32>,
     pub stats: Stats,
+}
+
+/// A share of a long ranking, so that several engines can split it. Together the parts
+/// give exactly what [`Part::ALL`] gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Part {
+    pub index: u32,
+    pub of: u32,
+}
+
+impl Part {
+    pub const ALL: Self = Self { index: 0, of: 1 };
+}
+
+/// The build at each asked level, in the order asked for.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Curves {
+    pub gem: Vec<Stats>,
+    pub char: Vec<Stats>,
 }
 
 /// Passive power around the allocated tree.
@@ -510,13 +530,7 @@ pub struct Engine {
 impl Engine {
     /// Starts Path of Building (about two seconds).
     pub fn new() -> Result<Self, Error> {
-        let mut files = pack::unpack(pack::PACK)?;
-        // Makes Path of Building run in its "development" mode: no update checks.
-        files.insert(
-            "src/manifest.xml".to_owned(),
-            format!("<PoBVersion><Version number=\"{POB_VERSION}\"/></PoBVersion>").into_bytes(),
-        );
-        let files = Arc::new(files);
+        let files = files()?;
 
         let lua = Lua::new();
         let vfs_read = lua.create_function(move |lua, path: mlua::String| {
@@ -594,16 +608,17 @@ impl Engine {
 
     /// Passive power: each unallocated node up to `max_depth` points away on its own,
     /// and the whole path to nodes up to `path_depth` points away.
-    pub fn nodes(&self, max_depth: u32, path_depth: u32) -> Result<NodePower, Error> {
-        let out = self.ask("nodes", (max_depth, path_depth));
-        let _ = self.lua.gc_collect();
+    pub fn nodes(&self, max_depth: u32, path_depth: u32, part: Part) -> Result<NodePower, Error> {
+        let out = self.ask("nodes", (max_depth, path_depth, part.index, part.of));
+        self.tidy(part);
         out
     }
 
     /// Support gems for skill group `index` (1-based, [`GroupCalc::index`]).
-    pub fn supports(&self, index: usize) -> Result<SupportRank, Error> {
-        let out = self.ask("supports", index);
-        let _ = self.lua.gc_collect();
+    /// The socketed supports and the gem itself come with the first part.
+    pub fn supports(&self, index: usize, part: Part) -> Result<SupportRank, Error> {
+        let out = self.ask("supports", (index, part.index, part.of));
+        self.tidy(part);
         out
     }
 
@@ -624,8 +639,16 @@ impl Engine {
     }
 
     /// Every notable that can be anointed on the amulet.
-    pub fn anoints(&self) -> Result<Anoints, Error> {
-        let out = self.ask("anoints", ());
+    pub fn anoints(&self, part: Part) -> Result<Anoints, Error> {
+        let out = self.ask("anoints", (part.index, part.of));
+        self.tidy(part);
+        out
+    }
+
+    /// The build at other levels of the main gem of group `index` and of the character. The
+    /// gem's list stays empty when an item grants the skill.
+    pub fn curves(&self, index: usize, gem: &[u32], character: &[u32]) -> Result<Curves, Error> {
+        let out = self.ask("curves", (index, gem.to_vec(), character.to_vec()));
         let _ = self.lua.gc_collect();
         out
     }
@@ -636,9 +659,9 @@ impl Engine {
     }
 
     /// Every plain rune in the sockets of the worn items.
-    pub fn runes(&self) -> Result<Runes, Error> {
-        let out = self.ask("runes", ());
-        let _ = self.lua.gc_collect();
+    pub fn runes(&self, part: Part) -> Result<Runes, Error> {
+        let out = self.ask("runes", (part.index, part.of));
+        self.tidy(part);
         out
     }
 
@@ -661,6 +684,19 @@ impl Engine {
         let out = self.ask("weights", (slot, mode));
         let _ = self.lua.gc_collect();
         out
+    }
+
+    /// Frees what a long ranking left behind. Not after every share of one: a full collection
+    /// takes as long as the share itself, and Lua frees memory on its own as it goes.
+    fn tidy(&self, part: Part) {
+        if part.of <= 1 {
+            self.collect();
+        }
+    }
+
+    /// Frees everything unused now, for engines that stay around.
+    pub fn collect(&self) {
+        let _ = self.lua.gc_collect();
     }
 
     fn vx(&self, name: &str) -> Result<mlua::Function, Error> {
@@ -688,9 +724,105 @@ impl Engine {
     }
 }
 
+/// The unpacked files, shared by all running engines and freed with the last one.
+fn files() -> Result<Arc<pack::Files>, Error> {
+    static SHARED: Mutex<Weak<pack::Files>> = Mutex::new(Weak::new());
+    let mut shared = SHARED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(files) = shared.upgrade() {
+        return Ok(files);
+    }
+    let mut files = pack::unpack(pack::PACK)?;
+    // Makes Path of Building run in its "development" mode: no update checks.
+    files.insert(
+        "src/manifest.xml".to_owned(),
+        format!("<PoBVersion><Version number=\"{POB_VERSION}\"/></PoBVersion>").into_bytes(),
+    );
+    let files = Arc::new(files);
+    *shared = Arc::downgrade(&files);
+    Ok(files)
+}
+
 /// Starts an engine, calculates one build and drops the engine.
 pub fn calc(xml: &str) -> Result<Vec<GroupCalc>, Error> {
     let mut e = Engine::new()?;
     e.load(xml, &[])?;
     e.groups()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Runs on a thread with the stack the engine needs.
+    fn engine(test: impl FnOnce(Engine) + Send + 'static) {
+        std::thread::Builder::new()
+            .stack_size(STACK_SIZE)
+            .spawn(|| test(Engine::new().expect("engine")))
+            .expect("thread")
+            .join()
+            .expect("test");
+    }
+
+    /// Path of Building itself parses all of them at start: the same must come out one by one.
+    #[test]
+    fn a_unique_parsed_on_demand_is_the_one_parsed_at_start() {
+        engine(|e| {
+            let checked: u32 = e
+                .lua
+                .load(
+                    r#"
+                    local list, seen = {}, 0
+                    -- What Path of Building's own loop does.
+                    for _, raws in pairs(data.uniques) do
+                        for _, raw in pairs(raws) do
+                            local item = new("Item"):Item(raw, "UNIQUE", true)
+                            if item.base then
+                                itemLib.addRuneforgingBaseVariants(item)
+                                list[item.name] = item
+                            end
+                        end
+                    end
+                    for name, item in pairs(list) do
+                        local now = main.uniqueDB.list[name]
+                        assert(now, "missing: " .. name)
+                        assert(now:BuildRaw() == item:BuildRaw(), "different: " .. name)
+                        assert(now.requirements.naturalLevel == item.requirements.naturalLevel, "level: " .. name)
+                        assert(now.requirements.level == item.requirements.level, "level: " .. name)
+                        seen = seen + 1
+                    end
+                    assert(main.uniqueDB.list["No Such Thing, Ruby Ring"] == nil)
+                    return seen
+                    "#,
+                )
+                .eval()
+                .expect("uniques");
+            assert!(checked > 300, "{checked}");
+        });
+    }
+
+    #[test]
+    fn a_rune_still_knows_its_modifiers() {
+        engine(|e| {
+            let found: (u32, String) = e
+                .lua
+                .load(
+                    r#"
+                    local item = new("Item"):Item("Rarity: NORMAL\nVile Robe")
+                    local many, source = 0, ""
+                    for _, rune in ipairs(build.itemsTab:GetValidRunesForItem(item)) do
+                        local mods = type(rune.mods) == "function" and rune.mods() or rune.mods
+                        for _, mod in ipairs(mods) do
+                            many = many + 1
+                            assert(mod.source == "Rune:" .. rune.name, mod.source)
+                            source = mod.source
+                        end
+                    end
+                    return many, source
+                    "#,
+                )
+                .eval()
+                .expect("runes");
+            assert!(found.0 > 10, "{found:?}");
+        });
+    }
 }
