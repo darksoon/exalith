@@ -668,6 +668,7 @@ fn parse_listing(r: &Value, map: &StatMap, now_unix: i64) -> Option<Listing> {
         item_level: item["ilvl"].as_u64().map(|l| l as u32),
         quality: listing_quality(item),
         frame_type: item["frameType"].as_u64().and_then(|f| u8::try_from(f).ok()),
+        icon: item["icon"].as_str().map(str::to_owned),
         stats,
     })
 }

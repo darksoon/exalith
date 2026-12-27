@@ -1159,6 +1159,7 @@ mod tests {
             item_level: Some(80),
             quality: 0,
             frame_type: None,
+            icon: None,
             stats: stats.clone(),
         };
         let mut ls: Vec<Listing> = (0..10).map(|i| mk(i, &format!("s{i}"), 100.0 + i as f64)).collect();
@@ -1214,6 +1215,7 @@ mod tests {
             item_level: Some(80),
             quality: 0,
             frame_type: None,
+            icon: None,
             stats,
         }
     }

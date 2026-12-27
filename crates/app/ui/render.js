@@ -21,30 +21,64 @@ function tick(view) {
   return node;
 }
 
+/** „12“ und das Symbol der Währung. Der Name steht für Vorleser und beim Zeigen dabei. */
+function coins(c, named = false) {
+  if (!c.coin) return el("span", { className: "coins", textContent: c.number });
+  const name = { divine: "Divine", exalted: "Exalted", chaos: "Chaos" }[c.coin];
+  return el("span", { className: "coins", title: name }, c.number, el("img", { src: `icons/${c.coin}.webp`, alt: named ? "" : ` ${name}` }), named ? el("small", { textContent: name }) : null);
+}
+
 export function prices(price) {
-  if (price.single) return el("dl", { className: "prices" }, el("dt", { textContent: t("valued") }), el("dd", { textContent: price.quick }));
+  if (price.single) return el("dl", { className: "prices" }, el("dt", { textContent: t("valued") }), el("dd", {}, coins(price.quick)));
   return el("dl", { className: "prices" },
     el("dt", { textContent: t("quick") }), el("dt", { textContent: t("patient") }),
-    el("dd", { textContent: price.quick }), el("dd", { textContent: price.patient }),
+    el("dd", {}, coins(price.quick)), el("dd", {}, coins(price.patient)),
     price.rough ? el("div", { className: "rough", textContent: t("rough") }) : null);
+}
+
+/** Das Wichtigste zuerst: Bild und Preis. */
+function worth(view) {
+  const { price } = view;
+  if (!price && !view.picture) return null;
+  const side = el("div", { className: "sum" });
+  if (price) {
+    side.append(el("p", { className: "label", textContent: t(price.single ? "valued" : "quick") }), el("p", { className: "big" }, coins(price.quick, true)));
+    if (!price.single) side.append(el("p", { className: "wait" }, `${t("patient")} `, coins(price.patient)));
+  } else {
+    side.append(el("p", { className: "problem", textContent: t("noPrice") }));
+  }
+  return el("div", { className: "worth" }, view.picture ? el("div", { className: "picture" }, el("img", { src: view.picture, alt: "" })) : null, side);
+}
+
+/** Woher der Preis kommt, und der Weg dorthin. */
+function source(view, onClose) {
+  const parts = [view.offers ? t("fromOffers", { n: view.offers }) : "", view.price?.rough ? t("roughShort") : ""].filter(Boolean);
+  if (!parts.length && !view.url) return null;
+  const open = view.url && el("button", { className: "offers", type: "button", textContent: t("seeOffers"), onclick: () => {
+    window.__TAURI__.core.invoke("open_trade", { url: view.url }).then(() => onClose?.(), () => {});
+  } });
+  return el("footer", {}, el("p", { textContent: parts.join(" · ") }), open || null);
 }
 
 export function card(view, onClose) {
   if (view.kept) return tick(view);
   const body = el("div", { className: "body" });
+  const top = worth(view);
+  if (top) body.append(top);
   if (view.reasons.length) body.append(reasons(view.reasons));
   if (view.note) body.append(el("p", { className: "problem", textContent: view.note }));
   if (view.slot) {
     body.append(el("p", { className: "slot", textContent: view.replaces ? `${view.slot}, ${t("replaces")} ${view.replaces}` : view.slot }));
   }
-  if (view.price) {
-    body.append(prices(view.price));
-  } else if (view.pending) {
+  if (view.pending) {
     body.append(el("p", { className: "waiting", textContent: t("pricing") }));
-  } else if (!view.problems.length) {
+  } else if (!top && !view.problems.length) {
     body.append(el("p", { className: "problem", textContent: t("noPrice") }));
   }
   for (const p of view.problems) body.append(el("p", { className: "problem", textContent: p }));
+
+  const from = source(view, onClose);
+  if (from) body.append(from);
 
   const header = el("header", {},
     el("h2", { textContent: view.headline }),

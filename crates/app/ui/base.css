@@ -57,6 +57,20 @@ button { cursor: pointer; }
 .reasons li { display: flex; gap: 8px; align-items: baseline; }
 .reasons li::before { content: "▼"; font-size: 10px; color: var(--warn); width: 11px; flex: none; }
 .reasons li.good::before { content: "▲"; color: var(--good); }
+.worth { display: flex; align-items: center; gap: 14px; animation: appear .18s ease-out; }
+.picture { flex: none; width: 92px; height: 108px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 45%, #4a3021, var(--bg) 78%); }
+.picture img { max-width: 80px; max-height: 98px; filter: drop-shadow(0 3px 5px #000a); }
+.sum { min-width: 0; }
+.sum .label { color: var(--muted); font-size: 14px; line-height: 1.2; }
+.sum .big { font-size: 38px; line-height: 1.12; font-weight: 700; color: var(--ember); }
+.sum .wait { color: var(--muted); font-size: 15px; }
+.sum .wait .coins { color: var(--text); font-weight: 600; }
+.coins { display: inline-flex; align-items: center; gap: .18em; white-space: nowrap; }
+.coins img { width: 1.15em; height: 1.15em; }
+.coins small { font-size: 17px; font-weight: 500; color: var(--text); }
+.card footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.offers { flex: none; border: 1px solid var(--edge); border-radius: 7px; background: var(--raised); padding: 5px 11px; font-size: 14px; font-weight: 600; }
+.offers:hover { border-color: var(--ember); }
 .card .slot { color: var(--muted); font-size: 14px; }
 .prices { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; border-top: 1px solid var(--line); padding-top: 9px; }
 .prices:first-child { border-top: 0; padding-top: 0; }
@@ -74,7 +88,7 @@ button { cursor: pointer; }
 .primary:active:not(:disabled) { transform: translateY(1px); }
 @media (prefers-reduced-motion: reduce) {
   .waiting::after { animation: none; background-position: 50% 0; }
-  .prices { animation: none; }
+  .prices, .worth { animation: none; }
   .primary { transition: none; }
   .primary:active:not(:disabled) { transform: none; }
 }

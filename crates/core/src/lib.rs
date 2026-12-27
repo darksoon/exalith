@@ -30,6 +30,7 @@ pub mod guide;
 pub mod helpers;
 pub mod listing;
 pub mod log;
+pub mod pictures;
 pub mod planner;
 pub mod profile;
 pub mod rates;

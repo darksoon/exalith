@@ -177,6 +177,7 @@ impl DemoMarket {
                 // Derived from the index: the random sequence (and every demo price) stays as it was.
                 quality: if i % 3 == 0 { 20 } else { 0 },
                 frame_type: None,
+                icon: None,
                 stats: listing_stats,
             });
         }

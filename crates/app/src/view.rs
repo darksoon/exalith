@@ -21,10 +21,36 @@ pub struct Line {
     good: bool,
 }
 
+/// Zahl und Münze getrennt, damit die Karte das Symbol zeigen kann.
+#[derive(Debug, Clone, Serialize)]
+pub struct Coins {
+    number: String,
+    /// Name des Symbols. `None`: der Text steht für sich.
+    coin: Option<&'static str>,
+}
+
+impl Coins {
+    fn new(text: &str) -> Self {
+        let known = [(" Divine", "divine"), (" Exalted", "exalted"), (" Chaos", "chaos")];
+        known
+            .into_iter()
+            .find_map(|(name, coin)| {
+                Some(Self {
+                    number: text.strip_suffix(name)?.to_owned(),
+                    coin: Some(coin),
+                })
+            })
+            .unwrap_or_else(|| Self {
+                number: text.to_owned(),
+                coin: None,
+            })
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PriceView {
-    quick: String,
-    patient: String,
+    quick: Coins,
+    patient: Coins,
     rough: bool,
     /// Ein Kurs, keine Spanne.
     single: bool,
@@ -46,6 +72,12 @@ pub struct CardView {
     /// Fürs Merken gibt es keinen Preis.
     kept: bool,
     problems: Vec<String>,
+    /// Bild des Items als `data:`-Adresse.
+    picture: Option<String>,
+    /// So viele Angebote stecken im Preis.
+    offers: usize,
+    /// Die Angebote auf der Handelsseite.
+    url: Option<String>,
 }
 
 fn lines(reasons: &[Reason], lang: Lang) -> Vec<Line> {
@@ -104,6 +136,9 @@ impl CardView {
             pending,
             kept: false,
             problems: c.problems.iter().map(|p| text::problem(p, lang)).collect(),
+            picture: c.picture.clone(),
+            offers: c.priced.offers,
+            url: c.priced.url.clone(),
         }
     }
 
@@ -120,6 +155,9 @@ impl CardView {
             pending: false,
             kept: false,
             problems: vec![text::problem(e, lang)],
+            picture: None,
+            offers: 0,
+            url: None,
         }
     }
 
@@ -158,6 +196,9 @@ impl CardView {
             pending,
             kept: true,
             problems: Vec::new(),
+            picture: None,
+            offers: 0,
+            url: None,
         }
     }
 }
@@ -180,8 +221,8 @@ impl PriceView {
     fn new(p: &PriceRange, lang: Lang) -> Self {
         let [quick, patient] = text::quick_and_patient(p, lang);
         Self {
-            quick,
-            patient,
+            quick: Coins::new(&quick),
+            patient: Coins::new(&patient),
             rough: p.trust == Trust::Low,
             single: (p.low_ex - p.high_ex).abs() < f64::EPSILON,
         }

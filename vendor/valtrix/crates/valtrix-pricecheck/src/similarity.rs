@@ -276,6 +276,7 @@ mod tests {
             item_level: None,
             quality: 0,
             frame_type: None,
+            icon: None,
             stats: vec![ListingStat {
                 template: "#% increased Monster Life".into(),
                 value: 30.0,
@@ -313,6 +314,7 @@ mod tests {
             item_level: Some(80),
             quality: 0,
             frame_type: None,
+            icon: None,
             stats: stats
                 .iter()
                 .map(|(t, v)| ListingStat {

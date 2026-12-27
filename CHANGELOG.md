@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.1.10 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.10_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.10_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.10_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **Neues Preisfenster (F4):** Oben steht das Bild des Items, daneben groß der Preis mit dem Symbol der Währung.
+- **Angebote ansehen:** Ein Klick im Preisfenster öffnet die passende Suche auf der Handelsseite. Du siehst auch, aus wie vielen Angeboten der Preis kommt.
+
+**Behoben**
+- **Öfter ein Preis für seltene Ausrüstung:** Gibt es kein Item mit ähnlichen Zeilen, vergleicht Exalith jetzt Schaden, Verteidigung, Leben und Widerstände in der Summe.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.10_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.10_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.10_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **New price window (F4):** The item's picture is at the top, next to a large price with the currency symbol.
+- **View offers:** One click in the price window opens the matching search on the trade site. You also see how many offers the price is based on.
+
+**Fixed**
+- **Prices for more rare gear:** If no item has similar lines, Exalith now compares total damage, defences, life and resistances.
+
 ## 0.1.9 (Beta)
 
 ### Deutsch

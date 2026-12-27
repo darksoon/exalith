@@ -431,6 +431,7 @@ mod tests {
             item_level: None,
             quality: 0,
             frame_type: None,
+            icon: None,
             stats: Vec::new(),
         }
     }

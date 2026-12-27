@@ -345,7 +345,7 @@ impl Kept {
     /// Fragt den Markt. Ohne lesbares Item oder ohne Vergleich bleibt der Preis leer.
     pub fn appraise(&self, market: &Market, cancel: &AtomicBool) -> Result<Worth, MarketError> {
         let range = match parse_item(&self.text) {
-            Ok(parsed) if !parsed.item.flags.unidentified => market.price(&parsed.item, cancel)?,
+            Ok(parsed) if !parsed.item.flags.unidentified => market.price(&parsed.item, cancel)?.range,
             _ => None,
         };
         Ok(Worth {

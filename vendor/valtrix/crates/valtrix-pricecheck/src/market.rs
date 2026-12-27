@@ -90,6 +90,9 @@ pub struct Listing {
     /// the item's name). `None` when not known.
     #[serde(default)]
     pub frame_type: Option<u8>,
+    /// Address of the item's picture.
+    #[serde(default)]
+    pub icon: Option<String>,
     pub stats: Vec<ListingStat>,
 }
 
@@ -232,6 +235,7 @@ mod tests {
             item_level: None,
             quality: 0,
             frame_type: None,
+            icon: None,
             stats: [("a", 10.0), ("b", 5.0), ("c", 1.0)]
                 .iter()
                 .map(|(t, v)| ListingStat {

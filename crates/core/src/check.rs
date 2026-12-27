@@ -27,6 +27,7 @@ use valtrix_pricecheck::valuation::{Confidence, StepKind, ValuationConfig, run_v
 use crate::build::Build;
 use crate::cache::Cache;
 use crate::helpers::Helpers;
+use crate::pictures::Pictures;
 use crate::rates::{Exchange, good_name};
 use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use crate::waystone::Waystone;
@@ -63,8 +64,22 @@ pub struct Market {
     searches: Arc<Cache<(String, String), Hits>>,
     /// Angebote nach Kennung, gemeinsam für Handelssuche und Planer.
     offers: Arc<Cache<String, Value>>,
+    pictures: Arc<Pictures>,
     /// Auch Angebote zeigen, deren Verkäufer man anschreiben muss, nicht nur Sofortkauf.
     in_person: Arc<AtomicBool>,
+}
+
+/// Was der Markt zu einem Item sagt.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Priced {
+    /// `None`, wenn es keine vergleichbaren Angebote gibt.
+    pub range: Option<PriceRange>,
+    /// So viele Angebote stecken im Preis. 0 bei einem Kurs der Währungsbörse.
+    pub offers: usize,
+    /// Dieselbe Suche auf der Handelsseite.
+    pub url: Option<String>,
+    /// Adresse des Bildes bei GGG.
+    icon: Option<String>,
 }
 
 /// Treffer einer Suche, noch ohne Inhalt.
@@ -139,6 +154,7 @@ impl Market {
             rates,
             searches: Arc::new(Cache::new(OFFERS_FRESH, 200)),
             offers: Arc::new(Cache::new(OFFERS_FRESH, 2000)),
+            pictures: Arc::default(),
             in_person: Arc::default(),
         }
     }
@@ -153,6 +169,7 @@ impl Market {
             rates: Arc::clone(&self.rates),
             searches: Arc::clone(&self.searches),
             offers: Arc::clone(&self.offers),
+            pictures: Arc::clone(&self.pictures),
             in_person: Arc::clone(&self.in_person),
         }
     }
@@ -295,25 +312,62 @@ impl Market {
         Ok((found, complete))
     }
 
-    /// `None`, wenn es keine vergleichbaren Angebote gibt.
-    pub fn price(&self, item: &ItemData, cancel: &AtomicBool) -> Result<Option<PriceRange>, MarketError> {
+    /// Das Bild zum Item, falls eins zu finden ist.
+    pub fn picture(&self, item: &ItemData, priced: &Priced) -> Option<String> {
+        match good(item) {
+            Some((name, _)) => self.pictures.good(name),
+            None => self.pictures.load(priced.icon.as_deref()?),
+        }
+    }
+
+    pub fn price(&self, item: &ItemData, cancel: &AtomicBool) -> Result<Priced, MarketError> {
         if let Some((name, amount)) = good(item) {
             let now = self.exchange()?;
-            return Ok(now.each(name).map(|ex| PriceRange {
+            let range = now.each(name).map(|ex| PriceRange {
                 low_ex: ex * f64::from(amount),
                 high_ex: ex * f64::from(amount),
                 trust: Trust::High,
                 ex_per_divine: now.rates.rate(Currency::Divine),
                 ex_per_chaos: None,
-            }));
+            });
+            return Ok(Priced {
+                range,
+                ..Priced::default()
+            });
         }
         if is_unsupported_for_valuation(item) {
-            return Ok(None);
+            return Ok(Priced::default());
         }
         let (filters, config) = valuation(item);
         let found = run_valuation(&*self.trade, &filters, &config, cancel, |_| {})?;
+        // Bilder gibt es je Basis, bei einzigartigen Items je Name, und nach dem wird schon gesucht.
+        let icon = found
+            .listings
+            .iter()
+            .find(|l| item.base_type.as_deref() == Some(&l.listing.base_type))
+            .and_then(|l| l.listing.icon.clone());
+        let mut priced = Priced {
+            range: None,
+            offers: found.listings.iter().filter(|l| l.excluded.is_none()).count(),
+            url: found.web_url.clone(),
+            icon,
+        };
         let trust = match found.confidence {
-            Confidence::Insufficient => return Ok(None),
+            // Zeile für Zeile gleicht dem Item keins. Dann zählt, was in der Summe ebenso gut ist.
+            Confidence::Insufficient => {
+                if let Some((c, offers, url)) = self.as_good_in_sum(item, cancel)? {
+                    priced.range = Some(PriceRange {
+                        low_ex: c,
+                        high_ex: c * PATIENCE,
+                        trust: Trust::Low,
+                        ex_per_divine: found.rates.rate(Currency::Divine),
+                        ex_per_chaos: None,
+                    });
+                    priced.offers = offers;
+                    priced.url = url.or(priced.url);
+                }
+                return Ok(priced);
+            }
             Confidence::Low => Trust::Low,
             Confidence::Medium => Trust::Medium,
             Confidence::High => Trust::High,
@@ -335,21 +389,27 @@ impl Market {
             .collect();
         let ceiling = ceiling(&as_good).filter(|_| trust == Trust::Low && filters.unique_name.is_none());
         let ceiling = match self.as_good_in_sum(item, cancel)? {
-            Some(c) => Some(ceiling.map_or(c, |old| old.min(c))),
+            Some((c, ..)) => Some(ceiling.map_or(c, |old| old.min(c))),
             None => ceiling,
         };
-        Ok(found.estimate.map(|e| PriceRange {
+        priced.range = found.estimate.map(|e| PriceRange {
             low_ex: ceiling.map_or(e.low_ex, |c| e.low_ex.min(c)),
             high_ex: ceiling.map_or(e.high_ex, |c| e.high_ex.min(c * PATIENCE)),
             trust,
             ex_per_divine: found.rates.rate(Currency::Divine),
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
-        }))
+        });
+        Ok(priced)
     }
 
     /// Was etwas in der Summe ebenso Gutes kostet: gleicher Waffenschaden, gleiche Verteidigung,
-    /// gleiches Leben und gleiche Widerstände, egal aus welchen Zeilen. Der zweitbilligste Verkäufer.
-    fn as_good_in_sum(&self, item: &ItemData, cancel: &AtomicBool) -> Result<Option<f64>, MarketError> {
+    /// gleiches Leben und gleiche Widerstände, egal aus welchen Zeilen. Der zweitbilligste Verkäufer,
+    /// wie viele Angebote es sind und die Suche dazu.
+    fn as_good_in_sum(
+        &self,
+        item: &ItemData,
+        cancel: &AtomicBool,
+    ) -> Result<Option<(f64, usize, Option<String>)>, MarketError> {
         let gear = item.item_class.as_deref().and_then(category_for_class);
         let gear = gear.is_some_and(|c| ["weapon.", "armour.", "accessory."].iter().any(|p| c.starts_with(p)));
         if !gear || item.rarity != Some(Rarity::Rare) {
@@ -408,7 +468,7 @@ impl Market {
             .iter()
             .map(|l| (l.listing.seller.as_str(), l.price_ex))
             .collect();
-        Ok(ceiling(&asks))
+        Ok(ceiling(&asks).map(|c| (c, asks.len(), found.web_url.clone())))
     }
 }
 
@@ -656,6 +716,10 @@ pub struct Checked {
     /// Was nicht geklappt hat. Das Urteil gilt dann nur für den Rest.
     pub problems: Vec<CheckError>,
     fits: Option<Vec<Fit>>,
+    /// Woher der Preis kommt, sobald er da ist.
+    pub priced: Priced,
+    /// Das Bild des Items als `data:`-Adresse.
+    pub picture: Option<String>,
 }
 
 impl Checked {
@@ -666,7 +730,10 @@ impl Checked {
             return;
         }
         match market.price(&self.item, cancel) {
-            Ok(price) => {
+            Ok(priced) => {
+                let price = priced.range;
+                self.picture = market.picture(&self.item, &priced);
+                self.priced = priced;
                 if let (Some(_), Some((_, amount))) = (price, good(&self.item)) {
                     self.verdict.kind = VerdictKind::Trade;
                     self.verdict.hint = Some(Hint::Exchange { amount });
@@ -737,6 +804,8 @@ pub fn check(
         waystone,
         problems,
         fits,
+        priced: Priced::default(),
+        picture: None,
     };
     if let Some(market) = market {
         checked.add_price(market, rules, cancel);

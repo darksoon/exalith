@@ -1158,7 +1158,8 @@ fn advise(handle: &AppHandle, build: Option<Build>) {
 
 #[tauri::command]
 fn open_trade(handle: AppHandle, url: String) -> Result<(), String> {
-    if !url.starts_with("https://pathofexile2.com/trade/") {
+    let known = ["https://pathofexile2.com/trade/", "https://www.pathofexile.com/trade2/"];
+    if !known.iter().any(|k| url.starts_with(k)) {
         return Err("unbekannte Adresse".into());
     }
     handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
