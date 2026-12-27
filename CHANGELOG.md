@@ -1,8 +1,13 @@
 # Changelog
 
-## Noch nicht veröffentlicht / Unreleased
+## 0.1.8 (Beta)
 
 ### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.8_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.8_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.8_amd64.deb` für Debian und Ubuntu.
 
 **Neu**
 - **Atlas in der App:** Der Berater (F6) hat oben jetzt „Build“ und „Atlas“. Du siehst für alle sieben Atlas-Bäume den nächsten Punkt und hakst ab, was du hast. Im Hauptfenster gibt es dafür einen eigenen Reiter.
@@ -15,6 +20,11 @@
 - **× bleibt erreichbar:** Kopf und Schließen-Knopf des Beraters bleiben beim Scrollen stehen.
 
 ### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.8_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.8_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.8_amd64.deb` for Debian and Ubuntu.
 
 **New**
 - **The atlas in the app:** the advisor (F6) now has “Build” and “Atlas” at the top. It shows the next point for all seven atlas trees, and you tick off what you have. The main window has its own tab for it.
