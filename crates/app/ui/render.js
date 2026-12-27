@@ -50,6 +50,13 @@ function worth(view) {
   return el("div", { className: "worth" }, view.picture ? el("div", { className: "picture" }, el("img", { src: view.picture, alt: "" })) : null, side);
 }
 
+/** Was andere gerade für Vergleichbares verlangen. */
+function asks(list) {
+  if (!list?.length) return null;
+  return el("section", { className: "asks" }, el("h3", { textContent: t("listedNow") }),
+    el("ul", {}, ...list.map((a) => el("li", {}, coins(a.price, true), el("span", { textContent: a.alike == null ? "" : t("alike", { n: a.alike }) }), el("time", { textContent: a.since })))));
+}
+
 /** Woher der Preis kommt, und der Weg dorthin. */
 function source(view, onClose) {
   const parts = [view.offers ? t("fromOffers", { n: view.offers }) : "", view.price?.rough ? t("roughShort") : ""].filter(Boolean);
@@ -77,6 +84,8 @@ export function card(view, onClose) {
   }
   for (const p of view.problems) body.append(el("p", { className: "problem", textContent: p }));
 
+  const now = asks(view.asks);
+  if (now) body.append(now);
   const from = source(view, onClose);
   if (from) body.append(from);
 

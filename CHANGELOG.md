@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.11 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.11_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.11_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.11_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **Angebote direkt im Preisfenster (F4):** Unter dem Preis stehen die fünf billigsten vergleichbaren Angebote, mit Preis, Ähnlichkeit und wie lange sie schon drinstehen. Das sind Angebote, keine bestätigten Verkäufe.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.11_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.11_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.11_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **Offers right in the price window (F4):** Below the price you see the five cheapest comparable offers with price, similarity and how long they have been listed. These are asking prices, not confirmed sales.
+
 ## 0.1.10 (Beta)
 
 ### Deutsch

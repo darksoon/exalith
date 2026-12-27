@@ -1,6 +1,6 @@
 const texts = {
   de: {
-    quick: "Schnell weg", patient: "Mit Geduld", rough: "Grob geschätzt, es gibt wenig Vergleichbares.", roughShort: "grob geschätzt", fromOffers: "Aus {n} Angeboten", seeOffers: "Angebote ansehen",
+    quick: "Schnell weg", patient: "Mit Geduld", rough: "Grob geschätzt, es gibt wenig Vergleichbares.", roughShort: "grob geschätzt", fromOffers: "Aus {n} Angeboten", seeOffers: "Angebote ansehen", listedNow: "Gerade im Angebot", alike: "{n} % ähnlich",
     pricing: "Preis wird gesucht …", noPrice: "Kein vergleichbares Angebot gefunden.", replaces: "ersetzt", close: "Schließen",
     upgrades: "Upgrades", market: "Handel", character: "Charakter", test: "Items", settings: "Einstellungen",
     guide: "Guide", pobTitle: "Zuletzt in Path of Building", pobHint: "Exalith folgt der Datei: Speicherst du in Path of Building, ist dein Build hier sofort aktuell.", pobOther: "Oder per Code oder Link", buildFollows: "Folgt {name} in Path of Building.",
@@ -73,7 +73,7 @@ const texts = {
     worth: "Verkaufen lohnt sich ab", worthHint: "Billigeres heißt „Liegen lassen“.", save: "Speichern", saved: "Gespeichert.", notSaved: "Das ließ sich nicht speichern.",
   },
   en: {
-    quick: "Quick sale", patient: "If you wait", rough: "Rough estimate, few similar items are listed.", roughShort: "rough estimate", fromOffers: "From {n} offers", seeOffers: "View offers",
+    quick: "Quick sale", patient: "If you wait", rough: "Rough estimate, few similar items are listed.", roughShort: "rough estimate", fromOffers: "From {n} offers", seeOffers: "View offers", listedNow: "Listed right now", alike: "{n}% similar",
     pricing: "Looking up the price …", noPrice: "No comparable listing found.", replaces: "replaces", close: "Close",
     upgrades: "Upgrades", market: "Trade", character: "Character", test: "Items", settings: "Settings",
     guide: "Guide", pobTitle: "Recent in Path of Building", pobHint: "Exalith follows the file: save in Path of Building and your build is up to date here.", pobOther: "Or by code or link", buildFollows: "Follows {name} in Path of Building.",

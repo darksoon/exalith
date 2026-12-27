@@ -840,6 +840,19 @@ pub fn stash_total(t: &Total, lang: Lang) -> Option<String> {
     })
 }
 
+/// So lange steht ein Angebot schon drin.
+pub fn listed_since(hours: f32, lang: Lang) -> String {
+    let hours = hours.max(0.0) as u64;
+    match (hours, lang) {
+        (0, Lang::De) => "gerade eben".into(),
+        (0, Lang::En) => "just now".into(),
+        (1..48, Lang::De) => format!("vor {hours} Std."),
+        (1..48, Lang::En) => format!("{hours} h ago"),
+        (_, Lang::De) => format!("vor {} Tagen", hours / 24),
+        (_, Lang::En) => format!("{} days ago", hours / 24),
+    }
+}
+
 fn days_ago(days: u64, lang: Lang) -> String {
     match (lang, days) {
         (Lang::De, 1) => "gestern".to_owned(),
@@ -1223,5 +1236,16 @@ mod tests {
         assert_eq!(slot("Ring 2", Lang::De), "Ring 2");
         assert_eq!(slot("Body Armour", Lang::De), "Rüstung");
         assert_eq!(slot("Weapon 1 Swap", Lang::De), "Waffe Swap");
+    }
+
+    #[test]
+    fn how_long_an_offer_is_listed() {
+        let de = |h| listed_since(h, Lang::De);
+        assert_eq!(
+            [de(-1.0), de(0.9), de(1.0), de(47.9)],
+            ["gerade eben", "gerade eben", "vor 1 Std.", "vor 47 Std."]
+        );
+        assert_eq!(de(48.0), "vor 2 Tagen");
+        assert_eq!(listed_since(72.0, Lang::En), "3 days ago");
     }
 }

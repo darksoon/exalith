@@ -56,6 +56,14 @@ pub struct PriceView {
     single: bool,
 }
 
+/// Ein vergleichbares Angebot in der Karte.
+#[derive(Debug, Clone, Serialize)]
+pub struct AskedView {
+    price: Coins,
+    since: String,
+    alike: Option<u32>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct CardView {
     kind: VerdictKind,
@@ -76,6 +84,8 @@ pub struct CardView {
     picture: Option<String>,
     /// So viele Angebote stecken im Preis.
     offers: usize,
+    /// Die billigsten davon.
+    asks: Vec<AskedView>,
     /// Die Angebote auf der Handelsseite.
     url: Option<String>,
 }
@@ -138,6 +148,16 @@ impl CardView {
             problems: c.problems.iter().map(|p| text::problem(p, lang)).collect(),
             picture: c.picture.clone(),
             offers: c.priced.offers,
+            asks: c
+                .priced
+                .asks
+                .iter()
+                .map(|a| AskedView {
+                    price: Coins::new(&text::listed(a.price, lang)),
+                    since: text::listed_since(a.hours, lang),
+                    alike: a.alike,
+                })
+                .collect(),
             url: c.priced.url.clone(),
         }
     }
@@ -157,6 +177,7 @@ impl CardView {
             problems: vec![text::problem(e, lang)],
             picture: None,
             offers: 0,
+            asks: Vec::new(),
             url: None,
         }
     }
@@ -198,6 +219,7 @@ impl CardView {
             problems: Vec::new(),
             picture: None,
             offers: 0,
+            asks: Vec::new(),
             url: None,
         }
     }

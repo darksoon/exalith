@@ -16,13 +16,13 @@ use valtrix_pobcalc::{Engine, GroupCalc, SlotCompare, Stats};
 use valtrix_poe_data::item::{ModKind, Rarity, Requirements};
 use valtrix_poe_data::trade_data::category_for_class;
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
-use valtrix_pricecheck::currency::{Currency, Rates, most_common};
+use valtrix_pricecheck::currency::{Currency, Price, Rates, most_common};
 use valtrix_pricecheck::filters::{FilterDefaults, SearchFilters, StatFilter};
 pub use valtrix_pricecheck::market::MarketError;
 use valtrix_pricecheck::ratelimit::checks_available;
 use valtrix_pricecheck::session::is_unsupported_for_valuation;
 use valtrix_pricecheck::trade::TradeMarket;
-use valtrix_pricecheck::valuation::{Confidence, StepKind, ValuationConfig, run_valuation};
+use valtrix_pricecheck::valuation::{Confidence, StepKind, ValuationConfig, ValuationResult, run_valuation};
 
 use crate::build::Build;
 use crate::cache::Cache;
@@ -69,6 +69,28 @@ pub struct Market {
     in_person: Arc<AtomicBool>,
 }
 
+/// So viele einzelne Angebote zeigt die Karte.
+const SHOWN: usize = 5;
+
+/// Ein vergleichbares Angebot, wie es gerade auf der Handelsseite steht.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Asked {
+    pub price: Price,
+    /// So lange steht es schon drin.
+    pub hours: f32,
+    /// Wie ähnlich es ist, in Prozent. `None`, wenn nicht nach Zeilen verglichen wurde.
+    pub alike: Option<u32>,
+}
+
+/// Was die Karte über den Preis hinaus zeigt, hängt davon ab, wonach verglichen wurde.
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    Lines,
+    Name,
+    /// Die Zeilen dürfen ganz andere sein, darum gibt es hier keine Ausreißer.
+    Sum,
+}
+
 /// Was der Markt zu einem Item sagt.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Priced {
@@ -76,10 +98,35 @@ pub struct Priced {
     pub range: Option<PriceRange>,
     /// So viele Angebote stecken im Preis. 0 bei einem Kurs der Währungsbörse.
     pub offers: usize,
+    /// Die billigsten davon.
+    pub asks: Vec<Asked>,
     /// Dieselbe Suche auf der Handelsseite.
     pub url: Option<String>,
     /// Adresse des Bildes bei GGG.
     icon: Option<String>,
+}
+
+impl Priced {
+    /// Die billigsten zuerst. Was die Schätzung verwirft, zeigt auch die Karte nicht.
+    fn from(&mut self, found: &ValuationResult, by: By) {
+        let mut all: Vec<_> = found
+            .listings
+            .iter()
+            .filter(|l| by == By::Sum || l.excluded.is_none())
+            .collect();
+        all.sort_by(|a, b| a.price_ex.total_cmp(&b.price_ex));
+        self.offers = all.len();
+        self.asks = all
+            .into_iter()
+            .take(SHOWN)
+            .map(|l| Asked {
+                price: l.listing.price,
+                hours: l.listing.indexed_hours_ago,
+                alike: (by == By::Lines).then(|| (l.similarity.score * 100.0).round() as u32),
+            })
+            .collect();
+        self.url.clone_from(&found.web_url);
+    }
 }
 
 /// Treffer einer Suche, noch ohne Inhalt.
@@ -348,14 +395,19 @@ impl Market {
             .and_then(|l| l.listing.icon.clone());
         let mut priced = Priced {
             range: None,
-            offers: found.listings.iter().filter(|l| l.excluded.is_none()).count(),
-            url: found.web_url.clone(),
             icon,
+            ..Priced::default()
         };
+        let by = if filters.unique_name.is_some() {
+            By::Name
+        } else {
+            By::Lines
+        };
+        priced.from(&found, by);
         let trust = match found.confidence {
             // Zeile für Zeile gleicht dem Item keins. Dann zählt, was in der Summe ebenso gut ist.
             Confidence::Insufficient => {
-                if let Some((c, offers, url)) = self.as_good_in_sum(item, cancel)? {
+                if let Some((c, summed)) = self.as_good_in_sum(item, cancel)? {
                     priced.range = Some(PriceRange {
                         low_ex: c,
                         high_ex: c * PATIENCE,
@@ -363,8 +415,7 @@ impl Market {
                         ex_per_divine: found.rates.rate(Currency::Divine),
                         ex_per_chaos: None,
                     });
-                    priced.offers = offers;
-                    priced.url = url.or(priced.url);
+                    priced.from(&summed, By::Sum);
                 }
                 return Ok(priced);
             }
@@ -389,7 +440,13 @@ impl Market {
             .collect();
         let ceiling = ceiling(&as_good).filter(|_| trust == Trust::Low && filters.unique_name.is_none());
         let ceiling = match self.as_good_in_sum(item, cancel)? {
-            Some((c, ..)) => Some(ceiling.map_or(c, |old| old.min(c))),
+            Some((c, summed)) => {
+                // Drückt die Summe den Preis, zeigt die Karte auch die Angebote, an denen das liegt.
+                if found.estimate.is_some_and(|e| c < e.low_ex) {
+                    priced.from(&summed, By::Sum);
+                }
+                Some(ceiling.map_or(c, |old| old.min(c)))
+            }
             None => ceiling,
         };
         priced.range = found.estimate.map(|e| PriceRange {
@@ -404,12 +461,12 @@ impl Market {
 
     /// Was etwas in der Summe ebenso Gutes kostet: gleicher Waffenschaden, gleiche Verteidigung,
     /// gleiches Leben und gleiche Widerstände, egal aus welchen Zeilen. Der zweitbilligste Verkäufer,
-    /// wie viele Angebote es sind und die Suche dazu.
+    /// und was die Suche gefunden hat.
     fn as_good_in_sum(
         &self,
         item: &ItemData,
         cancel: &AtomicBool,
-    ) -> Result<Option<(f64, usize, Option<String>)>, MarketError> {
+    ) -> Result<Option<(f64, ValuationResult)>, MarketError> {
         let gear = item.item_class.as_deref().and_then(category_for_class);
         let gear = gear.is_some_and(|c| ["weapon.", "armour.", "accessory."].iter().any(|p| c.starts_with(p)));
         if !gear || item.rarity != Some(Rarity::Rare) {
@@ -468,7 +525,8 @@ impl Market {
             .iter()
             .map(|l| (l.listing.seller.as_str(), l.price_ex))
             .collect();
-        Ok(ceiling(&asks).map(|c| (c, asks.len(), found.web_url.clone())))
+        let ceiling = ceiling(&asks);
+        Ok(ceiling.map(|c| (c, found)))
     }
 }
 
