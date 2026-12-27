@@ -14,11 +14,12 @@ Exalith itself is licensed under GPL-3.0-or-later. It contains or is built on:
 | [Cinzel](https://github.com/NDISCOVER/Cinzel) | `crates/app/ui/fonts`, `site/fonts` | © 2020 The Cinzel Project Authors | SIL OFL 1.1, `OFL-Cinzel.txt` next to it |
 | [RePoE](https://github.com/repoe-fork/poe2): exported game texts and gem data in German and English | `site/data` | Tool © its authors, texts © Grinding Gear Games | Tool MIT |
 | [Official passive tree export](https://github.com/grindinggear/poe2-skilltree-export): tree data, icons, frames and class art | `site/data/tree*.json`, `site/tree` | © Grinding Gear Games | **Not covered by our GPL.** No licence file; used unmodified in content for this free, non-commercial fan project under GGG's [developer terms](https://www.pathofexile.com/developer/docs) |
+| [Official atlas tree export](https://github.com/grindinggear/atlastree-export): atlas icons, frames and background | `site/atlas`, `crates/app/ui/atlas` | © Grinding Gear Games | **Not covered by our GPL.** Same terms as above. Cut into sheets by `web/tools/atlas.py` |
 
 The licence texts of all Rust dependencies are in `crates/app/licenses/Rust.txt`, made with `cargo about`; CI checks the licences with `cargo deny`.
 Installed copies of Exalith have all texts in the folder `licenses`.
 
 Logo, icons and illustrations were made for this project with an image generator and by hand.
 
-Game texts, item names and the images in `site/tree` are © Grinding Gear Games.
+Game texts, item names and the images in `site/tree`, `site/atlas` and `crates/app/ui/atlas` are © Grinding Gear Games.
 **This product isn't affiliated with or endorsed by Grinding Gear Games in any way.**

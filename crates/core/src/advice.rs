@@ -153,6 +153,9 @@ impl Job {
                 anoints(&a)
             })),
             Self::Runes(part) => extra(engine.runes(part).map(|mut r| {
+                for option in &mut r.options {
+                    in_order(&mut option.lines);
+                }
                 r.options
                     .sort_by(|a, b| (&a.slot, &a.name, &a.replaced).cmp(&(&b.slot, &b.name, &b.replaced)));
                 runes(&r)
@@ -295,6 +298,11 @@ fn passives(paths: &[NodeGain], base: &Stats) -> Vec<Idea> {
             change: Change::between(base, &n.stats),
         })
         .collect()
+}
+
+/// Auch die Zeilen einer Rune kommen in zufälliger Folge. Was nur Schamanen nützt („Bonded“), steht hinten.
+fn in_order(lines: &mut [String]) {
+    lines.sort_by(|a, b| (a.starts_with("Bonded:"), a).cmp(&(b.starts_with("Bonded:"), b)));
 }
 
 fn extra(found: Result<Vec<Idea>, valtrix_pobcalc::Error>) -> Vec<Idea> {
@@ -455,6 +463,21 @@ mod tests {
             })
             .collect();
         assert_eq!(elements, [Element::Fire, Element::Chaos]);
+    }
+
+    #[test]
+    fn lines_of_a_rune_always_stand_in_the_same_order() {
+        let sorted = [
+            "+12 to Intelligence",
+            "+5 to Spirit",
+            "Bonded: +50 to maximum Energy Shield",
+        ]
+        .map(String::from);
+        for order in [[0, 1, 2], [2, 1, 0], [1, 2, 0]] {
+            let mut lines = order.map(|i: usize| sorted[i].clone());
+            in_order(&mut lines);
+            assert_eq!(lines, sorted);
+        }
     }
 
     #[test]

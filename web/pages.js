@@ -79,7 +79,7 @@ export function atlas(lang) {
     body: html`<section class="in head"><h1>${t("atlasTitle", lang)}</h1><p>${t("atlasLead", lang)}</p></section>
 <section class="in"><div id="trees" class="phases" role="group" aria-label="${t("atlasTrees", lang)}">${ATLAS.map(([id, key]) => html`<button type="button" data-tree="${id}" aria-pressed="${id === "Main" ? "true" : "false"}">${t(key, lang)} <small></small></button>`)}</div>
 <div id="goals" class="goals" role="group" aria-label="${t("atlasGoal", lang)}" hidden><span>${t("atlasGoal", lang)}</span>${["maps", "bosses", "chests"].map((id) => html`<button type="button" data-goal="${id}" aria-pressed="${id === "maps" ? "true" : "false"}">${t(`atlas_${id}`, lang)}</button>`)}</div></section>
-<section class="in atlasgrid"><div id="atlas" class="atlasmap"><p class="status" id="state" role="status">${t("atlasLoading", lang)}</p></div>
+<section class="in atlasgrid"><div id="atlas"><p class="status" id="state" role="status">${t("atlasLoading", lang)}</p></div>
 <div class="atlasside"><article id="next" aria-live="polite" hidden></article><h2>${t("atlasThen", lang)}</h2><ol id="steps"></ol></div></section>
 <section class="in"><p class="small">${t("atlasNote", lang)}</p><p><button class="plainlink" id="reset">${t("atlasReset", lang)}</button></p></section>`,
   });
@@ -122,7 +122,7 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <link rel="preload" href="/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : ""}
+<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : page === "atlas" ? raw('\n<link rel="stylesheet" href="/atlasmap.css">') : ""}
 </head>
 <body class="${page}">
 <header class="top">

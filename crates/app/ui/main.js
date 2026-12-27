@@ -362,7 +362,7 @@ const drawCharacter = async () => {
   await drawGuide();
 };
 async function drawAtlas() {
-  $("atlas").replaceChildren(...await atlasPanel(drawAtlas).catch(() => [el("p", { textContent: t("atlasFailed") })]));
+  $("atlas").replaceChildren(...await atlasPanel(drawAtlas, true).catch(() => [el("p", { textContent: t("atlasFailed") })]));
 }
 onAtlas(drawAtlas);
 event.listen("build", () => $("build-chip").click());

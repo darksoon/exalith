@@ -224,5 +224,9 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--ember); border: 1px solid var(--ember); border-radius: 6px; padding: 6px 9px; white-space: nowrap; }
 #key-problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
 #key-problem[hidden] { display: none; }
-#atlas:not([hidden]) { display: grid; gap: 14px; max-width: 760px; }
+#atlas:not([hidden]) { display: grid; gap: 14px; }
+.atlasgrid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+.atlasside { display: grid; gap: 14px; position: sticky; top: 12px; }
+@media (max-width: 760px) { .atlasgrid { grid-template-columns: minmax(0, 1fr); } .atlasside { position: static; order: -1; } }
 #build-chip { white-space: nowrap; }
+#build-form:not([hidden]) { margin-bottom: 26px; }

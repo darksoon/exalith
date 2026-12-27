@@ -32,6 +32,10 @@
 .chips small { margin-left: 6px; font-size: 13px; color: var(--muted); }
 .next { display: grid; gap: 5px; justify-items: start; background: var(--panel); border: 1px solid var(--ember); border-radius: 9px; padding: 11px 13px 13px; line-height: 1.35; }
 .next h3 { font: 700 20px/1.2 "Cinzel", "Cinzel Ersatz", serif; }
+.next .title { display: flex; align-items: center; gap: 10px; }
+.steps li { align-items: center; }
+.steps li > span { flex: 1 1 140px; }
+.steps .atlasicon { width: 36px; height: 36px; }
 .next .sub { color: var(--muted); font-size: 14px; }
 .next .act { margin-top: 5px; }
 .undo { display: flex; gap: 8px; }

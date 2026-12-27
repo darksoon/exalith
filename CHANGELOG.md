@@ -1,16 +1,18 @@
 # Changelog
 
-## 0.1.8 (Beta)
+## 0.1.9 (Beta)
 
 ### Deutsch
 
 **Herunterladen**
 - Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
-- Windows: `Exalith_0.1.8_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
-- Linux: `Exalith_0.1.8_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.8_amd64.deb` für Debian und Ubuntu.
+- Windows: `Exalith_0.1.9_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.9_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.9_amd64.deb` für Debian und Ubuntu.
 
 **Neu**
-- **Atlas in der App:** Der Berater (F6) hat oben jetzt „Build“ und „Atlas“. Du siehst für alle sieben Atlas-Bäume den nächsten Punkt und hakst ab, was du hast. Im Hauptfenster gibt es dafür einen eigenen Reiter.
+- **Atlas-Bäume wie im Spiel:** Die sieben Bäume haben jetzt Symbole, Rahmen und Hintergrund von GGG. Blau leuchtet, was du hast. Die Zahlen zeigen, was sich als Nächstes lohnt.
+- **Der ganze Baum in der App:** Im Reiter „Atlas“ siehst du die Karte und hakst direkt darauf ab. Der Berater im Spiel zeigt das Symbol zu jedem Schritt.
+- **Atlas in der App:** Der Berater (F6) hat oben jetzt „Build“ und „Atlas“. Du siehst für alle sieben Atlas-Bäume den nächsten Punkt und hakst ab, was du hast.
 - **Berater verschieben:** Oben anfassen und ziehen. Unten am Griff änderst du die Höhe. Exalith merkt sich beides, ein Doppelklick oben setzt es zurück.
 - **Hinweis auf alte Builds:** Der Berater zeigt, wann dein Build geladen wurde, und fragt nach 12 Stunden, ob deine Ausrüstung noch stimmt.
 - **Schneller:** Start und Ratschläge rechnen auf mehreren Prozessorkernen.
@@ -23,11 +25,13 @@
 
 **Download**
 - Exalith tells you about the new version: choose “Update and restart”.
-- Windows: `Exalith_0.1.8_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
-- Linux: `Exalith_0.1.8_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.8_amd64.deb` for Debian and Ubuntu.
+- Windows: `Exalith_0.1.9_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.9_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.9_amd64.deb` for Debian and Ubuntu.
 
 **New**
-- **The atlas in the app:** the advisor (F6) now has “Build” and “Atlas” at the top. It shows the next point for all seven atlas trees, and you tick off what you have. The main window has its own tab for it.
+- **Atlas trees like in the game:** all seven trees now have GGG's icons, frames and background. What you have glows blue. The numbers show what is worth taking next.
+- **The whole tree in the app:** the “Atlas” tab shows the map, and you tick points off right on it. The advisor in the game shows the icon for each step.
+- **The atlas in the app:** the advisor (F6) now has “Build” and “Atlas” at the top. It shows the next point for all seven atlas trees, and you tick off what you have.
 - **Move the advisor:** grab it at the top and drag. The handle at the bottom changes its height. Exalith remembers both, a double-click at the top resets them.
 - **A note on old builds:** the advisor shows when your build was loaded, and after 12 hours asks whether your gear still matches.
 - **Faster:** starting up and working out advice now use several processor cores.

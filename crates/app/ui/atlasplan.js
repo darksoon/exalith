@@ -17,6 +17,7 @@ export const GOALS = [
 export class Atlas {
   constructor({ nodes, edges }) {
     this.nodes = nodes;
+    this.edges = edges;
     this.near = nodes.map(() => []);
     for (const [a, b] of edges) {
       this.near[a].push(b);

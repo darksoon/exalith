@@ -26,3 +26,4 @@ body { width: 460px; background: transparent; }
 .again { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
 .again h2 { margin: 0; }
 .shop .sub { margin: 0 0 6px; }
+#advisor header button { cursor: pointer; }

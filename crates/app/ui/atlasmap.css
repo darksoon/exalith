@@ -1,0 +1,23 @@
+/* Karte der Atlas-Bäume, in Website und App dieselbe. Blau wie im Spiel: gesetzt. Glut: unser Vorschlag. */
+.atlasmap { position: relative; background: #07070d; border: 1px solid var(--line); border-radius: 12px; }
+.atlasmap > svg { display: block; width: 100%; height: auto; border-radius: 11px; }
+.atlasmap .wheel { opacity: .8; }
+.atlasmap .edges path { fill: none; stroke: #7a6444; stroke-width: 8; }
+.atlasmap .edges .on { stroke: #6fa8ff; stroke-width: 13; }
+.atlasmap .edges .way { stroke: #ffb273; stroke-width: 11; stroke-dasharray: 20 13; }
+.atlasmap [role="checkbox"] { cursor: pointer; outline: none; }
+.atlasmap .glow { fill: none; stroke: transparent; stroke-width: 14; }
+.atlasmap .goal .glow, .atlasmap .way .glow { stroke: var(--ember); }
+.atlasmap .on .glow { stroke: #3f7bff80; }
+.atlasmap [role="checkbox"]:hover .glow, .atlasmap [role="checkbox"]:focus-visible .glow { stroke: #fff; }
+.atlasmap .free .glow { stroke-dasharray: 12 9; }
+.atlasmap .free:not(.on, .way, :hover, :focus-visible) .glow { stroke: #6c8f67; }
+.atlasmap .number { display: none; pointer-events: none; }
+.atlasmap .goal .number { display: inline; }
+.atlasmap .number circle { fill: var(--ember); stroke: #170d07; stroke-width: 6; }
+.atlasmap .number text { fill: #170d07; font-size: 46px; font-weight: 700; text-anchor: middle; }
+.atlasicon { flex: none; width: 52px; height: 52px; }
+.atlasmap .tip { position: absolute; z-index: 1; width: max-content; max-width: min(340px, 100% - 16px); display: grid; gap: 3px; background: #18120ff5; border: 1px solid var(--edge); border-radius: 9px; padding: 10px 14px; font-size: 16px; line-height: 1.35; pointer-events: none; }
+.atlasmap .tip[hidden] { display: none; }
+.atlasmap .tip b { color: var(--ember); font-size: 18px; }
+.atlasmap .tip small, .atlasmap .tip .hint { color: var(--muted); font-size: 14px; }
