@@ -400,8 +400,8 @@ body.stash .head { padding-bottom: 0; }
 #items details ul { margin: 6px 0 0; padding-left: 18px; font-size: 15px; }
 #none { margin-top: 18px; }
 #connection { padding-bottom: 80px; }
-#steps p, #steps ol { margin-top: 12px; }
-#steps li { margin-top: 6px; }
+div#steps p, div#steps ol { margin-top: 12px; }
+div#steps li { margin-top: 6px; }
 #key-box { margin-top: 20px; max-width: 640px; }
 #connection .actions { margin-top: 24px; max-width: none; }
 #connection .actions + .small { margin-top: 18px; }
@@ -423,26 +423,26 @@ body.stash .head { padding-bottom: 0; }
 .atlasgrid + .in p { max-width: 70ch; }
 .atlasside { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow: auto; }
 .atlasside h2 { font-size: 24px; margin: 28px 0 6px; }
-#next { background: var(--panel); border: 1px solid var(--ember); border-radius: 12px; padding: 18px 20px 20px; display: grid; gap: 8px; }
-#next h3 { font-size: 26px; line-height: 1.15; }
-#next .title, #steps summary { display: flex; align-items: center; gap: 12px; }
-#steps summary { gap: 10px; cursor: pointer; }
-#steps .atlasicon { width: 40px; height: 40px; }
-#next .label { color: var(--ember); font-weight: 600; }
-#next .primary { justify-self: start; margin-top: 8px; }
+.atlasside #next { background: var(--panel); border: 1px solid var(--ember); border-radius: 12px; padding: 18px 20px 20px; display: grid; gap: 8px; }
+.atlasside #next h3 { font-size: 26px; line-height: 1.15; }
+.atlasside #next .title, .atlasside #steps summary { display: flex; align-items: center; gap: 12px; }
+.atlasside #steps summary { gap: 10px; cursor: pointer; }
+.atlasside #steps .atlasicon { width: 40px; height: 40px; }
+.atlasside #next .label { color: var(--ember); font-weight: 600; }
+.atlasside #next .primary { justify-self: start; margin-top: 8px; }
 .atlas .hint { color: var(--muted); font-size: 15px; }
-#steps { list-style: none; padding: 0; counter-reset: step 1; }
-#steps li { counter-increment: step; border-bottom: 1px solid var(--line); padding: 7px 0 7px 34px; position: relative; }
-#steps li::before { content: counter(step); position: absolute; left: 4px; top: 15px; color: var(--ember); font-weight: 700; }
-#steps .rest::before { content: "+"; }
-#steps small { display: block; color: var(--muted); font-size: 14px; }
-#steps summary { list-style: none; }
-#steps summary::-webkit-details-marker { display: none; }
-#steps details p { margin-top: 6px; font-size: 15px; }
+.atlasside #steps { list-style: none; padding: 0; counter-reset: step 1; }
+.atlasside #steps li { counter-increment: step; border-bottom: 1px solid var(--line); padding: 7px 0 7px 34px; position: relative; }
+.atlasside #steps li::before { content: counter(step); position: absolute; left: 4px; top: 15px; color: var(--ember); font-weight: 700; }
+.atlasside #steps .rest::before { content: "+"; }
+.atlasside #steps small { display: block; color: var(--muted); font-size: 14px; }
+.atlasside #steps summary { list-style: none; }
+.atlasside #steps summary::-webkit-details-marker { display: none; }
+.atlasside #steps details p { margin-top: 6px; font-size: 15px; }
 @media (max-width: 940px) {
   .atlasgrid { grid-template-columns: minmax(0, 1fr); }
   .atlasside { display: contents; }
-  #next { order: -1; }
+  .atlasside #next { order: -1; }
   .atlasside h2 { margin: 0 0 -26px; }
 }
 
