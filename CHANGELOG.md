@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.12 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.12_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.12_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.12_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- **Währungstruhe auf einmal einlesen (F7):** Währungstruhe öffnen, Maus neben die Truhe, F7 drücken. Exalith liest alle Mengen der festen Plätze ab und legt sie in deine Kiste. Beim nächsten Mal werden die Mengen aktualisiert.
+- Dafür macht Exalith ein Bild vom Spielfenster, wertet es auf deinem Rechner aus und verwirft es sofort. In den Einstellungen lässt sich das abschalten.
+- Die freien Plätze unten in der Truhe und andere Fächer liest es noch nicht, dort weiter F7 auf das einzelne Item. Unter Windows muss das Spiel im Fenster oder im randlosen Fenster laufen.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.12_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.12_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.12_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- **Read the whole currency tab at once (F7):** open the currency tab, move the mouse next to the stash and press F7. Exalith reads all amounts in the fixed slots and puts them in your stash. Next time it updates the amounts.
+- To do this Exalith takes a picture of the game window, reads it on your computer and discards it right away. You can turn this off in the settings.
+- It doesn't read the free slots at the bottom of the tab or other tabs yet; press F7 on the single item there. On Windows the game has to run in a window or a borderless window.
+
 ## 0.1.11 (Beta)
 
 ### Deutsch

@@ -824,6 +824,20 @@ pub fn kept(added: Added, lang: Lang) -> String {
     }
 }
 
+/// Was von der offenen Währungstruhe ankam: Überschrift und Hinweis. Beides muss in eine Zeile passen.
+pub fn tab_read(read: usize, unclear: usize, lang: Lang) -> (String, String) {
+    match (lang, unclear) {
+        (Lang::De, 0) => (format!("{read} Mengen gelesen"), "in der Kiste".into()),
+        (Lang::En, 0) => (format!("{read} amounts read"), "in your stash".into()),
+        (Lang::De, _) => (format!("{read} gelesen"), format!("{unclear} verdeckt: Maus weg")),
+        (Lang::En, _) => (format!("{read} read"), format!("{unclear} hidden: move mouse")),
+    }
+}
+
+pub fn currency_tab(lang: Lang) -> String {
+    lang.pick("Währungstruhe", "Currency tab")
+}
+
 /// `Zusammen etwa 12 bis 20 Divine`. `None`, solange nichts einen Preis hat.
 pub fn stash_total(t: &Total, lang: Lang) -> Option<String> {
     let [low, high] = [t.low_ex, t.high_ex].map(|ex| amount(ex, t.ex_per_divine, lang));

@@ -30,7 +30,8 @@ use exalith_core::log::{self, Log, Place};
 use exalith_core::planner::{SLOTS, Step, Suggestion, plan};
 use exalith_core::profile::Profile;
 use exalith_core::search::{self, Find};
-use exalith_core::stash::{Added, Kept, Stash};
+use exalith_core::stash::{Added, Kept, Stash, is_good};
+use exalith_core::tab;
 use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Fit, Phase, Rules, judge};
 use serde::{Deserialize, Serialize};
@@ -1434,11 +1435,22 @@ fn rate_stash(handle: &AppHandle, character: Option<&Character>) -> bool {
 fn keep_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
     let app = handle.state::<App>();
     let copied = game::copied_item(pressed).unwrap_or_default();
+    let nothing = copied.trim().is_empty();
+    let good = is_good(&copied);
+    // Ausrüstung liegt nicht in der Währungstruhe, dafür braucht es kein Bild.
+    let look = lock(&app.settings).read_tab && (nothing || good);
+    let shot = look.then(game::shot).flatten();
+    if nothing && read_tab(handle, &app, shot.as_ref(), &ask) {
+        return;
+    }
     match keep(handle, &app, &copied) {
         Ok((added, Some(kept))) => {
-            let pending = lock(&app.build).is_some();
+            // Tauschware hat im Build keinen Platz, da gibt es nichts zu rechnen.
+            let pending = !good && lock(&app.build).is_some();
             kept_card(handle, added, &kept, None, pending, &ask);
-            let _ = app.jobs.send(Job::Kept(added, kept, ask));
+            if !good {
+                let _ = app.jobs.send(Job::Kept(added, kept, ask.clone()));
+            }
         }
         Ok((added, None)) => {
             let lang = lock(&app.settings).lang;
@@ -1449,6 +1461,31 @@ fn keep_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
             ask.answer(handle, CardView::failed(&e, lang));
         }
     }
+    if good {
+        read_tab(handle, &app, shot.as_ref(), &ask);
+    }
+}
+
+/// Übernimmt alle Mengen der offenen Währungstruhe. `false`: sie ist nicht zu sehen.
+fn read_tab(handle: &AppHandle, app: &App, shot: Option<&tab::Shot>, ask: &Ask) -> bool {
+    let Some(seen) = shot.and_then(tab::read) else {
+        return false;
+    };
+    let changed = {
+        let mut stash = lock(&app.stash);
+        let changed = stash.count_tab(&seen.counts);
+        save_stash(app, &stash);
+        changed
+    };
+    tracing::info!("Währungstruhe: {changed} geändert, {} unklar", seen.unclear.len());
+    ask.answer(handle, CardView::tab(&seen, lock(&app.settings).lang));
+    if changed > 0 {
+        let _ = app.jobs.send(Job::Stash);
+        start_pricing(handle);
+        handle.state::<cloud::Cloud>().changed();
+        let _ = handle.emit("stash", ());
+    }
+    true
 }
 
 fn kept_card(handle: &AppHandle, added: Added, kept: &Kept, fits: Option<&[Fit]>, pending: bool, ask: &Ask) {

@@ -35,6 +35,8 @@ pub struct Kept {
     pub prices: Vec<Worth>,
     /// Steht öffentlich zum Verkauf.
     pub offer: Option<Listed>,
+    /// Von der offenen Währungstruhe abgelesen. Nur das verschwindet wieder, wenn der Platz leer ist.
+    pub from_tab: bool,
 }
 
 /// Der Preis an einem Tag. Ohne `range` gab es nichts Vergleichbares.
@@ -198,6 +200,45 @@ impl Stash {
         Ok(Added::New)
     }
 
+    /// Übernimmt, was die offene Währungstruhe zeigt, und nennt, wie viele Mengen sich geändert haben.
+    pub fn count_tab(&mut self, counts: &[(&'static str, u32)]) -> usize {
+        let mut stacks: Vec<Option<(String, u32)>> = self.items.iter().map(Kept::stack).collect();
+        let mut changed = 0;
+        for &(name, amount) in counts {
+            let known = stacks.iter().position(|s| s.as_ref().is_some_and(|(n, _)| n == name));
+            if amount == 0 {
+                if let Some(at) = known.filter(|at| self.items[*at].from_tab) {
+                    self.items.remove(at);
+                    stacks.remove(at);
+                    changed += 1;
+                }
+                continue;
+            }
+            if let Some(at) = known {
+                self.items[at].from_tab = true;
+                if stacks[at].as_ref().is_some_and(|(_, n)| *n == amount) {
+                    continue;
+                }
+            }
+            let text = format!(
+                "Item Class: Stackable Currency\nRarity: Currency\n{name}\n--------\nStack Size: {amount}/{amount}"
+            );
+            // Tauschware wird am Namen erkannt, die Schlüssel der Ausrüstung braucht es nicht.
+            match self.add_to(&text, &mut Vec::new()) {
+                Ok(Added::New) => {
+                    if let Some(new) = self.items.last_mut() {
+                        new.from_tab = true;
+                    }
+                    stacks.push(Some((name.to_owned(), amount)));
+                    changed += 1;
+                }
+                Ok(Added::Counted) => changed += 1,
+                _ => {}
+            }
+        }
+        changed
+    }
+
     /// Gleicht die Kiste mit den eigenen Angeboten ab und nennt, wie viele neu sind.
     /// `complete`: was dieses Konto in dieser Liga nicht mehr anbietet, verschwindet.
     pub fn sync(&mut self, listings: &[Value], complete: bool, league: &str, account: &str) -> usize {
@@ -334,6 +375,11 @@ impl Stash {
         self.items.retain(|k| k.id != id);
         self.items.len() < before
     }
+}
+
+/// Etwas, das in der Währungstruhe liegen kann.
+pub fn is_good(text: &str) -> bool {
+    parse_item(text).is_ok_and(|p| good(&p.item).is_some())
 }
 
 /// Sekunden seit 1970.
@@ -522,6 +568,29 @@ mod tests {
         assert_eq!(s.items()[0].stack(), Some(("Exalted Orb".into(), 300)));
         assert_eq!(s.total("A").high_ex, 300.0);
         assert_eq!(s.items()[0].sale("A", 3 * DAY + 9, 5.0), None);
+    }
+
+    #[test]
+    fn the_open_tab_updates_amounts_and_removes_only_its_own() {
+        let mut s = Stash::default();
+        let divine = "Item Class: Stackable Currency\nRarity: Currency\nDivine Orb\n--------\nStack Size: 27/10";
+        s.add(divine).unwrap();
+        assert_eq!(
+            s.count_tab(&[("Exalted Orb", 287), ("Divine Orb", 0), ("Chaos Orb", 33)]),
+            2
+        );
+        let stacks = |s: &Stash| s.items().iter().filter_map(Kept::stack).collect::<Vec<_>>();
+        let have = |n: &str, a| (n.to_owned(), a);
+        assert_eq!(
+            stacks(&s),
+            [have("Divine Orb", 27), have("Exalted Orb", 287), have("Chaos Orb", 33)],
+            "die Göttlichen liegen in einem anderen Fach"
+        );
+        s.set_price(2, worth(3, "A", 287.0, Trust::High));
+        assert_eq!(s.count_tab(&[("Exalted Orb", 99), ("Chaos Orb", 0)]), 2);
+        assert_eq!(stacks(&s), [have("Divine Orb", 27), have("Exalted Orb", 99)]);
+        assert_eq!(s.total("A").high_ex, 99.0);
+        assert_eq!(s.count_tab(&[("Exalted Orb", 99), ("Chaos Orb", 0)]), 0);
     }
 
     #[test]

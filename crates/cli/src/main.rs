@@ -1,4 +1,4 @@
-//! `check`, `plan`, `find` und `profile`: der Kern ohne Oberfläche.
+//! `check`, `plan`, `find`, `profile` und `tab`: der Kern ohne Oberfläche.
 
 use std::io::Read as _;
 use std::sync::atomic::AtomicBool;
@@ -9,6 +9,7 @@ use exalith_core::check::{Character, Market, check};
 use exalith_core::helpers::{affordable, free_memory};
 use exalith_core::planner::{SLOTS, Step, plan};
 use exalith_core::search::{Find, Wanted, search};
+use exalith_core::tab;
 use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Goal, Phase, Rules};
 
@@ -20,6 +21,7 @@ Exalith: ein Item, eine Antwort. / One item, one answer.
   exalith find NAME [--stat \"TEXT=MIN\"]... [--budget DIVINE]
   exalith advice --build BUILD       Schwachstellen und beste Schritte als JSON / weak spots and best steps as JSON
   exalith profile --build BUILD      Charakterwerte als JSON / character sheet as JSON
+  exalith tab SCREENSHOT.png         Mengen der offenen Währungstruhe / amounts in the open currency tab
 
   BUILD      PoB-Code, pobb.in-Link oder Datei / PoB code, pobb.in link or file
   ITEM.txt   im Spiel kopierter Text, sonst Standardeingabe / copied item text, else stdin
@@ -240,6 +242,22 @@ fn run(a: &Args) -> Result<(), Error> {
                 "{}",
                 serde_json::to_string_pretty(&character(source, a.lang, affordable(free_memory()))?.profile()?)?
             );
+        }
+        "tab" => {
+            let path = a.file.as_deref().ok_or("Bild fehlt / image is missing")?;
+            let image = image::ImageReader::open(path)?
+                .with_guessed_format()?
+                .decode()?
+                .to_rgb8();
+            let (width, height) = (image.width() as usize, image.height() as usize);
+            let shot = tab::Shot::new(width, height, image.into_raw()).ok_or("Bildgröße / image size")?;
+            let seen = tab::read(&shot).ok_or("Keine Währungstruhe zu sehen / no currency tab in sight")?;
+            for (name, n) in seen.counts.iter().filter(|(_, n)| *n > 0) {
+                println!("{n:>5}  {}", text::base_name(name, a.lang));
+            }
+            for name in &seen.unclear {
+                println!("    ?  {}", text::base_name(name, a.lang));
+            }
         }
         "" | "help" | "--help" | "-h" => println!("{HELP}"),
         "--version" | "-V" => println!("exalith {}", env!("CARGO_PKG_VERSION")),

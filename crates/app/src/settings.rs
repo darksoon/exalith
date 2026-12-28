@@ -20,6 +20,8 @@ pub struct Settings {
     pub advisor_key: String,
     /// Merkt sich das Item unter der Maus für die Kiste.
     pub keep_key: String,
+    /// Beim Merken von Währung die offene Währungstruhe vom Bildschirm ablesen.
+    pub read_tab: bool,
     pub budget_divine: f64,
     pub worth_selling_ex: f64,
     /// Auch Verkäufer zeigen, die man anschreiben muss.
@@ -54,6 +56,7 @@ impl Default for Settings {
             hotkey: "F4".into(),
             advisor_key: "F6".into(),
             keep_key: "F7".into(),
+            read_tab: true,
             budget_divine: 1.0,
             worth_selling_ex: Rules::default().worth_selling_ex,
             in_person: false,

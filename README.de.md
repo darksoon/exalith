@@ -77,6 +77,9 @@ hilft der randlose Fenstermodus.
 
 - Es liest weder Speicher noch Netzverkehr des Spiels und automatisiert nichts. Ein Tastendruck kopiert
   ein Item, genau wie Strg+C von Hand, und nur, solange das Spiel vorne ist.
+- Den Bildschirm sieht es nur an, wenn du F7 drückst und dabei nichts oder Währung unter der Maus liegt. Dann macht es ein
+  Bild vom Spielfenster, liest die Mengen der Währungstruhe auf deinem Rechner ab und verwirft das Bild. Es wird nie
+  gespeichert oder verschickt. In den Einstellungen lässt sich das abschalten.
 - Spieldateien bleiben zu, bis du in den Einstellungen „Mitlesen, wo ich spiele“ einschaltest. Dann liest Exalith das Log
   `Client.txt`, aber nur Gebiet und Stufe. Chat und alles andere wird sofort verworfen, nichts gespeichert oder verschickt.
 - Es schickt nichts über dich weg. Build und Einstellungen bleiben auf deinem Rechner. Die Handelsseite bekommt eine

@@ -74,6 +74,7 @@ function fillSettings(s) {
   $("hotkey").value = s.hotkey;
   $("advisor-key").value = s.advisor_key;
   $("keep-key").value = s.keep_key;
+  $("read-tab").checked = s.read_tab;
   $("worth").value = s.worth_selling_ex;
   $("in-person").checked = s.in_person;
   $("read-log").checked = s.read_log;
@@ -286,7 +287,7 @@ for (const id of ["hotkey", "advisor-key", "keep-key"]) {
 }
 $("settings-form").onsubmit = async (e) => {
   e.preventDefault();
-  const saved = await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, keep_key: $("keep-key").value, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked }, $("settings-status"));
+  const saved = await save({ lang: $("lang").value, hotkey: $("hotkey").value, advisor_key: $("advisor-key").value, keep_key: $("keep-key").value, read_tab: $("read-tab").checked, league: $("league").value, worth_selling_ex: Number($("worth").value), in_person: $("in-person").checked, read_log: $("read-log").checked, log_path: $("log-path").value, find_updates: $("find-updates").checked }, $("settings-status"));
   if (!saved) return;
   unsaved = false;
   fillSettings(state.settings);

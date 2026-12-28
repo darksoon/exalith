@@ -35,6 +35,7 @@ level, names the next passives, gems and items you still need, and can put the g
 also paste a Path of Building code or link to compare stats, gems and gear modifiers.
 
 **My stash**: hover an item and press F7 to keep it. Exalith tells you from which level it belongs in your build.
+With the currency tab open and the mouse next to it, F7 reads all amounts at once.
 It also looks up prices, one after the other, adds them up and remembers them, so you see what rises and falls.
 Enter your account name to add everything you offer publicly. The rest you keep one by one: the game does not share the
 stash of PoE 2, and its rules allow one item per key press.
@@ -91,6 +92,9 @@ borderless window mode there.
 
 - It doesn't read the game's memory or network traffic, and it doesn't automate anything. One key press copies
   one item, the same as pressing Ctrl+C yourself, and only while the game is in front.
+- It looks at the screen only when you press F7 with nothing or with currency under the mouse. It then takes one picture
+  of the game window, reads the amounts in the currency tab on your computer and discards the picture. It is never saved
+  or sent. You can turn this off in the settings.
 - Game files stay closed until you turn on “Follow where I play” in the settings. Exalith then reads the log `Client.txt`,
   but only area and level. Chat and everything else is dropped at once, nothing is stored or sent.
 - It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a

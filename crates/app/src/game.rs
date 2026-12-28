@@ -1,5 +1,6 @@
 //! Der einzige Kontakt zum Spiel: ein Tastendruck des Spielers löst genau ein "Item kopieren"
 //! (Strg+C) aus, und nur, wenn das Spiel im Vordergrund ist. Kein Speicherzugriff, keine Automatik.
+//! Beim Merken von Währung kommt ein Foto des Spielfensters dazu. Es bleibt im Arbeitsspeicher.
 
 use std::borrow::Cow;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -7,6 +8,7 @@ use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use arboard::{Clipboard, ImageData};
+use exalith_core::tab::Shot;
 
 const TITLE: &str = "Path of Exile 2";
 const COPY_WAIT: Duration = Duration::from_millis(600);
@@ -36,6 +38,19 @@ impl Before {
             tracing::warn!("Zwischenablage zurücklegen: {e}");
         }
     }
+}
+
+/// Was gerade im Spielfenster zu sehen ist. `None` außerhalb des Spiels.
+pub fn shot() -> Option<Shot> {
+    if !in_front() {
+        return None;
+    }
+    let shot = os::shot().inspect_err(|e| tracing::warn!("Bildschirmfoto: {e}")).ok()?;
+    if shot.blank() {
+        tracing::warn!("Bildschirmfoto: das Spielfenster ist schwarz");
+        return None;
+    }
+    Some(shot)
 }
 
 /// Kopiert das Item unter der Maus und legt danach zurück, was in der Zwischenablage lag. Außerhalb des Spiels wird nur die Zwischenablage gelesen:
@@ -94,23 +109,53 @@ fn copy(clipboard: &mut Clipboard, next_waits: impl Fn() -> bool) -> Option<Stri
 
 #[cfg(target_os = "linux")]
 mod os {
+    use exalith_core::tab::Shot;
     use x11rb::connection::Connection as _;
-    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, KEY_PRESS_EVENT, KEY_RELEASE_EVENT};
+    use x11rb::protocol::xproto::{
+        AtomEnum, ConnectionExt as _, ImageFormat, KEY_PRESS_EVENT, KEY_RELEASE_EVENT, Window,
+    };
     use x11rb::protocol::xtest::ConnectionExt as _;
 
     type Error = Box<dyn std::error::Error>;
 
+    fn active(c: &impl x11rb::connection::Connection, screen: usize) -> Result<Window, Error> {
+        let property = c.intern_atom(false, b"_NET_ACTIVE_WINDOW")?.reply()?.atom;
+        let found = c
+            .get_property(false, c.setup().roots[screen].root, property, AtomEnum::WINDOW, 0, 1)?
+            .reply()?
+            .value32()
+            .and_then(|mut v| v.next());
+        Ok(found.ok_or("kein aktives Fenster")?)
+    }
+
+    pub fn shot() -> Result<Shot, Error> {
+        let (c, screen) = x11rb::connect(None)?;
+        let window = active(&c, screen)?;
+        let size = c.get_geometry(window)?.reply()?;
+        let image = c
+            .get_image(ImageFormat::Z_PIXMAP, window, 0, 0, size.width, size.height, !0)?
+            .reply()?;
+        // Üblich sind vier Bytes je Bildpunkt: Blau, Grün, Rot, frei.
+        if !matches!(image.depth, 24 | 32)
+            || c.setup().image_byte_order != x11rb::protocol::xproto::ImageOrder::LSB_FIRST
+        {
+            return Err(format!("unbekanntes Bildformat, Tiefe {}", image.depth).into());
+        }
+        let rgb = image
+            .data
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|p| [p[2], p[1], p[0]])
+            .collect();
+        Shot::new(size.width.into(), size.height.into(), rgb).ok_or_else(|| "Bildgröße passt nicht".into())
+    }
+
     /// Titel des aktiven Fensters. Unter Wayland läuft das Spiel als XWayland-Fenster und ist hier sichtbar.
     pub fn active_title() -> Result<String, Error> {
         let (c, screen) = x11rb::connect(None)?;
-        let root = c.setup().roots[screen].root;
         let atom = |name: &str| -> Result<u32, Error> { Ok(c.intern_atom(false, name.as_bytes())?.reply()?.atom) };
-        let active = c
-            .get_property(false, root, atom("_NET_ACTIVE_WINDOW")?, AtomEnum::WINDOW, 0, 1)?
-            .reply()?
-            .value32()
-            .and_then(|mut v| v.next())
-            .ok_or("kein aktives Fenster")?;
+        let active = active(&c, screen)?;
         let title = c
             .get_property(false, active, atom("_NET_WM_NAME")?, atom("UTF8_STRING")?, 0, 256)?
             .reply()?
@@ -150,12 +195,84 @@ mod os {
 #[cfg(windows)]
 #[allow(unsafe_code)]
 mod os {
+    use exalith_core::tab::Shot;
+    use windows_sys::Win32::Foundation::{POINT, RECT};
+    use windows_sys::Win32::Graphics::Gdi::{
+        BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC,
+        DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
+    };
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VK_C, VK_CONTROL,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClientRect, GetForegroundWindow, GetWindowTextW};
 
     type Error = Box<dyn std::error::Error>;
+
+    /// Fotografiert vom Bildschirm, nicht aus dem Fenster: dort liefert ein 3D-Spiel nur Schwarz.
+    pub fn shot() -> Result<Shot, Error> {
+        let failed = || -> Error { std::io::Error::last_os_error().into() };
+        let mut area = RECT::default();
+        let mut corner = POINT::default();
+        // SAFETY: beide Zeiger zeigen auf lebende Werte. Ein ungültiges Fenster melden die Aufrufe mit 0.
+        unsafe {
+            let window = GetForegroundWindow();
+            if GetClientRect(window, &mut area) == 0 || ClientToScreen(window, &mut corner) == 0 {
+                return Err(failed());
+            }
+        }
+        let (width, height) = (area.right - area.left, area.bottom - area.top);
+        if !(1..=16_384).contains(&width) || !(1..=16_384).contains(&height) {
+            return Err("Fenstergröße".into());
+        }
+        let (wide, tall) = (usize::try_from(width)?, usize::try_from(height)?);
+        let mut bgra = vec![0u8; wide * tall * 4];
+        let mut info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: width,
+                // Negativ: die oberste Zeile zuerst.
+                biHeight: -height,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        // SAFETY: alle Handles stammen von hier und werden in jedem Fall wieder freigegeben. `bgra` fasst genau
+        // `height` Zeilen zu je `width` Bildpunkten mit 4 Bytes, so wie `info` es angibt.
+        let copied = unsafe {
+            let screen = GetDC(std::ptr::null_mut());
+            let memory = CreateCompatibleDC(screen);
+            let bitmap = CreateCompatibleBitmap(screen, width, height);
+            let before = SelectObject(memory, bitmap);
+            let drawn = BitBlt(memory, 0, 0, width, height, screen, corner.x, corner.y, SRCCOPY) != 0;
+            SelectObject(memory, before);
+            let lines = GetDIBits(
+                memory,
+                bitmap,
+                0,
+                height as u32,
+                bgra.as_mut_ptr().cast(),
+                &mut info,
+                DIB_RGB_COLORS,
+            );
+            DeleteObject(bitmap);
+            DeleteDC(memory);
+            ReleaseDC(std::ptr::null_mut(), screen);
+            drawn && lines == height
+        };
+        if !copied {
+            return Err("das Bild kam nicht an".into());
+        }
+        let rgb = bgra
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|p| [p[2], p[1], p[0]])
+            .collect();
+        Shot::new(wide, tall, rgb).ok_or_else(|| "Bildgröße passt nicht".into())
+    }
 
     pub fn active_title() -> Result<String, Error> {
         let mut buf = [0u16; 256];

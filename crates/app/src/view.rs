@@ -9,6 +9,7 @@ use exalith_core::planner::Suggestion;
 use exalith_core::profile::{Profile, Sheet};
 use exalith_core::search::Found;
 use exalith_core::stash::{Added, Kept};
+use exalith_core::tab::Tab;
 use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Element, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
 use serde::{Deserialize, Serialize};
@@ -199,6 +200,25 @@ impl CardView {
         Self {
             headline: text::kept(added, lang),
             problems: vec![text::stash_full(lang)],
+            ..Self::failed(&CheckError::Nothing, lang)
+        }
+    }
+
+    /// Die offene Währungstruhe ist gelesen.
+    pub fn tab(tab: &Tab, lang: Lang) -> Self {
+        let read = tab.counts.iter().filter(|(_, n)| *n > 0).count();
+        let (headline, note) = text::tab_read(read, tab.unclear.len(), lang);
+        Self {
+            kind: if tab.unclear.is_empty() {
+                VerdictKind::Wear
+            } else {
+                VerdictKind::Careful
+            },
+            headline,
+            item: text::currency_tab(lang),
+            note: Some(note),
+            kept: true,
+            problems: Vec::new(),
             ..Self::failed(&CheckError::Nothing, lang)
         }
     }

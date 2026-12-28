@@ -15,6 +15,7 @@
 //! * [`compare`]: der eigene Build neben einem fremden
 //! * [`guide`]: was ein Guide als Nächstes vorsieht
 //! * [`stash`]: gemerkte Items und wann sie etwas bringen
+//! * [`tab`]: die Währungstruhe vom Bildschirm ablesen
 //! * [`site`]: die Kiste im eigenen Konto auf der Website
 //! * [`files`]: Ordner von Path of Building und Steam
 //! * [`check`]: verbindet Item, Build und Markt
@@ -37,6 +38,7 @@ pub mod rates;
 pub mod search;
 pub mod site;
 pub mod stash;
+pub mod tab;
 pub mod text;
 pub mod verdict;
 pub mod waystone;
