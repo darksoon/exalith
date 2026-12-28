@@ -118,7 +118,7 @@ function tree() {
 }
 
 $("download").addEventListener("click", () => {
-  const about = { name: data.title, author: data.author, link: `${location.origin}/b/${data.id}`, description: data.about };
+  const about = { name: data.specs.length > 1 ? `${data.specs[current].title}: ${data.title}` : data.title, author: data.author, link: `${location.origin}/b/${data.id}`, description: data.about };
   saveFile(gameFile(about, data.specs[current], view.names(), data.skills[skillsAt]?.groups));
   status(say.saved);
   document.querySelector(".howto").open = true;

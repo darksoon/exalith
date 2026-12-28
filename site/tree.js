@@ -65,8 +65,8 @@ export function createTree(host, data, { pick, act, preview, note, wheel } = {})
     const attribute = spec.attributes.findIndex((ids) => ids.includes(node[ID]));
     const swap = data.other[attribute >= 0 ? ATTRIBUTES[attribute] : swaps[node[ID]]];
     const choice = spec.choices?.find(([id]) => id === node[ID])?.[1];
-    if (choice && data.choices[choice]) return { text: data.choices[choice][0], icon: data.choices[choice][1], key: node[KEY] };
-    return swap ? { text: swap[0], icon: swap[1], key: swap[2] } : { text: node[TEXT], icon: node[ICON] ?? 0, key: node[KEY] };
+    if (choice && data.choices[choice]) return { text: data.choices[choice][0], icon: data.choices[choice][1] };
+    return swap ? { text: swap[0], icon: swap[1] } : { text: node[TEXT], icon: node[ICON] ?? 0 };
   }
 
   function join(path, from, to, x, y) {
@@ -520,6 +520,7 @@ export function createTree(host, data, { pick, act, preview, note, wheel } = {})
       }
       return [...sums].sort(([, a], [, b]) => b.times - a.times).map(([key, { sum, times, single }]) => ({ text: single ? key.replace("#", String(Math.round(sum * 100) / 100)) : key, times }));
     },
-    names: () => new Map(spec.nodes.filter((id) => index.has(id)).map((id) => [id, shown(index.get(id)).key]).filter(([, key]) => key)),
+    // Immer der Grundname: Das Spiel sucht den Ort im Baum. Gewähltes Attribut und Klassen-Variante kennt es dort nicht.
+    names: () => new Map(spec.nodes.filter((id) => index.has(id)).map((id) => [id, data.nodes[index.get(id)][KEY]]).filter(([, key]) => key)),
   };
 }
