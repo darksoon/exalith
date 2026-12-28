@@ -66,8 +66,7 @@ function gear() {
     const title = item.rarity === "unique" ? name(item.name) : item.rarity === "rare" ? base : item.rarity === "magic" ? magic(item.name) : name(item.name);
     const lines = (list, kind) => list.length > 0 && el("ul", { class: kind }, ...translated(list).map((mod) => el("li", {}, mod)));
     return el("details", { class: `item ${item.rarity}`, open: i === 0 },
-      el("summary", {}, el("small", {}, slot(where)), el("i", { class: "art" }, picture(item.name, item.base)), el("span", {}, title)),
-      item.rarity === "unique" && base && el("p", { class: "base" }, base),
+      el("summary", {}, el("i", { class: "art" }, picture(item.name, item.base)), el("span", {}, title), el("small", {}, [slot(where), item.rarity === "unique" && base].filter(Boolean).join(" · "))),
       lines(item.implicits, "implicits"), lines(item.mods, "mods"),
       item.runes.length > 0 && el("p", { class: "base" }, `${say.runes}: ${item.runes.map(name).join(", ")}`),
       item.quality > 0 && el("p", { class: "base" }, `${say.quality[0].toUpperCase()}${say.quality.slice(1)}: ${item.quality} %`),
