@@ -18,8 +18,8 @@ const safe = (value) =>
   : Array.isArray(value) ? value.map(safe).join("")
   : value === false || value == null ? ""
   : String(value).replace(/[&<>"']/g, (c) => ENTITIES[c]);
-const html = (parts, ...values) => new Safe(parts.reduce((all, part, i) => all + safe(values[i - 1]) + part));
-const raw = (text) => new Safe(text);
+export const html = (parts, ...values) => new Safe(parts.reduce((all, part, i) => all + safe(values[i - 1]) + part));
+export const raw = (text) => new Safe(text);
 const root = (lang) => (lang === "en" ? "/en" : "");
 
 const CHANNELS = [
@@ -122,12 +122,12 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <link rel="preload" href="/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : page === "atlas" ? raw('\n<link rel="stylesheet" href="/atlasmap.css">') : ""}
+<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : page === "atlas" ? raw('\n<link rel="stylesheet" href="/atlasmap.css">') : page.startsWith("wiki") ? raw('\n<link rel="stylesheet" href="/wiki.css">') : ""}
 </head>
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/atlas/">${t("atlas", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/atlas/">${t("atlas", lang)}</a><a href="${root(lang)}/wiki/">${t("wiki", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>

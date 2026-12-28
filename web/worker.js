@@ -340,7 +340,7 @@ export default {
       if (isApi) return await api(url.pathname, request, env);
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/stash", "/planner", "/acts", "/atlas", "/try"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/stash", "/planner", "/acts", "/atlas", "/try", "/wiki"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (path === "/impressum" || path === "/impressum/") return Response.redirect("https://sven-neurath.de/impressum/", 302);
       if (path === "/datenschutz" || path === "/datenschutz/" || path === "/privacy" || path === "/privacy/") return Response.redirect(`${url.origin}${english ? "/en" : ""}/rules/#data`, 302);
       if (/^\/(b\/\w{10}(\/edit)?|c\/[a-z0-9_-]{3,24})\/$/.test(path)) return Response.redirect(`${url.origin}${url.pathname.slice(0, -1)}${url.search}`, 301);

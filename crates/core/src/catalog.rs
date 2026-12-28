@@ -126,6 +126,9 @@ impl Catalog {
     }
 }
 
+/// „Allocates …“; danach folgt die Nummer des Knotens.
+const ANOINT: &str = "stat_2954116742|";
+
 /// Eigenschaften, deren Text alle getippten Wörter enthält. Summen über das ganze Item zuerst:
 /// sie treffen am meisten, was Spieler meinen.
 pub fn stats(typed: &str, lang: Lang, max: usize) -> Vec<StatEntry> {
@@ -133,9 +136,13 @@ pub fn stats(typed: &str, lang: Lang, max: usize) -> Vec<StatEntry> {
     let mut found: Vec<(usize, StatEntry)> = trade_data::stat_defs()
         .iter()
         .filter_map(|d| {
-            let kind = ["pseudo", "explicit", "implicit"]
-                .into_iter()
-                .find(|c| d.has_category(c))?;
+            // Salbungen gibt es auf Amuletten; als `explicit` findet die Handelsseite nur Juwelen.
+            let kinds = if d.number.starts_with(ANOINT) {
+                ["enchant", "explicit", "implicit"]
+            } else {
+                ["pseudo", "explicit", "implicit"]
+            };
+            let kind = kinds.into_iter().find(|c| d.has_category(c))?;
             let local = d.en.strip_suffix(" (Local)");
             let en = local.unwrap_or(&d.en);
             let german = pseudo(en).unwrap_or_else(|| mod_line(en, Lang::De));
@@ -312,6 +319,10 @@ mod tests {
             stats("maximalem leben", Lang::De, 8)
                 .iter()
                 .any(|s| s.id == "explicit.stat_3299347043")
+        );
+        assert_eq!(
+            stats("allocates burnout", Lang::En, 1)[0].id,
+            "enchant.stat_2954116742|35324"
         );
         let spell = stats("more spell damage", Lang::En, 20);
         assert_eq!(spell.iter().filter(|s| s.label == "#% more Spell Damage").count(), 1);
