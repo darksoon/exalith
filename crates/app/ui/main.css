@@ -239,6 +239,16 @@ kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; c
 #filter-form { display: grid; gap: 16px; }
 #filter-form h2 { font: 700 20px/1.2 "Cinzel", "Cinzel Ersatz", serif; margin-bottom: 6px; }
 #filter-form .unit { width: 200px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+.pair .hint { grid-column: 1 / -1; }
+#filter-volume { accent-color: var(--ember); padding: 0; background: none; border: 0; height: 43px; }
+#filter-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+#filter-list:empty { display: none; }
+#filter-list li { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding-left: 12px; }
+#filter-list button { background: none; border: 0; padding: 7px 10px; min-height: 0; font-weight: 600; color: var(--good); }
+#filter-list button.never { color: var(--warn); }
+#filter-list button.close { color: var(--muted); font-size: 20px; line-height: 1; }
+#filter-list button:hover { background: var(--raised); }
 #filter-status:empty { display: none; }
 .ground { background: radial-gradient(circle at 50% 35%, #3a322a, #1b1613 75%); border: 1px solid var(--line); border-radius: 12px; padding: 18px; position: sticky; top: 12px; }
 .ground h3 { font-size: 16px; font-weight: 600; text-align: center; color: var(--muted); margin-bottom: 14px; }
@@ -253,5 +263,7 @@ kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; c
 .drop-money { color: rgb(255 204 92); border-color: rgb(255 204 92); background: rgb(48 32 8); font-size: 17px; }
 .drop-gold { color: rgb(255 215 90); border-color: rgb(120 100 40); background: rgb(20 18 0); font-size: 15px; }
 .drop-yours { color: rgb(0 0 0); border-color: rgb(255 255 255); background: rgb(0 210 255); font-size: 19px; }
+.drop-early { color: rgb(150 235 255); border-color: rgb(0 210 255); background: rgb(6 40 52); font-size: 16px; }
+.drop-salvage { color: rgb(190 225 170); border-color: rgb(90 130 70); background: rgb(18 28 14); font-size: 15px; }
 .drop-map { color: rgb(255 255 255); border-color: rgb(255 255 255); background: rgb(124 48 214); font-size: 19px; }
 @media (max-width: 760px) { #filter:not([hidden]) { grid-template-columns: minmax(0, 1fr); } .ground { position: static; } }

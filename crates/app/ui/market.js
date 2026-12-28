@@ -14,7 +14,7 @@ let next = 0;
 let run = 0;
 
 /** Eingabefeld mit Vorschlägen, mit Maus und Tastatur bedienbar. */
-function combo(input, suggest, choose) {
+export function combo(input, suggest, choose) {
   let list = null;
   let choices = [];
   let at = -1;

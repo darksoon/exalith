@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.15 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.15_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.15_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.15_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Lootfilter: eigene Liste. Tipp einen Namen ein, auf Deutsch oder Englisch, und wähle „immer“ oder „nie“.
+- Lootfilter: Ton für die besten Funde aussuchen, auch eine eigene MP3- oder WAV-Datei, und alle Töne leiser stellen.
+- Lootfilter: Einstellung zum Leveln. In den Akten hebt der Filter Waffen und Rüstung für deinen Build hervor.
+- Lootfilter: Auf Wunsch zeigt er Teile mit Qualität oder mehreren Fassungen zum Zerlegen.
+- Lootfilter: Eigene Regeln in „Exalith-eigene.filter“ bleiben erhalten, wenn Exalith den Filter neu schreibt.
+
+**Behoben**
+- Lootfilter: Exalith holt bei jedem Schreiben die aktuelle Fassung von NeverSink. Nach einem Patch kann ein veralteter Name sonst dafür sorgen, dass das Spiel den Filter nicht lädt.
+- Lootfilter: Ungeschliffene Gemmen bis Stufe 16 verschwinden in Karten.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.15_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.15_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.15_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Loot filter: your own list. Type a name and choose “always” or “never”.
+- Loot filter: pick the sound for the best drops, including your own MP3 or WAV file, and turn all sounds down.
+- Loot filter: a setting for levelling. In the campaign the filter highlights weapons and armour for your build.
+- Loot filter: it can show items with quality or several sockets to salvage.
+- Loot filter: your own rules in “Exalith-eigene.filter” are kept when Exalith rewrites the filter.
+
+**Fixed**
+- Loot filter: Exalith gets NeverSink's current version every time it writes the filter. Otherwise an outdated name could keep the game from loading the filter after a patch.
+- Loot filter: uncut gems up to level 16 disappear in maps.
+
 ## 0.1.14 (Beta)
 
 ### Deutsch

@@ -163,8 +163,25 @@
       </div>
       <div class="field">
         <label for="filter-gear" data-t="filterGear"></label>
-        <select id="filter-gear"><option value="few" data-t="filterFew"></option><option value="more" data-t="filterMore"></option></select>
+        <select id="filter-gear"><option value="few" data-t="filterFew"></option><option value="more" data-t="filterMore"></option><option value="level" data-t="filterLevel"></option></select>
         <p id="filter-build" class="hint"></p>
+        <label class="switch"><input id="filter-salvage" type="checkbox"> <span data-t="filterSalvage"></span></label>
+      </div>
+      <div class="field">
+        <label for="filter-name" data-t="filterOwn"></label>
+        <div class="combo"><input id="filter-name" autocomplete="off" spellcheck="false"></div>
+        <ul id="filter-list"></ul>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="filter-sound" data-t="filterSound"></label>
+          <select id="filter-sound"></select>
+        </div>
+        <div class="field">
+          <label for="filter-volume" data-t="filterVolume"></label>
+          <input id="filter-volume" type="range" min="0" max="100" step="5">
+        </div>
+        <p class="hint" data-t="filterSoundHint"></p>
       </div>
       <div class="field">
         <label class="switch"><input id="filter-fresh" type="checkbox"> <span data-t="filterFresh"></span></label>
@@ -186,6 +203,8 @@
         <li><b class="drop-money" data-t="dropMoney"></b></li>
         <li><b class="drop-gold" data-t="dropGold"></b></li>
         <li><b class="drop-yours" data-t="dropYours"></b></li>
+        <li><b class="drop-early" data-t="dropEarly"></b></li>
+        <li id="look-salvage"><b class="drop-salvage" data-t="dropSalvage"></b></li>
         <li><b class="drop-map" data-t="dropMap"></b></li>
       </ul>
     </div>

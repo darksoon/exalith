@@ -37,6 +37,14 @@ pub struct Settings {
     /// Lootfilter: billigere Waren verschwinden, in Exalted.
     pub filter_least: f64,
     pub filter_gear: Gear,
+    pub filter_salvage: bool,
+    /// Englische Namen.
+    pub filter_always: Vec<String>,
+    pub filter_never: Vec<String>,
+    /// Nummer eines Tons im Spiel oder eine Datei im Ordner des Spiels.
+    pub filter_sound: String,
+    /// In Prozent.
+    pub filter_volume: u32,
     /// Den Filter mit neuen Kursen neu schreiben, solange die App läuft.
     pub filter_fresh: bool,
     /// Beim Start auf GitHub nach einer neuen Version sehen.
@@ -74,6 +82,11 @@ impl Default for Settings {
             log_path: String::new(),
             filter_least: 2.0,
             filter_gear: Gear::default(),
+            filter_salvage: false,
+            filter_always: Vec::new(),
+            filter_never: Vec::new(),
+            filter_sound: "6".into(),
+            filter_volume: 100,
             filter_fresh: true,
             find_updates: true,
             account: String::new(),
@@ -104,6 +117,11 @@ impl Settings {
         Wish {
             least: self.filter_least,
             gear: self.filter_gear,
+            salvage: self.filter_salvage,
+            always: self.filter_always.clone(),
+            never: self.filter_never.clone(),
+            sound: self.filter_sound.clone(),
+            volume: self.filter_volume,
             lang: self.lang,
         }
     }

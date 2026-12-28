@@ -557,6 +557,49 @@ fn filter_written() -> Option<u64> {
     Some(since.as_secs())
 }
 
+/// Ein Item für die eigenen Listen des Lootfilters.
+#[derive(Serialize)]
+struct FilterName {
+    name: String,
+    label: String,
+}
+
+#[tauri::command]
+fn suggest_filter(app: State<'_, App>, typed: &str) -> Vec<FilterName> {
+    let found = filter::suggest(typed, lock(&app.settings).lang, 8).into_iter();
+    found
+        .map(|(name, label)| FilterName {
+            name: name.to_owned(),
+            label,
+        })
+        .collect()
+}
+
+#[derive(Serialize)]
+struct FilterChoices {
+    always: Vec<FilterName>,
+    never: Vec<FilterName>,
+    /// Tondateien im Ordner des Spiels.
+    sounds: Vec<String>,
+}
+
+#[tauri::command(async)]
+fn filter_choices(app: State<'_, App>) -> FilterChoices {
+    let settings = lock(&app.settings).clone();
+    let named = |list: Vec<String>| {
+        let all = list.into_iter().map(|name| FilterName {
+            label: filter::label(&name, settings.lang),
+            name,
+        });
+        all.collect()
+    };
+    FilterChoices {
+        always: named(settings.filter_always),
+        never: named(settings.filter_never),
+        sounds: filter::sounds(),
+    }
+}
+
 #[tauri::command(async)]
 fn make_filter(app: State<'_, App>) -> Result<String, String> {
     let lang = lock(&app.settings).lang;
@@ -567,7 +610,7 @@ fn write_filter(app: &App) -> Result<PathBuf, filter::FilterError> {
     let wish = lock(&app.settings).filter();
     let league = lock(&app.market).league.clone();
     let build = lock(&app.build).clone();
-    filter::install(&league, build.as_ref(), wish)
+    filter::install(&league, build.as_ref(), &wish)
 }
 
 /// So alt darf der Lootfilter werden, bevor er neue Kurse bekommt.
@@ -1851,6 +1894,8 @@ fn main() {
             guide_to_game,
             filter_written,
             make_filter,
+            suggest_filter,
+            filter_choices,
             stash,
             keep_item,
             price_stash,

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
+use valtrix_poe_data::l10n;
 use valtrix_pricecheck::currency::Currency;
 
 use crate::build::Build;
@@ -16,6 +17,8 @@ use crate::rates::{Exchange, RatesError, fetch_hours};
 use crate::text::Lang;
 
 const FILE: &str = "Exalith.filter";
+/// Eigene Regeln des Spielers. Exalith liest und schreibt sie nie, das Spiel bindet sie ein.
+const OWN: &str = "Exalith-eigene.filter";
 /// Daran erkennt Exalith seine eigene Datei wieder.
 const MARK: &str = "# EXALITH";
 /// So viele Stunden Börse zusammen. Eine allein kennt viele Waren nicht.
@@ -24,6 +27,8 @@ const HOURS: u64 = 6;
 const MOST_STACK: f64 = 50.0;
 /// Ab hier gelten Karten. Darunter soll ein neuer Charakter noch sehen, was ihm hilft.
 const MAPS: &str = "AreaLevel >= 65";
+const ACTS: &str = "AreaLevel <= 64";
+const ARMOUR: [&str; 4] = ["Body Armours", "Boots", "Gloves", "Helmets"];
 /// Einzeln oft unter der Grenze, aber damit wird bezahlt.
 const MONEY: &str = "Exalted Orb";
 /// Die sollen aus allem anderen herausstechen, egal wie der Kurs steht.
@@ -36,13 +41,43 @@ pub enum Gear {
     #[default]
     Few,
     More,
+    /// Für einen Charakter, der noch in den Akten steckt.
+    Level,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+impl Gear {
+    /// Wie NeverSink die passende Datei nennt.
+    fn file(self) -> &'static str {
+        match self {
+            Self::Few => "5-UBER-STRICT",
+            Self::More => "3-STRICT",
+            Self::Level => "1-REGULAR",
+        }
+    }
+
+    fn bundled(self) -> &'static str {
+        match self {
+            Self::Few => &FEW,
+            Self::More => &MORE,
+            Self::Level => &LEVEL,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Wish {
     /// Billigere Waren verschwinden, in Exalted.
     pub least: f64,
     pub gear: Gear,
+    /// Teile mit Qualität oder Fassungen zeigen.
+    pub salvage: bool,
+    /// Englische Namen, die der Spieler immer oder nie sehen will.
+    pub always: Vec<String>,
+    pub never: Vec<String>,
+    /// Ton für die besten Funde: Nummer im Spiel oder eine Datei aus seinem Ordner.
+    pub sound: String,
+    /// Lautstärke aller Töne in Prozent.
+    pub volume: u32,
     pub lang: Lang,
 }
 
@@ -67,13 +102,84 @@ fn unpack(packed: &[u8]) -> String {
 
 static FEW: LazyLock<String> = LazyLock::new(|| unpack(include_bytes!("../data/filter-few.gz")));
 static MORE: LazyLock<String> = LazyLock::new(|| unpack(include_bytes!("../data/filter-more.gz")));
+static LEVEL: LazyLock<String> = LazyLock::new(|| unpack(include_bytes!("../data/filter-level.gz")));
 
 /// Alle Namen, die NeverSink nennt. Einen Namen, den das Spiel nicht kennt, lehnt es ab und mit ihm
 /// den ganzen Filter. Was hier fehlt, bekommt deshalb keine eigene Regel und fällt nach unten durch.
-static KNOWN: LazyLock<HashSet<&str>> = LazyLock::new(|| {
-    let bases = MORE.lines().filter(|l| l.contains("BaseType"));
+fn names(base: &str) -> HashSet<&str> {
+    let bases = base.lines().filter(|l| l.contains("BaseType"));
     bases.flat_map(|l| l.split('"').skip(1).step_by(2)).collect()
-});
+}
+
+/// Namen zum Aussuchen für „immer“ und „nie“: englisch und in der Sprache des Spielers.
+pub fn suggest(typed: &str, lang: Lang, most: usize) -> Vec<(&'static str, String)> {
+    static ALL: LazyLock<BTreeSet<&str>> = LazyLock::new(|| {
+        let bases = names(&MORE).into_iter();
+        // Teilnamen wie „Rune“ stehen dort auch, sind aber kein Item.
+        bases.filter(|name| l10n::is_name(name)).collect()
+    });
+    let typed = typed.trim().to_lowercase();
+    if typed.is_empty() {
+        return Vec::new();
+    }
+    let mut found: Vec<(&str, String)> = ALL
+        .iter()
+        .map(|name| (*name, label(name, lang)))
+        .filter(|(name, label)| {
+            [&name.to_lowercase(), &label.to_lowercase()]
+                .iter()
+                .any(|n| n.contains(&typed))
+        })
+        .collect();
+    found.sort_by_key(|(_, label)| (!label.to_lowercase().starts_with(&typed), label.clone()));
+    found.truncate(most);
+    found
+}
+
+/// Wie ein Item in der Sprache des Spielers heißt.
+pub fn label(name: &str, lang: Lang) -> String {
+    crate::text::base_name(name, lang)
+}
+
+const SOURCE: &str = "https://raw.githubusercontent.com/NeverSinkDev/NeverSink-Filter-for-PoE2/main";
+
+/// NeverSink's Filter von heute. Nach einem Patch heißen Items anders, und mit alten Namen lädt das
+/// Spiel gar nichts. Geht der Abruf nicht, bleibt die mitgelieferte Fassung.
+fn fresh(gear: Gear) -> Option<String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(std::time::Duration::from_secs(20)))
+        .user_agent(crate::USER_AGENT)
+        .build()
+        .into();
+    let url = format!("{SOURCE}/NeverSink's%20filter%202%20-%20{}.filter", gear.file());
+    let read = agent
+        .get(url)
+        .call()
+        .and_then(|mut r| r.body_mut().with_config().limit(4 << 20).read_to_string());
+    match read {
+        Ok(text) if sound_base(&text) => Some(text),
+        Ok(_) => {
+            tracing::warn!("NeverSink's Filter sieht anders aus als erwartet");
+            None
+        }
+        Err(e) => {
+            tracing::warn!("NeverSink's Filter: {e}");
+            None
+        }
+    }
+}
+
+/// Nur Regeln, wie wir sie kennen, und nichts, was auf andere Dateien zeigt.
+fn sound_base(text: &str) -> bool {
+    let mut blocks = 0;
+    let fine = text.lines().map(str::trim).all(|line| {
+        let word = line.split_whitespace().next().unwrap_or("#");
+        blocks += u32::from(matches!(word, "Show" | "Hide"));
+        word.starts_with('#')
+            || (word.chars().all(|c| c.is_ascii_alphabetic()) && word != "Import" && !word.starts_with("Custom"))
+    });
+    fine && blocks > 300 && text.contains("NeverSink") && names(text).contains(MONEY)
+}
 
 /// Waffenbasis und wie der Filter ihre Klasse nennt.
 static WEAPONS: LazyLock<HashMap<&str, &str>> = LazyLock::new(|| {
@@ -92,6 +198,9 @@ enum Look {
     Money,
     Gold,
     Yours,
+    /// Dasselbe in den Akten, leiser.
+    Early,
+    Salvage,
     Map,
     Hidden,
 }
@@ -165,6 +274,19 @@ impl Look {
                 "PlayEffect Cyan",
                 "MinimapIcon 0 Cyan Hexagon",
             ],
+            Self::Early => &[
+                "SetFontSize 38",
+                "SetTextColor 150 235 255 255",
+                "SetBorderColor 0 210 255 255",
+                "SetBackgroundColor 6 40 52 255",
+                "MinimapIcon 2 Cyan Hexagon",
+            ],
+            Self::Salvage => &[
+                "SetFontSize 34",
+                "SetTextColor 190 225 170 255",
+                "SetBorderColor 90 130 70 255",
+                "SetBackgroundColor 18 28 14 255",
+            ],
             Self::Map => &[
                 "SetFontSize 45",
                 "SetTextColor 255 255 255 255",
@@ -179,17 +301,70 @@ impl Look {
     }
 }
 
-struct Rules(String);
+struct Rules<'a> {
+    text: String,
+    wish: &'a Wish,
+}
 
-impl Rules {
+/// Lautstärke im Filter: 300 ist das Lauteste.
+fn loud(of: u32, percent: u32) -> u32 {
+    of * percent.min(100) / 100
+}
+
+/// `PlayAlertSound 6 300`, leiser gestellt.
+fn quieter(line: &str, percent: u32) -> Option<String> {
+    let mut parts = line.trim().strip_prefix("PlayAlertSound ")?.split(' ');
+    let (id, volume) = (parts.next()?, parts.next()?.trim().parse().ok()?);
+    Some(format!("PlayAlertSound {id} {}", loud(volume, percent)))
+}
+
+impl Rules<'_> {
     fn add(&mut self, look: Look, note: &str, when: &[String]) {
         let word = if look == Look::Hidden { "Hide" } else { "Show" };
-        let _ = writeln!(self.0, "{word} # {note}");
-        for line in when.iter().map(String::as_str).chain(look.style().iter().copied()) {
-            let _ = writeln!(self.0, "\t{line}");
+        let _ = writeln!(self.text, "{word} # {note}");
+        for line in when {
+            let _ = writeln!(self.text, "\t{line}");
         }
-        self.0.push('\n');
+        for line in look.style() {
+            let sound = line.starts_with("PlayAlertSound");
+            if sound && matches!(look, Look::Dream | Look::Jackpot) {
+                self.best_sound();
+            } else if let Some(line) = quieter(line, self.wish.volume) {
+                let _ = writeln!(self.text, "\t{line}");
+            } else {
+                let _ = writeln!(self.text, "\t{line}");
+            }
+        }
+        self.text.push('\n');
     }
+
+    fn best_sound(&mut self) {
+        let volume = loud(300, self.wish.volume);
+        let own = self.wish.sound.parse::<u32>().ok().filter(|id| (1..=16).contains(id));
+        let _ = writeln!(self.text, "\tPlayAlertSound {} {volume}", own.unwrap_or(6));
+        // „Optional“: fehlt die Datei, spielt das Spiel den Ton darüber, statt den Filter abzulehnen.
+        if own.is_none() && is_sound(&self.wish.sound) {
+            let _ = writeln!(self.text, "\tCustomAlertSoundOptional \"{}\" {volume}", self.wish.sound);
+        }
+    }
+}
+
+fn is_sound(name: &str) -> bool {
+    let kind = Path::new(name).extension().and_then(|e| e.to_str()).unwrap_or_default();
+    ["mp3", "wav"].iter().any(|k| kind.eq_ignore_ascii_case(k)) && !name.contains(['"', '/', '\\', ';', '\n', '\r'])
+}
+
+/// Tondateien, die der Spieler in den Ordner des Spiels gelegt hat.
+pub fn sounds() -> Vec<String> {
+    let files = game_dir().and_then(|dir| std::fs::read_dir(dir).ok());
+    let mut found: Vec<String> = files
+        .into_iter()
+        .flatten()
+        .filter_map(|f| f.ok()?.file_name().into_string().ok())
+        .filter(|name| is_sound(name))
+        .collect();
+    found.sort();
+    found
 }
 
 fn bases<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
@@ -264,7 +439,9 @@ fn worn(build: &Build) -> Worn {
 }
 
 /// Der ganze Filter als Text.
-pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -> String {
+/// `base`: NeverSink's Filter darunter. `own_rules`: der Spieler hat eine Datei mit eigenen Regeln.
+pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: &Wish, base: &str, own_rules: bool) -> String {
+    let known = names(base);
     let say = |de: &'static str, en: &'static str| match wish.lang {
         Lang::De => de,
         Lang::En => en,
@@ -286,7 +463,34 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
         hit.map(|(look, _)| *look)
     };
 
-    let mut rules = Rules(String::new());
+    let mut rules = Rules {
+        text: String::new(),
+        wish,
+    };
+    if own_rules {
+        let _ = writeln!(rules.text, "Import \"{OWN}\" Optional\n");
+    }
+    let listed = |list: &'_ [String]| {
+        let fine: Vec<&str> = list
+            .iter()
+            .filter_map(|name| known.get(name.as_str()).copied())
+            .collect();
+        (!fine.is_empty()).then(|| bases(fine))
+    };
+    if let Some(names) = listed(&wish.always) {
+        rules.add(
+            Look::Yours,
+            say("Deine Liste: immer zeigen", "Your list: always show"),
+            &[names],
+        );
+    }
+    if let Some(names) = listed(&wish.never) {
+        rules.add(
+            Look::Hidden,
+            say("Deine Liste: nie zeigen", "Your list: never show"),
+            &[names],
+        );
+    }
     let yours = build.map(worn).unwrap_or_default();
     if !yours.weapons.is_empty() {
         let classes: String = yours
@@ -303,24 +507,37 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
                 MAPS.into(),
             ],
         );
+        rules.add(
+            Look::Early,
+            say("Akte: Waffen für deinen Build", "Campaign: weapons for your build"),
+            &["Rarity Magic Rare".into(), format!("Class =={classes}"), ACTS.into()],
+        );
     }
     for kind in &yours.armour {
-        let mut when: Vec<String> = [
-            "UnidentifiedItemTier >= 4",
-            "Rarity Rare",
-            "Class == \"Body Armours\" \"Boots\" \"Gloves\" \"Helmets\"",
-            "ItemLevel >= 80",
-            MAPS,
-        ]
-        .map(String::from)
-        .into();
-        for (name, has) in ["BaseArmour", "BaseEvasion", "BaseEnergyShield"].into_iter().zip(kind) {
-            when.push(format!("{name} {}", if *has { "> 0" } else { "0" }));
-        }
+        let armour = "Class == \"Body Armours\" \"Boots\" \"Gloves\" \"Helmets\"";
+        let kinds = ["BaseArmour", "BaseEvasion", "BaseEnergyShield"].into_iter().zip(kind);
+        let kinds: Vec<String> = kinds
+            .map(|(name, has)| format!("{name} {}", if *has { "> 0" } else { "0" }))
+            .collect();
+        let with = |first: &[&str]| -> Vec<String> {
+            let first = first.iter().map(|l| (*l).to_owned());
+            first.chain(kinds.iter().cloned()).collect()
+        };
         rules.add(
             Look::Yours,
             say("Rüstung für deinen Build", "Armour for your build"),
-            &when,
+            &with(&[
+                "UnidentifiedItemTier >= 4",
+                "Rarity Rare",
+                armour,
+                "ItemLevel >= 80",
+                MAPS,
+            ]),
+        );
+        rules.add(
+            Look::Early,
+            say("Akte: Rüstung für deinen Build", "Campaign: armour for your build"),
+            &with(&["Rarity Rare", armour, ACTS]),
         );
     }
     rules.add(
@@ -334,7 +551,7 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
     for (name, each) in rates.all() {
         if let Some(gem) = uncut(name) {
             gems.insert(gem, each);
-        } else if KNOWN.contains(name) {
+        } else if known.contains(name) {
             goods.push((name, each));
         }
     }
@@ -351,6 +568,15 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
             ),
         }
     }
+    rules.add(
+        Look::Hidden,
+        say("Zu niedrige Gemmen", "Gems below that"),
+        &[
+            "GemLevel <= 16".into(),
+            "BaseType \"Uncut Skill Gem\" \"Uncut Spirit Gem\"".into(),
+            MAPS.into(),
+        ],
+    );
     let from = |each: f64| match wish.lang {
         Lang::De => format!("ab {each:.0} Exalted"),
         Lang::En => format!("from {each:.0} Exalted"),
@@ -403,6 +629,22 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
         );
     }
 
+    if wish.salvage {
+        let gear: BTreeSet<&str> = WEAPONS.values().copied().chain(ARMOUR).collect();
+        let classes = gear.iter().fold(String::new(), |all, c| format!("{all} \"{c}\""));
+        for more in ["Quality >= 10", "Sockets >= 2"] {
+            rules.add(
+                Look::Salvage,
+                say("Zum Zerlegen", "To salvage"),
+                &[
+                    more.into(),
+                    "Rarity Normal Magic".into(),
+                    format!("Class =={classes}"),
+                    MAPS.into(),
+                ],
+            );
+        }
+    }
     // Größere Haufen hebt NeverSink je nach Gebiet selbst hervor, die kleinen versteckt er sonst ganz.
     for (area, below) in [(65, 650), (35, 400), (17, 250), (0, 100)] {
         rules.add(
@@ -416,18 +658,25 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
         );
     }
 
-    let base = match wish.gear {
-        Gear::Few => &*FEW,
-        Gear::More => &*MORE,
-    };
+    // Leiser gestellt gilt auch für NeverSink's Töne.
+    let base: String = base.lines().fold(String::with_capacity(base.len()), |mut all, line| {
+        let quiet = (wish.volume < 100).then(|| quieter(line, wish.volume)).flatten();
+        let _ = match quiet {
+            Some(line) => writeln!(all, "\t{line}"),
+            None => writeln!(all, "{line}"),
+        };
+        all
+    });
     let licence: String = include_str!("../data/NeverSink-LICENSE.txt")
         .lines()
         .fold(String::new(), |all, l| format!("{all}#   {l}\n"));
     let intro = say(
         "# Exalith schreibt diese Datei neu. Eigene Änderungen gehen dabei verloren.\n\
-         # Zuerst kommen die Regeln nach Börsenkursen, darunter unverändert NeverSink's Filter:",
+         # Eigene Regeln gehören in „Exalith-eigene.filter“ daneben, sie gelten dann zuerst.\n\
+         # Zuerst kommen die Regeln nach Börsenkursen, darunter NeverSink's Filter:",
         "# Exalith rewrites this file. Your own changes would be lost.\n\
-         # First come the rules by exchange rates, below them NeverSink's filter, unchanged:",
+         # Put your own rules in “Exalith-eigene.filter” next to it, they then come first.\n\
+         # First come the rules by exchange rates, below them NeverSink's filter:",
     );
     let text = format!(
         "{MARK} {} | {league} | {least} Exalted | 1 Divine = {divine:.0} Exalted\n{intro}\n\
@@ -435,7 +684,7 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: Wish) -
          # This product isn't affiliated with or endorsed by Grinding Gear Games in any way.\n#\n\
          # NeverSink's filter:\n{licence}\n{}{base}",
         env!("CARGO_PKG_VERSION"),
-        rules.0
+        rules.text
     );
     text.replace("\r\n", "\n").replace('\n', "\r\n")
 }
@@ -455,13 +704,16 @@ fn written_in(dir: &Path) -> Option<std::time::SystemTime> {
 }
 
 /// Holt die Kurse und legt den Filter in den Ordner des Spiels.
-pub fn install(league: &str, build: Option<&Build>, wish: Wish) -> Result<PathBuf, FilterError> {
+pub fn install(league: &str, build: Option<&Build>, wish: &Wish) -> Result<PathBuf, FilterError> {
     // Knopf und Auffrischung sollen sich nicht in die Quere kommen.
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
     // Erst der Ordner: ohne ihn wären die Kurse umsonst geladen.
     let dir = game_dir().ok_or(FilterError::NoGame)?;
-    let text = make(&fetch_hours(league, HOURS)?, league, build, wish);
+    let rates = fetch_hours(league, HOURS)?;
+    let base = fresh(wish.gear);
+    let base = base.as_deref().unwrap_or_else(|| wish.gear.bundled());
+    let text = make(&rates, league, build, wish, base, dir.join(OWN).is_file());
     Ok(store(&dir, &text)?)
 }
 
@@ -577,8 +829,17 @@ mod tests {
         Wish {
             least,
             gear: Gear::Few,
+            salvage: false,
+            always: Vec::new(),
+            never: Vec::new(),
+            sound: "6".into(),
+            volume: 100,
             lang: Lang::De,
         }
+    }
+
+    fn written_for(build: Option<&Build>, wish: &Wish) -> String {
+        make(&rates(), "L", build, wish, wish.gear.bundled(), false)
     }
 
     const COIN: (&str, &str) = ("Class", "Stackable Currency");
@@ -586,7 +847,7 @@ mod tests {
 
     #[test]
     fn prices_decide_what_you_see() {
-        let filter = make(&rates(), "L", None, wish(2.0));
+        let filter = written_for(None, &wish(2.0));
         let see = |name: &str, stack: &str| seen(&filter, &[COIN, MAP, ("BaseType", name), ("StackSize", stack)]);
         assert_eq!(see("Divine Orb", "1"), Some(45));
         assert!(see("Mirror of Kalandra", "1").is_some());
@@ -609,14 +870,14 @@ mod tests {
                 ],
             )
         };
-        assert_eq!((gem("18"), gem("19")), (None, Some(45)));
+        assert_eq!((gem("9"), gem("18"), gem("19")), (None, None, Some(45)));
         let early = [COIN, ("AreaLevel", "20"), ("BaseType", "Regal Orb")];
         assert!(seen(&filter, &early).is_some(), "beim Leveln hilft sie noch");
     }
 
     #[test]
     fn gold_is_never_hidden() {
-        let filter = make(&rates(), "L", None, wish(1000.0));
+        let filter = written_for(None, &wish(1000.0));
         for area in ["5", "20", "40", "80"] {
             for pile in ["1", "99", "100", "249", "399", "649", "650", "9000"] {
                 let gold = [COIN, ("AreaLevel", area), ("BaseType", "Gold"), ("StackSize", pile)];
@@ -627,7 +888,7 @@ mod tests {
 
     #[test]
     fn a_high_limit_hides_more() {
-        let filter = make(&rates(), "L", None, wish(100.0));
+        let filter = written_for(None, &wish(100.0));
         let see = |name: &str| seen(&filter, &[COIN, MAP, ("BaseType", name)]);
         assert_eq!(
             (see("Divine Orb"), see("Chaos Orb"), see("Vaal Orb")),
@@ -654,8 +915,8 @@ mod tests {
         assert_eq!(found.weapons, BTreeSet::from(["Two Hand Swords"]));
         assert_eq!(found.armour, BTreeSet::from([[true, false, false]]));
 
-        let with = make(&rates(), "L", Some(&build), wish(2.0));
-        let without = make(&rates(), "L", None, wish(2.0));
+        let with = written_for(Some(&build), &wish(2.0));
+        let without = written_for(None, &wish(2.0));
         let sword = [
             MAP,
             ("Class", "Two Hand Swords"),
@@ -683,7 +944,7 @@ mod tests {
     /// Ein unbekannter Name oder ein Wort zu viel, und das Spiel lädt den Filter gar nicht.
     #[test]
     fn nothing_the_game_would_refuse() {
-        let filter = make(&rates(), "L", None, wish(2.0));
+        let filter = written_for(None, &wish(2.0));
         assert!(!filter.contains("Origin Core"), "nicht in NeverSink's Liste");
         assert!(filter.starts_with(MARK) && filter.contains("Copyright (c)"));
         assert!(!filter.replace("\r\n", "").contains(['\r', '\n']));
@@ -700,8 +961,70 @@ mod tests {
             let word = line.trim().split(' ').next().unwrap();
             assert!(known.contains(word), "{line}");
         }
-        assert!(DREAMS.iter().chain([&MONEY]).all(|name| KNOWN.contains(name)));
+        assert!(DREAMS.iter().chain([&MONEY]).all(|name| names(&FEW).contains(*name)));
         assert!(FEW.len() > 200_000 && MORE.len() > 200_000);
+    }
+
+    #[test]
+    fn your_own_lists_beat_every_price() {
+        let mut mine = wish(2.0);
+        mine.always = vec!["Regal Orb".into(), "Gibt es nicht".into()];
+        mine.never = vec!["Vaal Orb".into()];
+        let filter = written_for(None, &mine);
+        let see = |name: &str| seen(&filter, &[COIN, MAP, ("BaseType", name)]);
+        assert_eq!((see("Regal Orb"), see("Vaal Orb")), (Some(45), None));
+        assert!(
+            !filter.contains("Gibt es nicht"),
+            "sonst lädt das Spiel den Filter nicht"
+        );
+        let found = suggest("vaal o", Lang::En, 5);
+        assert_eq!(found.first().map(|f| f.0), Some("Vaal Orb"));
+        let german = label("Divine Orb", Lang::De);
+        assert_eq!(suggest(&german, Lang::De, 5).first().map(|f| f.0), Some("Divine Orb"));
+    }
+
+    #[test]
+    fn sounds_can_be_changed_and_turned_down() {
+        let mut mine = wish(2.0);
+        mine.volume = 50;
+        mine.sound = "plog.mp3".into();
+        let filter = written_for(None, &mine);
+        assert!(filter.contains("PlayAlertSound 6 150\r\n\tCustomAlertSoundOptional \"plog.mp3\" 150"));
+        let still_loud = |l: &str| l.starts_with("\tPlayAlertSound") && l.ends_with(" 300");
+        assert!(!filter.lines().any(still_loud), "auch NeverSink's Töne");
+        for bad in ["../x.mp3", "a\"b.mp3", "x.exe", "", "99"] {
+            mine.sound = bad.into();
+            assert!(!written_for(None, &mine).contains("CustomAlertSound"), "{bad}");
+        }
+        mine.sound = "2".into();
+        assert!(written_for(None, &mine).contains("PlayAlertSound 2 150"));
+    }
+
+    #[test]
+    fn salvage_and_levelling() {
+        let mut mine = wish(2.0);
+        let bow = [
+            MAP,
+            ("Class", "Bows"),
+            ("BaseType", "Crude Bow"),
+            ("Rarity", "Normal"),
+            ("Quality", "15"),
+        ];
+        assert_eq!(seen(&written_for(None, &mine), &bow), None);
+        mine.salvage = true;
+        assert_eq!(seen(&written_for(None, &mine), &bow), Some(34));
+        assert!(LEVEL.len() > 200_000);
+    }
+
+    #[test]
+    fn only_a_sane_base_is_taken_from_the_net() {
+        for gear in [Gear::Few, Gear::More, Gear::Level] {
+            assert!(sound_base(gear.bundled()), "{gear:?}");
+        }
+        for bad in ["", "404: Not Found", "<!DOCTYPE html>"] {
+            assert!(!sound_base(bad));
+        }
+        assert!(!sound_base(&format!("{}\nImport \"x.filter\"\n", *FEW)));
     }
 
     #[test]
@@ -729,7 +1052,7 @@ mod tests {
             level: 90,
         });
         println!("{:?}", build.as_ref().map(worn));
-        let path = install(&league, build.as_ref(), wish(2.0)).unwrap();
+        let path = install(&league, build.as_ref(), &wish(2.0)).unwrap();
         println!("{}", path.display());
         assert!(written().is_some());
     }
