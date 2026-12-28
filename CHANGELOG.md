@@ -1,5 +1,17 @@
 # Changelog
 
+## Noch nicht veröffentlicht
+
+### Deutsch
+
+**Behoben**
+- Ein einzelner überteuerter Kauf an der Währungsbörse bestimmt nicht mehr den Preis. Die Hoheitliche Scherbe stand deshalb mit 70 Exalted in der Kiste. Wird etwas kaum gehandelt, steht dort lieber kein Preis.
+
+### English
+
+**Fixed**
+- A single overpriced purchase on the currency exchange no longer sets the price. Because of this a Regal Shard showed up at 70 Exalted. If something is hardly traded, there is no price instead of a wrong one.
+
 ## 0.1.13 (Beta)
 
 ### Deutsch

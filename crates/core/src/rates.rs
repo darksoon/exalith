@@ -10,6 +10,8 @@ use valtrix_pricecheck::currency::{Currency, Rates};
 const URL: &str = "https://web.poecdn.com/api/currency-exchange/poe2";
 /// Unter diesem gehandelten Gegenwert ist ein Kurs Zufall.
 const MIN_VOLUME: f64 = 20.0;
+/// Ein, zwei teure Sphären für mehrere billige Stücke sind oft vertippt: 1 Göttliche für 5 Scherben.
+const MIN_COINS: f64 = 3.0;
 
 #[derive(Debug, thiserror::Error)]
 pub enum RatesError {
@@ -120,6 +122,21 @@ impl Exchange {
     }
 }
 
+/// Der Kurs, zu dem das mittlere Stück den Besitzer wechselte. Nach Stück und nicht nach Geld, sonst
+/// bestimmt den Kurs, wer einmal viel zu viel zahlt.
+fn middle(mut markets: Vec<(f64, f64)>) -> Option<f64> {
+    if markets.iter().map(|(ex, _)| ex).sum::<f64>() < MIN_VOLUME {
+        return None;
+    }
+    markets.sort_by(|a, b| (a.0 / a.1).total_cmp(&(b.0 / b.1)));
+    let half = markets.iter().map(|(_, pieces)| pieces).sum::<f64>() / 2.0;
+    let mut seen = 0.0;
+    markets.into_iter().find_map(|(ex, pieces)| {
+        seen += pieces;
+        (seen >= half).then_some(ex / pieces)
+    })
+}
+
 pub fn parse(json: &str, league: &str) -> Result<Exchange, RatesError> {
     let digest: Digest = serde_json::from_str(json).map_err(|e| RatesError::Format(e.to_string()))?;
     let mut traded: HashMap<(&str, &str), (f64, f64)> = HashMap::new();
@@ -143,8 +160,8 @@ pub fn parse(json: &str, league: &str) -> Result<Exchange, RatesError> {
     let each = |good: &str| {
         let through = |via: &str, ex_per_via: f64| {
             volume(via, good)
-                .filter(|(v, _)| v * ex_per_via >= MIN_VOLUME)
-                .map(|(v, n)| (v * ex_per_via, v * ex_per_via / n))
+                .filter(|(coins, pieces)| *coins >= MIN_COINS || pieces <= coins)
+                .map(|(coins, pieces)| (coins * ex_per_via, pieces))
         };
         if good == ex {
             return Some(1.0);
@@ -152,16 +169,12 @@ pub fn parse(json: &str, league: &str) -> Result<Exchange, RatesError> {
         if good == div {
             return Some(ex_per_div);
         }
-        [
+        let markets = [
             through(&ex, 1.0),
             through(&div, ex_per_div),
             ex_per_chaos.and_then(|r| through(&chaos, r)),
-        ]
-        .into_iter()
-        .flatten()
-        // Der größte Markt hat den verlässlichsten Kurs.
-        .max_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, rate)| rate)
+        ];
+        middle(markets.into_iter().flatten().collect())
     };
 
     let mut ex_per_unit = [0.0; 11];
@@ -192,12 +205,12 @@ mod tests {
     }
 
     #[test]
-    fn rates_come_from_traded_volume_and_the_biggest_market() {
+    fn rates_come_from_traded_volume() {
         let json = serde_json::json!({"markets": [
             market(EX, 30_000.0, DIV, 100.0),
             market(CHAOS, 100.0, EX, 1_500.0),
             market(CHAOS, 2_400_000.0, DIV, 100_000.0),
-            market(RUNE, 10.0, DIV, 1.0),
+            market(RUNE, 30.0, DIV, 3.0),
             market(FAINT, 10.0, EX, 1.0),
         ]})
         .to_string();
@@ -213,6 +226,21 @@ mod tests {
         assert_eq!(r.rate(Currency::Chaos), 12.5);
         assert_eq!(r.rate(Currency::Mirror), 0.0);
         assert!(!r.is_demo);
+    }
+
+    /// Gefunden am 28.12.2026: die Hoheitliche Scherbe stand mit 70 Exalted in der Kiste.
+    #[test]
+    fn one_silly_purchase_makes_no_rate() {
+        let json = serde_json::json!({"markets": [
+            market(EX, 30_000.0, DIV, 100.0),
+            market(FAINT, 5.0, DIV, 1.0),
+            market(RUNE, 100.0, EX, 50.0),
+            market(RUNE, 12.0, DIV, 4.0),
+        ]})
+        .to_string();
+        let all = parse(&json, "L").unwrap();
+        assert_eq!(all.each("Lesser Glacial Rune"), None);
+        assert_eq!(all.each("Lesser Desert Rune"), Some(0.5));
     }
 
     #[test]
