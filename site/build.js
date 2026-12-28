@@ -3,7 +3,7 @@ import { gameFile, saveFile } from "./gamefile.js";
 import { encode } from "./plan.js";
 import { mark, reference, useTree } from "./refs.js";
 import { createTree } from "./tree.js";
-import { el, explainTerms, gem, gemInfo, german, line, loadGems, magic, name, plain, ready, tree as loadTree } from "./words.js";
+import { el, explainTerms, gem, gemInfo, german, line, loadGems, loadItems, magic, name, picture, plain, ready, tree as loadTree } from "./words.js";
 
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("data").textContent);
@@ -66,7 +66,7 @@ function gear() {
     const title = item.rarity === "unique" ? name(item.name) : item.rarity === "rare" ? base : item.rarity === "magic" ? magic(item.name) : name(item.name);
     const lines = (list, kind) => list.length > 0 && el("ul", { class: kind }, ...translated(list).map((mod) => el("li", {}, mod)));
     return el("details", { class: `item ${item.rarity}`, open: i === 0 },
-      el("summary", {}, el("small", {}, slot(where)), el("span", {}, title)),
+      el("summary", {}, el("small", {}, slot(where)), el("i", { class: "art" }, picture(item.name, item.base)), el("span", {}, title)),
       item.rarity === "unique" && base && el("p", { class: "base" }, base),
       lines(item.implicits, "implicits"), lines(item.mods, "mods"),
       item.runes.length > 0 && el("p", { class: "base" }, `${say.runes}: ${item.runes.map(name).join(", ")}`),
@@ -172,9 +172,12 @@ try {
 for (const link of document.querySelectorAll("[data-spec]")) link.addEventListener("click", () => show(Number(link.dataset.spec)));
 if (data.specs.length > 1) $("phases").append(...data.specs.map((spec, i) => el("button", { type: "button", "data-i": i, onclick: () => show(i) }, spec.title)));
 try {
-  const [shape] = await Promise.all([loadTree(), loadGems(), ready()]);
+  const [shape] = await Promise.all([loadTree(), loadGems(), ready(), loadItems()]);
   useTree(shape);
-  explainTerms(reference);
+  explainTerms((en) => reference(en, (gemName) => {
+    const all = (skillsAt >= 0 ? [data.skills[skillsAt], ...data.skills] : data.skills).flatMap((part) => part?.groups.flat() ?? []);
+    return all.find((one) => one.name === gemName && !one.support)?.level;
+  }));
   mark(document);
   view = createTree($("stage"), shape);
   $("download").disabled = false;

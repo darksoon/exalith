@@ -90,7 +90,9 @@ select[data-sets] { margin-top: 16px; max-width: 100%; }
 .group summary, .item summary { list-style: none; }
 .group summary::-webkit-details-marker, .item summary::-webkit-details-marker { display: none; }
 .item { border-bottom: 1px solid var(--line); padding: 10px 0; }
-.item summary { display: grid; grid-template-columns: 170px 1fr; gap: 12px; align-items: baseline; }
+.item summary { display: grid; grid-template-columns: 112px 46px 1fr; gap: 12px; align-items: center; }
+.item .art { display: grid; place-items: center; height: 46px; }
+.item .art img { max-width: 46px; max-height: 46px; }
 .item summary small { color: var(--muted); font-size: 16px; }
 .item summary span { font-weight: 600; font-size: 19px; }
 .item.rare summary span { color: #ffd98a; }
@@ -168,7 +170,7 @@ dialog .actions { margin-top: 0; gap: 14px; }
   .values dd { font-size: 28px; }
   .list li { grid-template-columns: 1fr; }
   .list .who, .list .tags { grid-row: auto; grid-column: auto; }
-  .item summary { grid-template-columns: 116px 1fr; }
+  .item summary { grid-template-columns: 92px 40px 1fr; }
   .item ul, .item .base, .item .corrupted { margin-left: 0; }
   .prefix { flex-direction: column; }
   .prefix span { border: 1px solid var(--edge); border-bottom: 0; border-radius: 8px 8px 0 0; }
@@ -269,7 +271,10 @@ body.planner #stage.full { height: auto; }
 .words li::marker { color: var(--ember); }
 .ref { font-weight: 600; color: #ffc99a; }
 .ref.known { text-decoration: underline dotted #f58a3aa0; text-underline-offset: 4px; cursor: help; }
-.tip.terms { max-height: 70vh; overflow: hidden; }
+.tip.terms { max-height: calc(100vh - 16px); overflow: hidden; }
+.tip.terms img { max-width: 72px; max-height: 96px; justify-self: center; margin: 4px 0; }
+.tip hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+.tip .tags, .tip .facts { color: var(--muted); font-size: 15px; }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; margin-top: 30px; }
 .sides > div { border-top: 2px solid var(--good); }
 .sides > .cons { border-color: var(--warn); }

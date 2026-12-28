@@ -176,8 +176,8 @@ const TEXT = {
   waitingProfile: ["Wartet auf Freigabe. Bis dahin sieht dieses Profil nur, wer den Link hat.", "Waiting for approval. Until then, only people with the link can see this profile."],
   howto: ["So kommt er ins Spiel", "How to load it in the game"],
   howtoText: [
-    "Die Datei in den Ordner „Dokumente/My Games/Path of Exile 2/BuildPlanner“ legen. Das Spiel zeigt dir dann Baum und Gemmen an.",
-    "Put the file into “Documents/My Games/Path of Exile 2/BuildPlanner”. The game then shows you the tree and gems.",
+    "Die Datei in den Ordner „Dokumente/My Games/Path of Exile 2/BuildPlanner“ legen. Das Spiel zeigt dir dann Baum und Gemmen an. Hast du alle Punkte einer Etappe gesetzt, wähle im Spiel die nächste aus.",
+    "Put the file into “Documents/My Games/Path of Exile 2/BuildPlanner”. The game then shows you the tree and gems. Once you have taken every point of a stage, select the next one in the game.",
   ],
   needScript: ["Baum, Gemmen und Ausrüstung brauchen JavaScript.", "The tree, gems and gear need JavaScript."],
   newLead: ["Path-of-Building-Code einfügen, Link bekommen. Ohne Konto.", "Paste your Path of Building code, get a link. No account."],

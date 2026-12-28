@@ -28,6 +28,23 @@ export function gem(id, name) {
   return gems && name && Object.hasOwn(gems.names, name) ? gems.gems[gems.names[name]] : undefined;
 }
 
+// Einzigartige Items und Bilder. Fehlen sie, geht die Seite trotzdem.
+let uniques = {};
+let art = {};
+export async function loadItems() {
+  [uniques, art] = await Promise.all([load("/data/uniques.json"), load("/data/items-en.json")].map((one) => one.catch(() => ({}))));
+}
+export const allUniques = () => uniques;
+export function picture(...names) {
+  const file = names.map((en) => Object.hasOwn(art, en) && art[en][0]).find(Boolean);
+  return file && el("img", { src: `/items/${file}.webp`, alt: "", decoding: "async" });
+}
+export function unique(en) {
+  if (!Object.hasOwn(uniques, en)) return undefined;
+  const [base, level, implicits, mods] = uniques[en];
+  return { base, level, implicits: implicits.map(span), mods: mods.map(span) };
+}
+
 let words;
 const shapes = new Map();
 const TOKEN = /[+-]?(?:\d+(?:\.\d+)?|#)/g;
@@ -70,6 +87,13 @@ export function line(en) {
   const hit = shapes.get(en.replace(TOKEN, "#"))?.find(([tokens]) => tokens.every((token, i) => token.includes("#") || token === values[i]));
   if (!hit) return en.includes("\n") ? en.split("\n").map(line).join("\n") : en;
   return comma(hit[1].replace(/([+-]?)\{(\d+)\}/g, (_, sign, i) => (/^[+-]/.test(values[i]) ? values[i] : sign + (values[i] ?? ""))));
+}
+
+// Mit Spannen wie "(60-90)%": Die Übersetzung kennt nur einzelne Zahlen, darum steht so lange ein Platzhalter da.
+function span(en) {
+  const spans = [];
+  const text = line(en.replace(/\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)/g, (_, from, to) => String(70000 + spans.push(comma(`${from}–${to}`)))));
+  return text.replace(/7\d{4}/g, (found) => spans[found - 70001] ?? found);
 }
 
 // "[Fire|Feuer]ball": der Begriff Fire, gezeigt als "Feuer".

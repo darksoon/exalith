@@ -2,10 +2,10 @@
 import { pick } from "./api.js";
 import { blocks, references } from "./markup.js";
 import { everything, local, mark, useTree } from "./refs.js";
-import { el, loadGems, ready, tree } from "./words.js";
+import { el, loadGems, loadItems, ready, tree } from "./words.js";
 
 let loading;
-const names = () => (loading ??= Promise.all([tree(), loadGems(), ready()]).then(([data]) => {
+const names = () => (loading ??= Promise.all([tree(), loadGems(), ready(), loadItems()]).then(([data]) => {
   useTree(data);
   const all = everything();
   return { all, english: new Map(all.map(([shown, en]) => [shown.toLowerCase(), en]).reverse()) };
