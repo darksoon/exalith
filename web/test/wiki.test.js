@@ -17,7 +17,7 @@ test("jeder Artikel baut in beiden Sprachen und hat dieselbe Gliederung", () => 
 test("keine Platzhalter, keine doppelten Reihenfolgen, Ziele auf unserer Seite gibt es", () => {
   assert.equal(new Set(articles.map((one) => `${one.group} ${one.order}`)).size, articles.length);
   for (const [path, text] of built) {
-    assert.doesNotMatch(text, /<td>-+<|undefined|\[object|\?\?|\{[A-Z]/, path);
+    assert.doesNotMatch(text, /<td[^>]*>-+<|undefined|\[object|\?\?|\{[A-Z]/, path);
     for (const [, id] of text.matchAll(/href="#([^"]+)"/g)) assert.ok(text.includes(`id="${id}"`), `${path}: #${id}`);
     for (const [, slug] of text.matchAll(/href="(?:\/en)?\/wiki\/([a-z-]+)\/"/g)) assert.ok(built.has(`wiki/${slug}/index.html`), `${path}: ${slug}`);
   }

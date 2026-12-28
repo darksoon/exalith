@@ -54,7 +54,11 @@ const TABLES = {
     return [head, GLOSSARY.map((id) => [own[id][0], other[id][0], plain(own[id][1].split("\n\n")[0].replace(/\n/g, " "))]).sort((a, b) => a[0].localeCompare(b[0], lang))];
   },
 };
-const table = (head, rows) => html`<div class="scroll" tabindex="0" role="region" aria-label="${plain(head.map(String).join(", ")).replace(/<[^>]+>/g, "")}"><table><thead><tr>${head.map((cell) => html`<th scope="col">${cell}</th>`)}</tr></thead><tbody>${rows.map((row) => html`<tr>${row.map((cell, i) => (i ? html`<td>${cell}</td>` : html`<th scope="row">${cell}</th>`))}</tr>`)}</tbody></table></div>`;
+// Ab drei Spalten steht auf dem Handy jede Zeile als Block; `data-label` ersetzt dort die Kopfzeile.
+const table = (head, rows) => {
+  const labels = head.map((cell) => [cell].flat().map(String).join("").replace(/<[^>]+>/g, ""));
+  return html`<div class="scroll${head.length > 2 ? " stack" : ""}" tabindex="0" role="region" aria-label="${labels.filter(Boolean).join(", ")}"><table><thead><tr>${head.map((cell) => html`<th scope="col">${cell}</th>`)}</tr></thead><tbody>${rows.map((row) => html`<tr>${row.map((cell, i) => (i ? html`<td data-label="${labels[i]}">${cell}</td>` : html`<th scope="row">${cell}</th>`))}</tr>`)}</tbody></table></div>`;
+};
 
 export const anchor = (text) => text.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

@@ -47,3 +47,14 @@
   .wikigrid { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 140px; }
   .menu { position: static; max-height: none; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 }
+
+@media (max-width: 640px) {
+  .stack thead { position: absolute; clip-path: inset(50%); }
+  .stack table, .stack tbody, .stack tr, .stack tbody th, .stack td { display: block; }
+  .stack tr { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .stack tbody th, .stack td { border: 0; padding: 0; }
+  .stack tbody th { font-size: 19px; }
+  .stack td { margin-top: 6px; }
+  .stack td:empty { display: none; }
+  .stack td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 15px; }
+}
