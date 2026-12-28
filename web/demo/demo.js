@@ -16,7 +16,7 @@
 
   async function overview() {
     const { overview: made } = await data();
-    settings = { keep_key: "F7", read_tab: true, filter_least: 2, filter_gear: "few", filter_salvage: false, filter_always: [], filter_never: [], filter_sound: "6", filter_volume: 100, filter_fresh: true, ...made.settings, ...settings };
+    settings = { keep_key: "F7", read_tab: true, filter_least: 2, filter_gear: "few", filter_salvage: false, filter_small: false, filter_always: [], filter_never: [], filter_sound: "6", filter_volume: 100, filter_fresh: true, ...made.settings, ...settings };
     return { ...made, settings, hotkey_error: null, advisor_key_error: null, keep_key_error: null, build_error: null };
   }
   const has = (text, typed) => typed.toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));

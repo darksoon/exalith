@@ -37,6 +37,8 @@ pub struct Settings {
     /// Lootfilter: billigere Waren verschwinden, in Exalted.
     pub filter_least: f64,
     pub filter_gear: Gear,
+    /// Währung und Gemmen auch unter der Grenze.
+    pub filter_small: bool,
     pub filter_salvage: bool,
     /// Englische Namen.
     pub filter_always: Vec<String>,
@@ -82,6 +84,7 @@ impl Default for Settings {
             log_path: String::new(),
             filter_least: 2.0,
             filter_gear: Gear::default(),
+            filter_small: false,
             filter_salvage: false,
             filter_always: Vec::new(),
             filter_never: Vec::new(),
@@ -117,6 +120,7 @@ impl Settings {
         Wish {
             least: self.filter_least,
             gear: self.filter_gear,
+            small: self.filter_small,
             salvage: self.filter_salvage,
             always: self.filter_always.clone(),
             never: self.filter_never.clone(),

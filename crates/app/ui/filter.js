@@ -74,6 +74,7 @@ export function drawFilter({ settings, build }, saveSettings) {
     $("filter-gear").value = settings.filter_gear;
     $("filter-fresh").checked = settings.filter_fresh;
     $("filter-salvage").checked = settings.filter_salvage;
+    $("filter-small").checked = settings.filter_small;
     $("filter-volume").value = settings.filter_volume;
   }
   known = settings.filter_sound;
@@ -99,7 +100,7 @@ $("filter-form").onsubmit = async (e) => {
   answer = null;
   status();
   try {
-    const wanted = { filter_least: Number($("filter-least").value), filter_gear: $("filter-gear").value, filter_fresh: $("filter-fresh").checked, filter_salvage: $("filter-salvage").checked,
+    const wanted = { filter_least: Number($("filter-least").value), filter_gear: $("filter-gear").value, filter_fresh: $("filter-fresh").checked, filter_salvage: $("filter-salvage").checked, filter_small: $("filter-small").checked,
       filter_always: list.filter((one) => !one.never).map((one) => one.name), filter_never: list.filter((one) => one.never).map((one) => one.name),
       filter_sound: $("filter-sound").value, filter_volume: Number($("filter-volume").value) };
     // Tippt jemand nur und wählt nichts aus, soll der Rest nicht liegen bleiben.

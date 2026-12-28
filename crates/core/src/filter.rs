@@ -69,6 +69,8 @@ pub struct Wish {
     /// Billigere Waren verschwinden, in Exalted.
     pub least: f64,
     pub gear: Gear,
+    /// Währung und Gemmen auch unter der Grenze zeigen, dann unauffälliger.
+    pub small: bool,
     /// Teile mit Qualität oder Fassungen zeigen.
     pub salvage: bool,
     /// Englische Namen, die der Spieler immer oder nie sehen will.
@@ -309,6 +311,38 @@ struct Rules<'a> {
 /// Lautstärke im Filter: 300 ist das Lauteste.
 fn loud(of: u32, percent: u32) -> u32 {
     of * percent.min(100) / 100
+}
+
+const CURRENCY: &str = "Class == \"Stackable Currency\" \"Omen\"";
+
+/// NeverSink versteckt Kleingeld und Gemmen am Ende seiner Listen. Diese Regeln zeigen sie stattdessen.
+fn unhide(base: &str) -> String {
+    let mut out = String::with_capacity(base.len());
+    let mut lines = base.lines().peekable();
+    while let Some(line) = lines.next() {
+        let _ = writeln!(out, "{line}");
+        if !line.starts_with("Hide") {
+            continue;
+        }
+        let mut block = Vec::new();
+        while let Some(line) = lines.next_if(|l| l.starts_with(['\t', ' '])) {
+            block.push(line);
+        }
+        let ours = block.iter().map(|l| l.trim()).any(|l| {
+            let class = l.starts_with("Class") && (l.contains("\"Stackable Currency\"") || l.contains("\"Omen\""));
+            class || (l.starts_with("BaseType") && l.contains("\"Uncut "))
+        });
+        if ours {
+            out.truncate(out.len() - line.len() - 1);
+            let _ = writeln!(out, "Show{}", line.trim_start_matches("Hide"));
+            block.retain(|l| !["Set", "Play", "Minimap"].iter().any(|w| l.trim().starts_with(w)));
+            block.extend(Look::Money.style());
+        }
+        for line in block {
+            let _ = writeln!(out, "\t{}", line.trim());
+        }
+    }
+    out
 }
 
 /// `PlayAlertSound 6 300`, leiser gestellt.
@@ -559,7 +593,7 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: &Wish, 
     let in_maps = |kind: &str, level: u32| kind == "Uncut Support Gem" || level >= 17;
     for ((kind, level), each) in gems.iter().rev().filter(|((kind, level), _)| in_maps(kind, *level)) {
         let when = [format!("GemLevel {level}"), format!("BaseType \"{kind}\"")];
-        match look(*each) {
+        match look(*each).or(wish.small.then_some(Look::Money)) {
             Some(look) => rules.add(look, &format!("{each:.1} Exalted"), &when),
             None => rules.add(
                 Look::Hidden,
@@ -569,8 +603,8 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: &Wish, 
         }
     }
     rules.add(
-        Look::Hidden,
-        say("Zu niedrige Gemmen", "Gems below that"),
+        if wish.small { Look::Money } else { Look::Hidden },
+        say("Niedrige Gemmen", "Low gems"),
         &[
             "GemLevel <= 16".into(),
             "BaseType \"Uncut Skill Gem\" \"Uncut Spirit Gem\"".into(),
@@ -622,6 +656,13 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: &Wish, 
         &[bases([MONEY])],
     );
     if !cheap.is_empty() {
+        if wish.small {
+            rules.add(
+                Look::Money,
+                say("Währung unter deiner Grenze", "Currency below your limit"),
+                &[CURRENCY.into(), bases(cheap.iter().copied())],
+            );
+        }
         rules.add(
             Look::Hidden,
             say("Unter deiner Grenze", "Below your limit"),
@@ -658,6 +699,8 @@ pub fn make(rates: &Exchange, league: &str, build: Option<&Build>, wish: &Wish, 
         );
     }
 
+    let shown = wish.small.then(|| unhide(base));
+    let base = shown.as_deref().unwrap_or(base);
     // Leiser gestellt gilt auch für NeverSink's Töne.
     let base: String = base.lines().fold(String::with_capacity(base.len()), |mut all, line| {
         let quiet = (wish.volume < 100).then(|| quieter(line, wish.volume)).flatten();
@@ -829,6 +872,7 @@ mod tests {
         Wish {
             least,
             gear: Gear::Few,
+            small: false,
             salvage: false,
             always: Vec::new(),
             never: Vec::new(),
@@ -1001,6 +1045,32 @@ mod tests {
     }
 
     #[test]
+    fn currency_and_gems_can_always_be_shown() {
+        let mut mine = wish(2.0);
+        let regal = [COIN, MAP, ("BaseType", "Regal Orb")];
+        let scrap = [COIN, MAP, ("BaseType", "Armourer's Scrap")];
+        let gem = [
+            MAP,
+            ("Class", "Skill Gems"),
+            ("BaseType", "Uncut Skill Gem"),
+            ("GemLevel", "9"),
+        ];
+        let bow = [MAP, ("Class", "Bows"), ("BaseType", "Crude Bow"), ("Rarity", "Normal")];
+        for gear in [Gear::Few, Gear::More, Gear::Level] {
+            mine.gear = gear;
+            mine.small = true;
+            let filter = written_for(None, &mine);
+            for item in [&regal[..], &scrap, &gem] {
+                assert!(seen(&filter, item).is_some_and(|size| size >= 34), "{gear:?} {item:?}");
+            }
+            assert_eq!(seen(&filter, &bow).is_some(), {
+                mine.small = false;
+                seen(&written_for(None, &mine), &bow).is_some()
+            });
+        }
+    }
+
+    #[test]
     fn salvage_and_levelling() {
         let mut mine = wish(2.0);
         let bow = [
@@ -1052,7 +1122,11 @@ mod tests {
             level: 90,
         });
         println!("{:?}", build.as_ref().map(worn));
-        let path = install(&league, build.as_ref(), &wish(2.0)).unwrap();
+        let path = {
+            let mut wish = wish(std::env::var("LEAST").map_or(2.0, |l| l.parse().unwrap()));
+            wish.small = std::env::var("SMALL").is_ok();
+            install(&league, build.as_ref(), &wish).unwrap()
+        };
         println!("{}", path.display());
         assert!(written().is_some());
     }
