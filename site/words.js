@@ -3,7 +3,10 @@ export const german = document.documentElement.lang === "de";
 const code = german ? "de" : "en";
 const load = async (path) => {
   const answer = await fetch(path);
-  if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
+  if (!answer.ok) {
+    console.error(path, answer.status);
+    throw new Error(german ? "Die Spieldaten laden gerade nicht. Bitte lade die Seite neu." : "The game data isn't loading right now. Please reload the page.");
+  }
   return answer.json();
 };
 

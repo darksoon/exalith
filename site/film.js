@@ -16,10 +16,20 @@ for (const link of document.querySelectorAll("[data-film]")) {
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-forms allow-storage-access-by-user-activation");
     link.hidden = true;
-    link.after(frame);
+    // Auch ein einzelnes Video soll sich wieder schließen lassen.
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "quiet";
+    close.textContent = document.documentElement.lang === "de" ? "Video schließen" : "Close video";
+    close.addEventListener("click", () => {
+      open();
+      link.focus();
+    });
+    link.after(frame, close);
     frame.focus();
     open = () => {
       frame.remove();
+      close.remove();
       link.hidden = false;
     };
   });

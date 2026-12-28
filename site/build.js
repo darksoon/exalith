@@ -105,6 +105,7 @@ function tree() {
   if (!view) return;
   const worn = (data.gear[gearAt]?.slots ?? []).map(([, at]) => at).filter((at) => data.items[at]);
   $("points").textContent = say.points(view.show(data.specs[current], data.items, { className: data.class, gear: worn }));
+  $("plan").hidden = false;
   $("plan").href = `${german ? "" : "/en"}/planner/#${encode({ className: view.className(), spec: data.specs[current] })}`;
   const open = $("list")?.open;
   const openTotals = $("totals")?.open;

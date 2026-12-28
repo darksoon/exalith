@@ -143,10 +143,11 @@ fn without_tags(s: &str) -> String {
     let mut rest = s;
     while let Some(c) = rest.chars().next() {
         let after = &rest[c.len_utf8()..];
-        let end = after.find('>').filter(|end| {
-            let name = &after[..*end];
-            c == '<' && name.starts_with(|c: char| c.is_ascii_alphabetic()) && name.chars().all(tag)
-        });
+        // Nur bis zum ersten fremden Zeichen suchen, sonst dauert ein langer Text ohne `>` ewig.
+        let end = (c == '<' && after.starts_with(|c: char| c.is_ascii_alphabetic()))
+            .then(|| after.find(|c| !tag(c)))
+            .flatten()
+            .filter(|end| after[*end..].starts_with('>'));
         rest = end.map_or(after, |end| &after[end + 1..]);
         if end.is_none() && !matches!(c, '{' | '}') {
             out.push(c);
@@ -643,6 +644,17 @@ mod tests {
         let tree = passive_tree();
         let node = tree.nodes.iter().find(|n| tree.name(n) == name && costs(n.id)).unwrap();
         node.string_id.clone()
+    }
+
+    #[test]
+    fn long_text_without_tags_is_quick() {
+        assert_eq!(without_tags("<bold>{Text} <3 a<b> <x"), "Text <3 a <x");
+        let start = std::time::Instant::now();
+        for piece in ["a", "<", "<a"] {
+            let text = piece.repeat(MOST_BYTES / piece.len());
+            assert_eq!(without_tags(&text), text);
+        }
+        assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
     }
 
     #[test]

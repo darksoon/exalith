@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.1.17 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.17_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.17_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.17_amd64.deb` für Debian und Ubuntu.
+
+**Behoben**
+- Berater und Planer bleiben nicht mehr bei „rechnet“ stehen, wenn die Rechnung mit einem Build abbricht. Sie melden jetzt den Fehler.
+- Der Planer findet jetzt auch Waffen mit nur einer starken Zeile, wenn sonst nichts ins Budget passt.
+- Duellant, Schatten und ihre Aszendenzen heißen in der App deutsch.
+- Ein einzelner Fehlkauf im Tausch von Chaos gegen Erhabene verzerrt die Kurse nicht mehr.
+- Wechselst du direkt nach dem Tastendruck das Fenster, schickt Exalith dort kein Strg+C mehr hin.
+- Verbindung zum Konto: Speichern zwei Vorgänge zugleich, geht die Datei nicht mehr kaputt.
+- Kiste: Merkst du ein Item und stellst es danach zum Verkauf ein, erkennt Exalith das Angebot.
+- Guides mit sehr langem Text laden schnell.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.17_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.17_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.17_amd64.deb` for Debian and Ubuntu.
+
+**Fixed**
+- Advisor and planner no longer stay stuck on “calculating” when the calculation fails for a build. They now show the error.
+- The planner now also finds weapons with just one strong modifier when nothing else fits the budget.
+- Duelist, Shadow and their ascendancies have their German names in the app.
+- A single bad Chaos-for-Exalted trade no longer distorts the rates.
+- If you switch windows right after pressing the key, Exalith no longer sends Ctrl+C there.
+- Account connection: two saves at the same time no longer damage the file.
+- Stash: if you keep an item and list it for sale later, Exalith recognises the offer.
+- Guides with very long texts load quickly.
+
 ## 0.1.16 (Beta)
 
 ### Deutsch

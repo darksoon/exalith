@@ -298,7 +298,7 @@ impl Market {
                 Err(e) => tracing::warn!("Angebot: {e}"),
             }
         }
-        Some(self.url(&query_id(&query)))
+        Some(self.url(&query_id(&self.asked(&json!({ "query": query }))["query"])))
     }
 
     /// Dieselbe Suche auf der Handelsseite.

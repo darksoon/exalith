@@ -55,9 +55,15 @@ Auf [exalith.sven-neurath.de/builds](https://exalith.sven-neurath.de/builds/) wi
 Passivbaum, Gemmen und Ausrüstung, auf Deutsch und Englisch, ohne Konto. Wer ihn öffnet, lädt den Build als `.build`-Datei für das
 Spiel herunter, kopiert den Code oder fügt den Link in Exalith ein. Creator können ein Profil mit ihren Kanälen anlegen.
 Der [Planer](https://exalith.sven-neurath.de/planner/) setzt Punkte auf dem kürzesten Weg, zählt alle Werte zusammen und gibt den Baum an Path of Building und das Spiel weiter.
-Aus jedem Build kann ein Guide werden: eigene Texte je Abschnitt und Phase, YouTube und Twitch, und was man in welchem Akt wählt.
+Aus jedem Build kann ein Guide werden: eigene Texte je Abschnitt und Phase, Links zu Gemmen und Passiven mit Tooltips, YouTube und Twitch, und was man in welchem Akt wählt.
 Die [Akte-Liste](https://exalith.sven-neurath.de/acts/) zeigt alle dauerhaften Boni der Kampagne.
 Mit einem freiwilligen Konto (Steam) hast du eigene und gemerkte Builds auf jedem Gerät.
+
+Die Seiten liegen in `web/` (Cloudflare Worker mit D1) und `site/`. Lokal starten sie mit `npx wrangler d1 migrations apply exalith
+--local` und `npx wrangler dev`. `.dev.vars` braucht `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET` (die Testschlüssel von Cloudflare gehen),
+`ADMIN_KEY` und ein leeres `JURISDICTION`. `web/tools/repoe.sh <Ordner>` holt die Spieltexte, und
+`python3 web/tools/data.py <Ordner mit dem Baum> <Ordner mit den Texten>` (braucht Pillow) baut `site/data/` und `site/tree/` neu.
+Danach baut `web/tools/items.py` die Itembilder in `site/items/`, die Itemnamen und die Liste der Börsenwaren neu.
 
 ## Stand
 

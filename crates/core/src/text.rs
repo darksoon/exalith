@@ -540,8 +540,8 @@ pub fn problem(e: &CheckError, lang: Lang) -> String {
                 "This search is too complex for the trade site. Remove a modifier and search again.",
             ),
             MarketError::BadResponse(why) if why.to_lowercase().contains("unknown item") => lang.pick(
-                "Die Handelsseite kennt dieses Item nicht. Drück im Spiel F4 noch einmal; bleibt es dabei, melde es uns.",
-                "The trade site doesn't know this item. Press F4 in the game again; if it stays like this, report it to us.",
+                "Die Handelsseite kennt dieses Item nicht. Prüf es im Spiel noch einmal; bleibt es dabei, melde es uns.",
+                "The trade site doesn't know this item. Check it in the game again; if it stays like this, report it to us.",
             ),
             MarketError::Cancelled => lang.pick("Abgebrochen.", "Cancelled."),
             _ => lang.pick(
@@ -588,9 +588,11 @@ pub fn class_name(class: &str, lang: Lang) -> &str {
 }
 
 /// Klassen und Aszendenzen, wie der deutsche Client sie nennt.
-const CLASSES: [(&str, &str); 31] = [
+const CLASSES: [(&str, &str); 37] = [
     ("Witch", "Hexe"),
     ("Ranger", "Waldläuferin"),
+    ("Duelist", "Duellant"),
+    ("Shadow", "Schatten"),
     ("Warrior", "Krieger"),
     ("Sorceress", "Zauberin"),
     ("Huntress", "Jägerin"),
@@ -600,14 +602,18 @@ const CLASSES: [(&str, &str); 31] = [
     ("Abyssal Lich", "Abgründiger Lich"),
     ("Acolyte of Chayula", "Akolyth von Chayula"),
     ("Amazon", "Amazone"),
+    ("Assassin", "Assassine"),
     ("Blood Mage", "Blutmagierin"),
     ("Chronomancer", "Chronomantin"),
     ("Deadeye", "Scharfschützin"),
     ("Disciple of Varashta", "Jüngerin von Varashta"),
     ("Gemling Legionnaire", "Gemmling-Legionär"),
     ("Infernalist", "Infernalistin"),
+    ("Infiltrator", "Spion"),
     ("Invoker", "Heraufbeschwörer"),
+    ("Knight", "Ritter"),
     ("Lich", "Lich"),
+    ("Master at Arms", "Waffenmeister"),
     ("Martial Artist", "Meister der Kampfkunst"),
     ("Oracle", "Orakel"),
     ("Pathfinder", "Pfadfinderin"),

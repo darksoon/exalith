@@ -284,6 +284,7 @@ body.planner #stage.full { height: auto; }
 .film b { font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
 .film small { color: var(--muted); font-size: 15px; }
 .film iframe { display: block; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 12px; background: #000; }
+.film button { margin-top: 10px; }
 .stage { display: grid; grid-template-columns: 240px 1fr; gap: 8px 48px; padding: 26px 0; border-top: 1px solid var(--line); margin-top: 26px; }
 .stage + .stage { margin-top: 0; }
 .stage h3 { margin: 0; overflow-wrap: anywhere; }

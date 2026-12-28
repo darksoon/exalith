@@ -218,7 +218,14 @@ async function open(name) {
   stage.className = scene.dark ? "dark" : "";
   delete stage.dataset.checked;
   stage.replaceChildren();
-  const made = await scene.open();
+  let made;
+  try {
+    made = await scene.open();
+  } catch (error) {
+    console.error(error);
+    if (mine === live) stage.replaceChildren(el("p", { class: "small", role: "alert" }, document.documentElement.lang === "de" ? "Das Beispiel lädt gerade nicht. Bitte lade die Seite neu." : "This example isn't loading right now. Please reload the page."));
+    return;
+  }
   if (mine !== live) return;
   now = { name, scene, step: 0, ...made };
   $("next").disabled = false;

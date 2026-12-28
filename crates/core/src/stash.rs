@@ -37,6 +37,9 @@ pub struct Kept {
     pub offer: Option<Listed>,
     /// Von der offenen Währungstruhe abgelesen. Nur das verschwindet wieder, wenn der Platz leer ist.
     pub from_tab: bool,
+    /// Selbst gemerkt und erst danach zum Verkauf eingestellt.
+    #[serde(default)]
+    pub by_hand: bool,
     /// Tauschware liegt je Liga in einer eigenen Truhe. Leer: noch unbekannt, zählt überall.
     pub league: String,
 }
@@ -291,12 +294,13 @@ impl Stash {
                     }
                 }
                 Ok(Added::Already) => {
-                    // Neu eingestellt hat dasselbe Item eine neue Kennung.
+                    // Neu eingestellt hat dasselbe Item eine neue Kennung, ein selbst gemerktes noch keine.
                     let wanted = key_of(&text);
-                    let gone = |k: &Kept| k.offer.as_ref().is_some_and(|o| !seen.contains(o.id.as_str()));
+                    let gone = |k: &Kept| k.offer.as_ref().is_none_or(|o| !seen.contains(o.id.as_str()));
                     let same = |k: &Kept, key: &Option<Key>| k.text == text || (key.is_some() && *key == wanted);
                     let mut both = self.items.iter_mut().zip(&keys);
                     if let Some((known, _)) = both.find(|(k, key)| gone(k) && same(k, key)) {
+                        known.by_hand |= known.offer.is_none();
                         known.offer = Some(offer);
                     }
                 }
@@ -306,11 +310,15 @@ impl Stash {
         if complete {
             let account = account.to_lowercase();
             let here = |o: &Listed| o.league == league && o.account == account;
-            self.items.retain(|k| {
-                k.offer
-                    .as_ref()
-                    .is_none_or(|o| !here(o) || seen.contains(o.id.as_str()))
-            });
+            let over = |k: &Kept| {
+                let offer = k.offer.as_ref();
+                offer.is_some_and(|o| here(o) && !seen.contains(o.id.as_str()))
+            };
+            // Selbst Gemerktes bleibt: Vielleicht ist nur das Angebot zurückgezogen.
+            for k in self.items.iter_mut().filter(|k| k.by_hand && over(k)) {
+                k.offer = None;
+            }
+            self.items.retain(|k| !over(k));
         }
         new
     }
@@ -818,6 +826,10 @@ mod tests {
         assert_eq!(key_of(ITEM), key_of(&english));
         assert_eq!((s.sync(&[listed("a")], true, "L", "Ich#1"), s.items().len()), (0, 1));
         assert_eq!(s.find(&english, "A").unwrap().id, 1);
+        // Erst gemerkt, dann eingestellt: Das Angebot gehört dazu. Endet es, bleibt das Item.
+        assert_eq!(s.items()[0].offer.as_ref().unwrap().id, "a");
+        assert_eq!((s.sync(&[], true, "L", "Ich#1"), s.items().len()), (0, 1));
+        assert!(s.items()[0].offer.is_none());
 
         // Neu eingestellt: neue Kennung, dasselbe Item.
         let mut s = Stash::default();

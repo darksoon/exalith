@@ -213,7 +213,7 @@ ${overview ? html`<section class="in words" id="overview" lang="${row.picked ? l
 ${guide.pros || guide.cons ? html`<div class="sides">${points("pros")}${points("cons")}</div>` : ""}${guide.videos ? html`<div class="films">${guide.videos.map((one) => film(one, lang))}</div>` : ""}</section>` : ""}
 ${guide.play ? html`<section class="in words" id="play" lang="${row.picked ? lang : row.lang}"><h2>${t("play", lang)}</h2>${words("play")}</section>` : ""}
 <noscript><p class="in">${t("needScript", lang)}</p></noscript>
-<section class="tree" id="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div><a id="plan" class="quiet">${t("openPlan", lang)}</a></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
+<section class="tree" id="tree"><div class="in bar"><div><h2>${t("tree", lang)}</h2><p id="points"></p></div><div id="phases" class="phases" role="group"></div><a id="plan" class="quiet" hidden>${t("openPlan", lang)}</a></div><div id="stage"></div><p class="in credit">${t("artCredit", lang)}</p></section>
 <section class="in cols2" id="skills"><div><h2>${t("gems", lang)}</h2><div id="gems"></div></div><div><h2>${t("gear", lang)}</h2><div id="gear"></div></div></section>
 ${guide.gear ? html`<section class="in words" id="gearText" lang="${row.picked ? lang : row.lang}"><h2>${t("gearText", lang)}</h2>${words("gear")}</section>` : ""}
 ${guide.stages ? html`<section class="in words" id="stages" lang="${row.picked ? lang : row.lang}"><h2>${t("stages", lang)}</h2>${guide.stages.map((from) => {

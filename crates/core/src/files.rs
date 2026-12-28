@@ -132,11 +132,11 @@ fn aside(path: &Path) -> PathBuf {
 }
 
 pub fn save_json(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
+    // Bis zum Ende gehalten: Zwei Threads, die zugleich speichern, schrieben sonst in dieselbe Datei daneben.
     let blocked = UNTOUCHABLE.lock().unwrap_or_else(PoisonError::into_inner);
     if blocked.iter().any(|p| p == path) {
         return Err(ErrorKind::PermissionDenied.into());
     }
-    drop(blocked);
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
@@ -159,6 +159,25 @@ pub fn save_json(path: &Path, value: &impl Serialize) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saving_from_many_threads_leaves_a_whole_file() {
+        let dir = std::env::temp_dir().join(format!("exalith-zugleich-{}", std::process::id()));
+        let path = dir.join("website.json");
+        std::thread::scope(|s| {
+            for n in 1..=8_usize {
+                let path = &path;
+                s.spawn(move || {
+                    for _ in 0..5 {
+                        save_json(path, &vec![n; n * 400]).unwrap();
+                    }
+                });
+            }
+        });
+        let read: Vec<usize> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(read.len(), read[0] * 400);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn nothing_unreadable_is_ever_overwritten() {

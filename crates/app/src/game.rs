@@ -91,6 +91,10 @@ pub fn copied_item(pressed: Instant) -> Option<String> {
         return None;
     }
     let before = Before::read(clipboard);
+    // Das Lesen kann dauern. Wer inzwischen das Fenster gewechselt hat, bekommt dort kein Strg+C.
+    if !in_front() {
+        return None;
+    }
     let item = copy(clipboard, || WAITING.load(Ordering::Relaxed) > 0);
     // Hat inzwischen jemand anderes kopiert, gehört die Zwischenablage ihm.
     let now = clipboard.get_text().ok().filter(|t| !t.trim().is_empty());

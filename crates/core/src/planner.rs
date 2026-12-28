@@ -203,10 +203,9 @@ fn best_for_slot(
         break;
     }
     // Bei Waffen reicht oft eine einzige starke Zeile, etwa „+Stufen für Angriffe“. Solche hat die
-    // Suche oben nicht dabei. Klappt es nicht, bleibt es bei dem, was da ist.
+    // Suche oben nicht dabei, auch dann nicht, wenn sie gar nichts findet. Klappt es nicht, bleibt es bei dem, was da ist.
     if slot.starts_with("Weapon")
         && let Some(top) = stats.first()
-        && !offers.is_empty()
     {
         let body = query(
             &weights.category,

@@ -1227,7 +1227,7 @@ fn advise(handle: &AppHandle, build: Option<Build>) {
                 }
                 let _ = handle.emit("advisor", ());
             };
-            let result = (|| {
+            let result = calculated(|| {
                 let mut character = Character::with_helpers(build, helpers::affordable(free_memory()))?;
                 let ideas = character.ideas()?;
                 update(&|a| {
@@ -1238,8 +1238,8 @@ fn advise(handle: &AppHandle, build: Option<Build>) {
                     let profile = character.profile()?;
                     update(&|a| a.profile = Some(profile.clone()));
                 }
-                Ok::<(), CheckError>(())
-            })();
+                Ok(())
+            });
             if let Err(e) = &result {
                 tracing::error!("Berater: {e}");
             }
@@ -1348,7 +1348,8 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
                 let _ = handle.emit("advisor", ());
             };
             let mut index = 0;
-            let done = Character::new(build).and_then(|c| {
+            let done = calculated(|| {
+                let c = Character::new(build)?;
                 plan(
                     &c,
                     &market,
@@ -1443,8 +1444,7 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
         let (item, ask) = match job {
             Job::Load(build) => {
                 let app = handle.state::<App>();
-                let loaded = build
-                    .map(|b| guarded(|| Character::new(b)).unwrap_or_else(|| Err(CheckError::Pob("Absturz".into()))));
+                let loaded = build.map(|b| calculated(|| Character::new(b)));
                 let loaded = loaded.transpose();
                 *lock(&app.build_error) = loaded.as_ref().err().map(|e| {
                     tracing::error!("Build: {e}");
@@ -1480,9 +1480,7 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
             continue;
         }
         // Erst die sofortige Antwort aus dem Build, dann mit Preis.
-        let checked = guarded(|| check(&item, character.as_ref(), None, rules, &ask.cancel));
-        // Ein Item, an dem die Rechnung zerbricht, darf die Taste nicht für alle weiteren lahmlegen.
-        let checked = checked.unwrap_or_else(|| Err(CheckError::Pob("Absturz".into())));
+        let checked = calculated(|| check(&item, character.as_ref(), None, rules, &ask.cancel));
         match checked {
             Ok(c) => {
                 ask.answer(handle, CardView::new(&c, lang, true));
@@ -1515,6 +1513,11 @@ fn price(handle: &AppHandle, mut checked: Checked, ask: Ask, rules: Rules, lang:
 /// Ein Item, an dem die Rechnung zerbricht, darf den Thread nicht mitreißen. `None`: sie ist zerbrochen.
 fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
     catch_unwind(AssertUnwindSafe(work)).ok()
+}
+
+/// Zerbricht die Rechnung, ist das ein Fehler wie jeder andere: Wer darauf wartet, erfährt davon.
+fn calculated<T>(work: impl FnOnce() -> Result<T, CheckError>) -> Result<T, CheckError> {
+    guarded(work).unwrap_or_else(|| Err(CheckError::Pob("Absturz".into())))
 }
 
 fn fits_of(kept: &Kept, character: &Character) -> Vec<Fit> {
@@ -2020,6 +2023,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::usable;
+
+    #[test]
+    fn a_broken_calculation_is_an_error() {
+        assert!(super::calculated(|| Ok(())).is_ok());
+        let broken = super::calculated::<()>(|| panic!("zerbrochen"));
+        assert!(matches!(broken, Err(super::CheckError::Pob(_))));
+    }
 
     #[test]
     fn keys_that_would_break_typing_or_copying_are_refused() {

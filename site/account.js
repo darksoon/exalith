@@ -39,7 +39,7 @@ const button = (text, work, kind = "plainlink") => {
 async function signIn() {
   const { url } = await call("POST", "/api/login/steam", { body: { lang: document.documentElement.lang } });
   // Nur dorthin, egal was die Antwort sagt.
-  if (!url.startsWith("https://steamcommunity.com/openid/login?")) throw new Error("steam");
+  if (!url.startsWith("https://steamcommunity.com/openid/login?")) throw new Error(pick("Die Anmeldung bei Steam geht gerade nicht. Bitte versuch es später noch einmal.", "Signing in with Steam isn't working right now. Please try again later."));
   location.href = url;
 }
 

@@ -201,7 +201,7 @@ impl<'a> Hour<'a> {
         let ex_per_div = per(&div)
             .filter(|(ex, _)| *ex >= MIN_VOLUME)
             .map(|(ex, div)| ex / div)?;
-        let ex_per_chaos = per(&chaos).map(|(ex, c)| ex / c);
+        let ex_per_chaos = per(&chaos).filter(|(ex, _)| *ex >= MIN_VOLUME).map(|(ex, c)| ex / c);
         let mut coins = vec![(ex, 1.0), (div, ex_per_div)];
         coins.extend(ex_per_chaos.map(|r| (chaos, r)));
         Some(Self { traded, coins })
