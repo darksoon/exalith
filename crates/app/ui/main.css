@@ -215,7 +215,7 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 .kept details ul { list-style: none; padding: 6px 0 0; }
 .kept .close { background: none; border: 0; font-size: 22px; line-height: 1; padding: 4px 9px; border-radius: 6px; color: var(--muted); }
 .kept .close:hover { background: var(--raised); color: var(--text); }
-@media (max-width: 900px) { .top { flex-wrap: wrap; gap: 8px 18px; } nav { order: 3; flex: 1 0 100%; overflow-x: auto; } #build-chip { margin-left: auto; } }
+@media (max-width: 1040px) { .top { flex-wrap: wrap; gap: 8px 18px; } nav { order: 3; flex: 1 0 100%; overflow-x: auto; } #build-chip { margin-left: auto; } }
 @media (max-width: 760px) { .kept { grid-template-columns: 1fr auto; } .kept .rating, .kept .worth { grid-column: 1 / -1; } .kept .close { grid-row: 1; grid-column: 2; } .drop { grid-template-columns: 1fr; } }
 .worth .sell { margin-top: 6px; color: var(--text); }
 .worth .sell b { color: var(--ember); }
@@ -234,3 +234,24 @@ kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; c
 @media (max-width: 760px) { .atlasgrid { grid-template-columns: minmax(0, 1fr); } .atlasside { position: static; order: -1; } }
 #build-chip { white-space: nowrap; }
 #build-form:not([hidden]) { margin-bottom: 26px; }
+
+#filter:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+#filter-form { display: grid; gap: 16px; }
+#filter-form h2 { font: 700 20px/1.2 "Cinzel", "Cinzel Ersatz", serif; margin-bottom: 6px; }
+#filter-form .unit { width: 200px; }
+#filter-status:empty { display: none; }
+.ground { background: radial-gradient(circle at 50% 35%, #3a322a, #1b1613 75%); border: 1px solid var(--line); border-radius: 12px; padding: 18px; position: sticky; top: 12px; }
+.ground h3 { font-size: 16px; font-weight: 600; text-align: center; color: var(--muted); margin-bottom: 14px; }
+.ground ul { list-style: none; padding: 0; display: grid; gap: 9px; justify-items: center; }
+.ground b { display: block; font-weight: 600; line-height: 1.2; padding: 4px 12px; border-width: 2px; border-style: solid; text-align: center; }
+/* Dieselben Farben wie in crates/core/src/filter.rs, ein Test vergleicht sie. */
+.drop-dream { color: rgb(255 255 255); border-color: rgb(255 255 255); background: rgb(255 0 144); font-size: 19px; }
+.drop-jackpot { color: rgb(200 0 0); border-color: rgb(255 0 0); background: rgb(255 255 255); font-size: 19px; }
+.drop-high { color: rgb(255 255 255); border-color: rgb(255 255 255); background: rgb(214 32 20); font-size: 19px; }
+.drop-good { color: rgb(0 0 0); border-color: rgb(0 0 0); background: rgb(255 128 32); font-size: 19px; }
+.drop-plain { color: rgb(0 0 0); border-color: rgb(0 0 0); background: rgb(255 204 92); font-size: 19px; }
+.drop-money { color: rgb(255 204 92); border-color: rgb(255 204 92); background: rgb(48 32 8); font-size: 17px; }
+.drop-gold { color: rgb(255 215 90); border-color: rgb(120 100 40); background: rgb(20 18 0); font-size: 15px; }
+.drop-yours { color: rgb(0 0 0); border-color: rgb(255 255 255); background: rgb(0 210 255); font-size: 19px; }
+.drop-map { color: rgb(255 255 255); border-color: rgb(255 255 255); background: rgb(124 48 214); font-size: 19px; }
+@media (max-width: 760px) { #filter:not([hidden]) { grid-template-columns: minmax(0, 1fr); } .ground { position: static; } }

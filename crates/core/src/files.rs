@@ -53,6 +53,31 @@ fn libraries(vdf: &str) -> impl Iterator<Item = PathBuf> {
     })
 }
 
+/// Der Ordner, in dem das Spiel Einstellungen, Guides und Lootfilter sucht. Nur, wenn es ihn schon gibt.
+pub fn game_dir() -> Option<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    if cfg!(windows) {
+        found.extend(documents());
+    } else {
+        // Unter Proton hat jedes Spiel seinen eigenen Windows-Ordner, und Spiele außerhalb von
+        // Steam bekommen dort eine zufällige Nummer.
+        for library in steam_libraries() {
+            let prefixes = std::fs::read_dir(library.join("steamapps/compatdata"));
+            found.extend(
+                prefixes
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .map(|p| p.path().join("pfx/drive_c/users/steamuser/Documents")),
+            );
+        }
+    }
+    found
+        .into_iter()
+        .map(|d| d.join("My Games/Path of Exile 2"))
+        .find(|p| p.is_dir())
+}
+
 /// Wo Path of Building seine Builds ablegt.
 fn builds_dir() -> Option<PathBuf> {
     default_builds_dir().or_else(|| {

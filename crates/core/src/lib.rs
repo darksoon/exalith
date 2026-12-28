@@ -14,6 +14,7 @@
 //! * [`waystone`]: was eine Karte mit dem Build macht
 //! * [`compare`]: der eigene Build neben einem fremden
 //! * [`guide`]: was ein Guide als Nächstes vorsieht
+//! * [`filter`]: ein Lootfilter nach Börsenkursen und Build
 //! * [`stash`]: gemerkte Items und wann sie etwas bringen
 //! * [`tab`]: die Währungstruhe vom Bildschirm ablesen
 //! * [`site`]: die Kiste im eigenen Konto auf der Website
@@ -27,6 +28,7 @@ pub mod catalog;
 pub mod check;
 pub mod compare;
 pub mod files;
+pub mod filter;
 pub mod guide;
 pub mod helpers;
 pub mod listing;

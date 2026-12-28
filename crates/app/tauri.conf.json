@@ -79,6 +79,7 @@
       "../../vendor/valtrix/LICENSE": "licenses/Valtrix.txt",
       "../../vendor/valtrix/crates/valtrix-pobcalc/assets/LICENSE-PathOfBuilding.md": "licenses/PathOfBuilding.md",
       "../../vendor/valtrix/tests/fixtures/items/ee2/LICENSE-EE2": "licenses/ExiledExchange2.txt",
+      "../core/data/NeverSink-LICENSE.txt": "licenses/NeverSink.txt",
       "licenses/poe2pricer.txt": "licenses/poe2pricer.txt",
       "licenses/Rust.txt": "licenses/Rust.txt",
       "../../vendor/luajit-src/LICENSE": "licenses/luajit-src.txt",

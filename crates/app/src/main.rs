@@ -23,6 +23,7 @@ use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
 use exalith_core::check::{Character, CheckError, Checked, Market, MarketError, TreeFit, check};
 use exalith_core::compare::compare;
 use exalith_core::files;
+use exalith_core::filter;
 use exalith_core::guide::{Ahead, Guide, Stages, planner_dir};
 use exalith_core::helpers;
 use exalith_core::listing::Offer;
@@ -321,6 +322,9 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
     if !(settings.worth_selling_ex.is_finite() && settings.worth_selling_ex >= 0.0) {
         settings.worth_selling_ex = Settings::default().worth_selling_ex;
     }
+    if !(settings.filter_least.is_finite() && settings.filter_least > 0.0) {
+        settings.filter_least = Settings::default().filter_least;
+    }
     settings.league = settings.league.trim().to_owned();
     let old = lock(&app.settings).clone();
     let keys = |s: &Settings| (s.hotkey.clone(), s.advisor_key.clone(), s.keep_key.clone());
@@ -544,6 +548,54 @@ fn guide_to_game(app: State<'_, App>) -> Result<String, String> {
         .ok_or_else(|| std::io::ErrorKind::NotFound.into())
         .and_then(|dir| stages.install(&dir));
     text::guide_installed(done, lock(&app.settings).lang)
+}
+
+/// Wann der eigene Lootfilter zuletzt geschrieben wurde, in Sekunden seit 1970.
+#[tauri::command(async)]
+fn filter_written() -> Option<u64> {
+    let since = filter::written()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    Some(since.as_secs())
+}
+
+#[tauri::command(async)]
+fn make_filter(app: State<'_, App>) -> Result<String, String> {
+    let lang = lock(&app.settings).lang;
+    text::filter_installed(write_filter(&app), lang)
+}
+
+fn write_filter(app: &App) -> Result<PathBuf, filter::FilterError> {
+    let wish = lock(&app.settings).filter();
+    let league = lock(&app.market).league.clone();
+    let build = lock(&app.build).clone();
+    filter::install(&league, build.as_ref(), wish)
+}
+
+/// So alt darf der Lootfilter werden, bevor er neue Kurse bekommt.
+const FILTER_HOURS: u64 = 6;
+
+/// Frischt einen vorhandenen Filter auf. Von selbst legt die App nie einen an.
+fn refresh_filter(handle: &AppHandle) {
+    let app = handle.state::<App>();
+    loop {
+        // Auch vor dem ersten Mal: Liga und Build müssen erst geladen sein.
+        std::thread::sleep(Duration::from_secs(120));
+        let old = filter::written()
+            .and_then(|at| at.elapsed().ok())
+            .is_some_and(|age| age.as_secs() >= FILTER_HOURS * 3600);
+        if !old || !lock(&app.settings).filter_fresh || !lock(&app.catalog).complete() {
+            continue;
+        }
+        match guarded(|| write_filter(&app)) {
+            Some(Ok(_)) => {
+                let _ = handle.emit_to("main", "filter", ());
+            }
+            Some(Err(e)) => {
+                tracing::warn!("Lootfilter: {e}");
+                std::thread::sleep(Duration::from_secs(1800));
+            }
+            None => return,
+        }
+    }
 }
 
 /// Die Kiste, das Nützlichste zuerst.
@@ -1797,6 +1849,8 @@ fn main() {
             load_guide,
             choose_stage,
             guide_to_game,
+            filter_written,
+            make_filter,
             stash,
             keep_item,
             price_stash,
@@ -1895,6 +1949,10 @@ fn main() {
             std::thread::Builder::new()
                 .name("katalog".into())
                 .spawn(move || load_catalog(&for_catalog))?;
+            let for_filter = handle.clone();
+            std::thread::Builder::new()
+                .name("lootfilter".into())
+                .spawn(move || refresh_filter(&for_filter))?;
             // Ohne Infobereich (manche Linux-Desktops) läuft die App trotzdem.
             if let Err(e) = tray(&handle) {
                 tracing::warn!("Infobereich: {e}");

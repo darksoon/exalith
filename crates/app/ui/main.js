@@ -2,13 +2,14 @@ import { setLang, t } from "./i18n.js";
 import { drawMarket, resetRatings } from "./market.js";
 import { character, comparison, offerButton } from "./advice.js";
 import { atlasPanel, onAtlas } from "./atlas.js";
+import { drawFilter } from "./filter.js";
 import { drawGuide } from "./guide.js";
 import { card, el, goes, reasons } from "./render.js";
 import { drawStash } from "./stash.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
-const tabs = ["upgrades", "character", "guide", "atlas", "test", "market", "settings"];
+const tabs = ["upgrades", "character", "guide", "atlas", "filter", "test", "market", "settings"];
 let state;
 let planning = false;
 let picks = [];
@@ -65,6 +66,7 @@ function draw(next) {
   $("log-state").textContent = state.log === "off" ? "" : t(state.log === "missing" ? "logMissing" : "logReading");
   $("log-state").classList.toggle("error", state.log === "missing");
   $("test-hint").textContent = t("testHint", { hotkey: s.hotkey });
+  drawFilter(state, save);
   drawStash(state);
   if (!$("update-go").hidden) drawUpdate();
   $("version").textContent = `Exalith ${state.version}`;

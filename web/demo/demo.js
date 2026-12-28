@@ -16,7 +16,7 @@
 
   async function overview() {
     const { overview: made } = await data();
-    settings = { keep_key: "F7", read_tab: true, ...made.settings, ...settings };
+    settings = { keep_key: "F7", read_tab: true, filter_least: 2, filter_gear: "few", filter_fresh: true, ...made.settings, ...settings };
     return { ...made, settings, hotkey_error: null, advisor_key_error: null, keep_key_error: null, build_error: null };
   }
   const has = (text, typed) => typed.toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
@@ -82,6 +82,10 @@
     guide: async () => null,
     async load_guide() {
       throw say("Das geht in der App: Hier ist nur ein fester Build geladen.", "This works in the app: this demo only comes with one fixed build.");
+    },
+    filter_written: async () => null,
+    async make_filter() {
+      throw say("Den Filter schreibt nur die App: Sie legt ihn direkt in dein Spiel.", "Only the app writes the filter: it puts it straight into your game.");
     },
     pause_keys: async () => {},
     stash: async () => ({ items: [], total: null, total_note: "", waiting: 0, pricing: false, problem: null, site: { connected: false, sent: null, problem: null } }),

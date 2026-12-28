@@ -611,31 +611,9 @@ fn start(class: &str) -> Option<&'static Node> {
     starts.find(|n| tree.name(n) == name)
 }
 
-const PLANNER: &str = "My Games/Path of Exile 2/BuildPlanner";
-
 /// Der Ordner, aus dem das Spiel Guides liest. Nur, wenn es den Ordner des Spiels schon gibt.
 pub fn planner_dir() -> Option<PathBuf> {
-    let mut documents: Vec<PathBuf> = Vec::new();
-    if cfg!(windows) {
-        documents.extend(crate::files::documents());
-    } else {
-        // Unter Proton hat jedes Spiel seinen eigenen Windows-Ordner, und Spiele außerhalb von
-        // Steam bekommen dort eine zufällige Nummer.
-        for library in crate::files::steam_libraries() {
-            let prefixes = std::fs::read_dir(library.join("steamapps/compatdata"));
-            documents.extend(
-                prefixes
-                    .into_iter()
-                    .flatten()
-                    .flatten()
-                    .map(|p| p.path().join("pfx/drive_c/users/steamuser/Documents")),
-            );
-        }
-    }
-    documents
-        .into_iter()
-        .map(|d| d.join(PLANNER))
-        .find(|p| p.parent().is_some_and(Path::is_dir))
+    Some(crate::files::game_dir()?.join("BuildPlanner"))
 }
 
 /// Legt die Datei unverändert in den Ordner des Spiels. Eigener Name, damit nichts Fremdes überschrieben wird.

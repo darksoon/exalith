@@ -16,6 +16,7 @@
     <button role="tab" id="tab-character" aria-controls="character" aria-selected="false" data-t="character"></button>
     <button role="tab" id="tab-guide" aria-controls="guide" aria-selected="false" data-t="guide"></button>
     <button role="tab" id="tab-atlas" aria-controls="atlas" aria-selected="false" data-t="atlas"></button>
+    <button role="tab" id="tab-filter" aria-controls="filter" aria-selected="false" data-t="filter"></button>
     <button role="tab" id="tab-test" aria-controls="test" aria-selected="false" data-t="test"></button>
     <button role="tab" id="tab-market" aria-controls="market" aria-selected="false" data-t="market"></button>
     <button role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" data-t="settings"></button>
@@ -147,6 +148,47 @@
     </div>
     <ol id="market-list" class="picks"></ol>
     <button id="market-more" class="quiet" type="button" data-t="marketMore" hidden></button>
+  </section>
+
+  <section id="filter" role="tabpanel" aria-labelledby="tab-filter" hidden>
+    <form id="filter-form">
+      <div>
+        <h2 data-t="filterTitle"></h2>
+        <p class="hint" data-t="filterHint"></p>
+      </div>
+      <div class="field">
+        <label for="filter-least" data-t="filterLeast"></label>
+        <span class="unit"><input id="filter-least" type="number" min="0.01" max="100000" step="any" required><span>Exalted</span></span>
+        <p class="hint" data-t="filterLeastHint"></p>
+      </div>
+      <div class="field">
+        <label for="filter-gear" data-t="filterGear"></label>
+        <select id="filter-gear"><option value="few" data-t="filterFew"></option><option value="more" data-t="filterMore"></option></select>
+        <p id="filter-build" class="hint"></p>
+      </div>
+      <div class="field">
+        <label class="switch"><input id="filter-fresh" type="checkbox"> <span data-t="filterFresh"></span></label>
+        <p class="hint" data-t="filterFreshHint"></p>
+      </div>
+      <div class="row"><button id="filter-go" class="primary big"></button></div>
+      <p id="filter-status" class="hint" role="status"></p>
+      <p id="filter-how" class="hint" data-t="filterHow" hidden></p>
+      <p class="hint" data-t="filterCredit"></p>
+    </form>
+    <div id="filter-looks" class="ground">
+      <h3 data-t="filterLooks"></h3>
+      <ul>
+        <li><b class="drop-dream" data-t="dropDream"></b></li>
+        <li><b class="drop-jackpot" data-t="dropJackpot"></b></li>
+        <li><b class="drop-high" data-t="dropHigh"></b></li>
+        <li><b class="drop-good" data-t="dropGood"></b></li>
+        <li><b class="drop-plain" data-t="dropPlain"></b></li>
+        <li><b class="drop-money" data-t="dropMoney"></b></li>
+        <li><b class="drop-gold" data-t="dropGold"></b></li>
+        <li><b class="drop-yours" data-t="dropYours"></b></li>
+        <li><b class="drop-map" data-t="dropMap"></b></li>
+      </ul>
+    </div>
   </section>
 
   <section id="test" role="tabpanel" aria-labelledby="tab-test" hidden>

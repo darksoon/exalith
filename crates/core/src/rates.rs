@@ -53,6 +53,31 @@ fn metadata(c: Currency) -> &'static str {
 
 /// Lädt die letzte volle Stunde. Die Antwort ist rund 4 MB groß: höchstens einmal je Stunde aufrufen.
 pub fn fetch(league: &str) -> Result<Exchange, RatesError> {
+    let load = loader()?;
+    newest(league, load)
+}
+
+/// Mehrere Stunden zusammen: mehr Waren haben einen Kurs, und einzelne Käufe zählen weniger.
+pub fn fetch_hours(league: &str, hours: u64) -> Result<Exchange, RatesError> {
+    let load = loader()?;
+    let mut last = RatesError::League(league.to_owned());
+    let mut digests: Vec<Digest> = Vec::new();
+    for back in 1..=hours {
+        match load(back).and_then(|text| serde_json::from_str(&text).map_err(|e| RatesError::Format(e.to_string()))) {
+            Ok(digest) => digests.push(digest),
+            Err(e) => last = e,
+        }
+    }
+    let hours: Vec<Hour> = digests.iter().filter_map(|d| Hour::new(d, league)).collect();
+    if hours.is_empty() {
+        Err(last)
+    } else {
+        Ok(together(&hours))
+    }
+}
+
+/// Lädt eine der letzten Stunden, 1 ist die jüngste volle.
+fn loader() -> Result<impl Fn(u64) -> Result<String, RatesError>, RatesError> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| RatesError::Format(e.to_string()))?
@@ -62,7 +87,7 @@ pub fn fetch(league: &str) -> Result<Exchange, RatesError> {
         .user_agent(crate::USER_AGENT)
         .build()
         .into();
-    newest(league, |back| {
+    Ok(move |back| {
         agent
             .get(format!("{URL}/{}", (now / 3600 - back) * 3600))
             .call()
@@ -120,6 +145,11 @@ impl Exchange {
     pub fn each(&self, name: &str) -> Option<f64> {
         self.goods.get(name).copied()
     }
+
+    /// Alle Waren mit Kurs.
+    pub fn all(&self) -> impl Iterator<Item = (&'static str, f64)> {
+        self.goods.iter().map(|(name, each)| (*name, *each))
+    }
 }
 
 /// Der Kurs, zu dem das mittlere Stück den Besitzer wechselte. Nach Stück und nicht nach Geld, sonst
@@ -139,42 +169,59 @@ fn middle(mut markets: Vec<(f64, f64)>) -> Option<f64> {
 
 pub fn parse(json: &str, league: &str) -> Result<Exchange, RatesError> {
     let digest: Digest = serde_json::from_str(json).map_err(|e| RatesError::Format(e.to_string()))?;
-    let mut traded: HashMap<(&str, &str), (f64, f64)> = HashMap::new();
-    for m in digest.markets.iter().filter(|m| m.league == league) {
-        let [a, b] = &m.market_pair[..] else { continue };
-        let volume = |id: &str| m.volume_traded.get(id).copied().filter(|v| *v > 0.0);
-        if let (Some(va), Some(vb)) = (volume(a), volume(b)) {
-            traded.insert((a, b), (va, vb));
-            traded.insert((b, a), (vb, va));
+    let hour = Hour::new(&digest, league).ok_or_else(|| RatesError::League(league.to_owned()))?;
+    Ok(together(&[hour]))
+}
+
+fn id(c: Currency) -> String {
+    format!("Metadata/Items/Currency/{}", metadata(c))
+}
+
+/// Was in einer Stunde in einer Liga gehandelt wurde.
+struct Hour<'a> {
+    traded: HashMap<(&'a str, &'a str), (f64, f64)>,
+    /// Womit bezahlt wird und was es in Exalted wert ist.
+    coins: Vec<(String, f64)>,
+}
+
+impl<'a> Hour<'a> {
+    fn new(digest: &'a Digest, league: &str) -> Option<Self> {
+        let mut traded: HashMap<(&str, &str), (f64, f64)> = HashMap::new();
+        for m in digest.markets.iter().filter(|m| m.league == league) {
+            let [a, b] = &m.market_pair[..] else { continue };
+            let volume = |id: &str| m.volume_traded.get(id).copied().filter(|v| *v > 0.0);
+            if let (Some(va), Some(vb)) = (volume(a), volume(b)) {
+                traded.insert((a, b), (va, vb));
+                traded.insert((b, a), (vb, va));
+            }
         }
+        let [ex, div, chaos] = [Currency::Exalted, Currency::Divine, Currency::Chaos].map(id);
+        // Gehandelte Menge gegen gehandelte Menge: der Durchschnittskurs, unempfindlich gegen Lockangebote.
+        let per = |coin: &str| traded.get(&(ex.as_str(), coin)).copied();
+        let ex_per_div = per(&div)
+            .filter(|(ex, _)| *ex >= MIN_VOLUME)
+            .map(|(ex, div)| ex / div)?;
+        let ex_per_chaos = per(&chaos).map(|(ex, c)| ex / c);
+        let mut coins = vec![(ex, 1.0), (div, ex_per_div)];
+        coins.extend(ex_per_chaos.map(|r| (chaos, r)));
+        Some(Self { traded, coins })
     }
-    let id = |c| format!("Metadata/Items/Currency/{}", metadata(c));
-    let [ex, div, chaos] = [Currency::Exalted, Currency::Divine, Currency::Chaos].map(id);
-    let volume = |a: &str, b: &str| traded.get(&(a, b)).copied();
-    // Gehandelte Menge gegen gehandelte Menge: der Durchschnittskurs, unempfindlich gegen Lockangebote.
-    let ex_per_div = volume(&ex, &div)
-        .filter(|(ex, _)| *ex >= MIN_VOLUME)
-        .map(|(ex, div)| ex / div)
-        .ok_or_else(|| RatesError::League(league.to_owned()))?;
-    let ex_per_chaos = volume(&ex, &chaos).map(|(ex, c)| ex / c);
+
+    /// Gegenwert in Exalted und Stück, je Münze.
+    fn markets(&self, good: &str) -> impl Iterator<Item = (f64, f64)> {
+        self.coins.iter().filter_map(move |(coin, worth)| {
+            let (coins, pieces) = *self.traded.get(&(coin.as_str(), good))?;
+            (coins >= MIN_COINS || pieces <= coins).then_some((coins * worth, pieces))
+        })
+    }
+}
+
+/// Die jüngste Stunde zuerst: sie bestimmt den Kurs der Münzen.
+fn together(hours: &[Hour]) -> Exchange {
     let each = |good: &str| {
-        let through = |via: &str, ex_per_via: f64| {
-            volume(via, good)
-                .filter(|(coins, pieces)| *coins >= MIN_COINS || pieces <= coins)
-                .map(|(coins, pieces)| (coins * ex_per_via, pieces))
-        };
-        if good == ex {
-            return Some(1.0);
-        }
-        if good == div {
-            return Some(ex_per_div);
-        }
-        let markets = [
-            through(&ex, 1.0),
-            through(&div, ex_per_div),
-            ex_per_chaos.and_then(|r| through(&chaos, r)),
-        ];
-        middle(markets.into_iter().flatten().collect())
+        let coin = hours.first()?.coins.iter().take(2).find(|(coin, _)| coin == good);
+        coin.map(|(_, worth)| *worth)
+            .or_else(|| middle(hours.iter().flat_map(|h| h.markets(good)).collect()))
     };
 
     let mut ex_per_unit = [0.0; 11];
@@ -186,7 +233,7 @@ pub fn parse(json: &str, league: &str) -> Result<Exchange, RatesError> {
         is_demo: false,
     };
     let goods = GOODS.iter().filter_map(|[id, name, _]| Some((*name, each(id)?)));
-    Ok(Exchange::new(rates, goods.collect()))
+    Exchange::new(rates, goods.collect())
 }
 
 #[cfg(test)]
@@ -241,6 +288,28 @@ mod tests {
         let all = parse(&json, "L").unwrap();
         assert_eq!(all.each("Lesser Glacial Rune"), None);
         assert_eq!(all.each("Lesser Desert Rune"), Some(0.5));
+    }
+
+    #[test]
+    fn more_hours_give_more_rates() {
+        let read = |markets: serde_json::Value| -> Digest {
+            serde_json::from_value(serde_json::json!({ "markets": markets })).unwrap()
+        };
+        let digests = [
+            read(serde_json::json!([
+                market(EX, 400.0, DIV, 1.0),
+                market(RUNE, 6.0, EX, 12.0)
+            ])),
+            read(serde_json::json!([
+                market(EX, 300.0, DIV, 1.0),
+                market(RUNE, 5.0, EX, 10.0)
+            ])),
+        ];
+        let hours: Vec<Hour> = digests.iter().filter_map(|d| Hour::new(d, "L")).collect();
+        assert_eq!(together(&hours[..1]).each("Lesser Desert Rune"), None);
+        let all = together(&hours);
+        assert_eq!(all.each("Lesser Desert Rune"), Some(2.0));
+        assert_eq!(all.each("Divine Orb"), Some(400.0), "die jüngste Stunde");
     }
 
     #[test]

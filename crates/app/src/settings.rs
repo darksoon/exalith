@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use exalith_core::files::{load_json, save_json};
+use exalith_core::filter::{Gear, Wish};
 use exalith_core::planner::Budget;
 use exalith_core::text::Lang;
 use exalith_core::verdict::{Goal, Phase, Rules};
@@ -33,6 +34,11 @@ pub struct Settings {
     pub read_log: bool,
     /// Leer: selbst suchen.
     pub log_path: String,
+    /// Lootfilter: billigere Waren verschwinden, in Exalted.
+    pub filter_least: f64,
+    pub filter_gear: Gear,
+    /// Den Filter mit neuen Kursen neu schreiben, solange die App läuft.
+    pub filter_fresh: bool,
     /// Beim Start auf GitHub nach einer neuen Version sehen.
     pub find_updates: bool,
     /// Eigenes Konto auf der Handelsseite, `Name#1234`, für die eigenen Angebote.
@@ -66,6 +72,9 @@ impl Default for Settings {
             in_person: false,
             read_log: false,
             log_path: String::new(),
+            filter_least: 2.0,
+            filter_gear: Gear::default(),
+            filter_fresh: true,
             find_updates: true,
             account: String::new(),
             build: None,
@@ -89,6 +98,14 @@ impl Settings {
     pub fn budget(&self) -> Budget {
         self.budget_exalted
             .map_or(Budget::Divine(self.budget_divine), Budget::Exalted)
+    }
+
+    pub fn filter(&self) -> Wish {
+        Wish {
+            least: self.filter_least,
+            gear: self.filter_gear,
+            lang: self.lang,
+        }
     }
 
     pub fn load(path: &Path) -> Self {

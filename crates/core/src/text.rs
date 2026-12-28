@@ -13,6 +13,7 @@ use crate::advice::{Action, HitKind, Step, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::compare::Todo;
+use crate::filter::FilterError;
 use crate::guide::{Ahead, GearGap, Goal, SkillGap};
 use crate::planner::Budget;
 use crate::site::SiteError;
@@ -1062,6 +1063,23 @@ pub fn guide_installed(done: std::io::Result<usize>, lang: Lang) -> Result<Strin
         )),
         (Err(e), Lang::De) => Err(format!("Das Ablegen hat nicht geklappt: {e}")),
         (Err(e), Lang::En) => Err(format!("Couldn't place the file: {e}")),
+    }
+}
+
+pub fn filter_installed<T>(done: Result<T, FilterError>, lang: Lang) -> Result<String, String> {
+    match (done, lang) {
+        (Ok(_), Lang::De) => Ok("Der Filter „Exalith“ liegt im Spiel.".to_owned()),
+        (Ok(_), Lang::En) => Ok("The filter “Exalith” is in the game.".to_owned()),
+        (Err(FilterError::NoGame), _) => Err(lang.pick(
+            "Den Ordner des Spiels finde ich nicht. Starte Path of Exile 2 einmal und versuch es dann noch mal.",
+            "I can't find the game's folder. Start Path of Exile 2 once, then try again.",
+        )),
+        (Err(FilterError::Rates(_)), _) => Err(lang.pick(
+            "Gerade gibt es keine Kurse von der Währungsbörse. Dein bisheriger Filter bleibt, wie er ist.",
+            "There are no currency exchange rates right now. Your current filter stays as it is.",
+        )),
+        (Err(FilterError::Write(e)), Lang::De) => Err(format!("Das Ablegen hat nicht geklappt: {e}")),
+        (Err(FilterError::Write(e)), Lang::En) => Err(format!("Couldn't place the file: {e}")),
     }
 }
 

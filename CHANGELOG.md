@@ -1,13 +1,29 @@
 # Changelog
 
-## Noch nicht veröffentlicht
+## 0.1.14 (Beta)
 
 ### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.14_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.14_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.14_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Lootfilter: Exalith baut dir einen Filter mit den aktuellen Kursen der Währungsbörse und legt ihn direkt ins Spiel. Du wählst, ab welchem Preis etwas angezeigt wird. Göttliche und der Spiegel leuchten pink, seltene Waffen und Rüstung für deinen Build hellblau. Solange Exalith läuft, hält es die Kurse aktuell. Die Grundlage ist der freie Filter von NeverSink.
 
 **Behoben**
 - Ein einzelner überteuerter Kauf an der Währungsbörse bestimmt nicht mehr den Preis. Die Hoheitliche Scherbe stand deshalb mit 70 Exalted in der Kiste. Wird etwas kaum gehandelt, steht dort lieber kein Preis.
 
 ### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.14_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.14_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.14_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Loot filter: Exalith builds you a filter from current currency exchange rates and puts it straight in the game. You choose the price from which things are shown. Divine Orbs and the Mirror glow pink, rare weapons and armour for your build bright blue. While Exalith is running, it keeps the rates up to date. It is based on NeverSink's free filter.
 
 **Fixed**
 - A single overpriced purchase on the currency exchange no longer sets the price. Because of this a Regal Shard showed up at 70 Exalted. If something is hardly traded, there is no price instead of a wrong one.
