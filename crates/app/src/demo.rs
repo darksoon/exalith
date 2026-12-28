@@ -7,7 +7,7 @@ use std::time::Duration;
 use exalith_core::build;
 use exalith_core::catalog::{self, Catalog};
 use exalith_core::check::{Character, CheckError, Checked, Market, MarketError, check};
-use exalith_core::planner::{SLOTS, plan};
+use exalith_core::planner::{Budget, SLOTS, plan};
 use exalith_core::search::{self, Find, Wanted};
 use exalith_core::text::{self, Lang};
 use exalith_core::verdict::{Goal, Phase, Rules, judge};
@@ -100,7 +100,17 @@ fn run() {
         // Jeder Platz einzeln: nach einer Bremse geht es dort weiter, wo es aufhörte.
         let mut found = Vec::new();
         for slot in SLOTS {
-            let made = patient(|| plan(&character, &market, rules(goal), BUDGET, &[slot], &cancel, |_| {}));
+            let made = patient(|| {
+                plan(
+                    &character,
+                    &market,
+                    rules(goal),
+                    Budget::Divine(BUDGET),
+                    &[slot],
+                    &cancel,
+                    |_| {},
+                )
+            });
             found.extend(made.suggestions);
         }
         found.sort_by(|a, b| b.score_per_divine.total_cmp(&a.score_per_divine));

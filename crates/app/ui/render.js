@@ -43,7 +43,7 @@ function worth(view) {
   const side = el("div", { className: "sum" });
   if (price) {
     side.append(el("p", { className: "label", textContent: t(price.single ? "valued" : "quick") }), el("p", { className: "big" }, coins(price.quick, true)));
-    if (!price.single) side.append(el("p", { className: "wait" }, `${t("patient")} `, coins(price.patient)));
+    if (!price.single) side.append(el("p", { className: "wait" }, `${t("patient")} `, coins(price.patient, true)));
   } else {
     side.append(el("p", { className: "problem", textContent: t("noPrice") }));
   }
@@ -57,13 +57,25 @@ function asks(list) {
     el("ul", {}, ...list.map((a) => el("li", {}, coins(a.price, true), el("span", { textContent: a.alike == null ? "" : t("alike", { n: a.alike }) }), el("time", { textContent: a.since })))));
 }
 
+/** Ein Knopf, der den Browser öffnet. Geht das nicht, sagt er es. */
+export function goes(button, open) {
+  button.onclick = async () => {
+    const label = button.textContent;
+    try {
+      await open();
+    } catch {
+      button.textContent = t("openFailed");
+      setTimeout(() => { button.textContent = label; }, 4000);
+    }
+  };
+}
+
 /** Woher der Preis kommt, und der Weg dorthin. */
 function source(view, onClose) {
   const parts = [view.offers ? t("fromOffers", { n: view.offers }) : "", view.price?.rough ? t("roughShort") : ""].filter(Boolean);
   if (!parts.length && !view.url) return null;
-  const open = view.url && el("button", { className: "offers", type: "button", textContent: t("seeOffers"), onclick: () => {
-    window.__TAURI__.core.invoke("open_trade", { url: view.url }).then(() => onClose?.(), () => {});
-  } });
+  const open = view.url && el("button", { className: "offers", type: "button", textContent: t("seeOffers") });
+  if (open) goes(open, () => window.__TAURI__.core.invoke("open_trade", { url: view.url }).then(() => onClose?.()));
   return el("footer", {}, el("p", { textContent: parts.join(" · ") }), open || null);
 }
 

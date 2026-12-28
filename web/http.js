@@ -50,8 +50,10 @@ export const reader = (env) => (env.JURISDICTION ? env.READER.jurisdiction(env.J
 export const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, "-").replace(/\//g, "_");
 export const hash = async (key) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-export const line = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max);
-export const prose = (value, max) => String(value ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
+// Nur Text und Zahlen zählen. Objekte und Listen würden sonst als „[object Object]“ gespeichert.
+const written = (value) => (["string", "number"].includes(typeof value) ? String(value) : "");
+export const line = (value, max) => written(value).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").trim().slice(0, max);
+export const prose = (value, max) => written(value).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 
 // Bei IPv6 hat jeder Anschluss Milliarden Adressen, gezählt wird deshalb das /64-Netz. "::" steht für ausgelassene Nullen.
 export function network(ip) {

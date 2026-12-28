@@ -10,11 +10,13 @@
   const say = (de, en) => (settings.lang === "de" ? de : en);
   let run = 0;
   const shop = { found: [], searching: null, done: false, problem: null };
-  const shown = () => ({ ...shop, found: [...shop.found].sort((a, b) => b.value - a.value).slice(0, 3), budget: `${settings.budget_divine ?? 1} Divine` });
+  const shown = () => ({ ...shop, found: [...shop.found].sort((a, b) => b.value - a.value).slice(0, 3), budget: settings.budget_exalted ? `${settings.budget_exalted} Exalted` : `${settings.budget_divine ?? 1} Divine` });
+  // Aufgezeichnet sind Preise in Divine, dafür reicht ein fester Kurs.
+  const most = () => (settings.budget_exalted ? settings.budget_exalted / 366 : settings.budget_divine);
 
   async function overview() {
     const { overview: made } = await data();
-    settings = { keep_key: "F7", ...made.settings, ...settings };
+    settings = { keep_key: "F7", read_tab: true, ...made.settings, ...settings };
     return { ...made, settings, hotkey_error: null, advisor_key_error: null, keep_key_error: null, build_error: null };
   }
   const has = (text, typed) => typed.toLowerCase().split(/\s+/).every((word) => text.toLowerCase().includes(word));
@@ -39,7 +41,7 @@
       shop.searching = slot;
       emit("advisor");
       await wait(260);
-      for (const suggestion of plan.found.filter((one) => one.slot === slot && one.divine <= settings.budget_divine)) {
+      for (const suggestion of plan.found.filter((one) => one.slot === slot && one.divine <= most())) {
         if (mine !== run) return;
         slots.add(slot);
         shop.found.push(suggestion);

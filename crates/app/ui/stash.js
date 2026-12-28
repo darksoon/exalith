@@ -1,6 +1,6 @@
 // „Meine Kiste“: gemerkte Items und ab wann sie in den Build gehören.
 import { t } from "./i18n.js";
-import { el, prices, reasons } from "./render.js";
+import { el, goes, prices, reasons } from "./render.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
@@ -124,6 +124,6 @@ $("site-form").onsubmit = (e) => {
   e.preventDefault();
   site("connect_site", { key: $("site-key").value });
 };
-$("site-open").onclick = () => core.invoke("open_site");
+goes($("site-open"), () => core.invoke("open_site"));
 $("site-end").onclick = () => site("disconnect_site");
 event.listen("stash", draw);

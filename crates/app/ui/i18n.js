@@ -16,14 +16,16 @@ const texts = {
     stashNoTotal: "Noch kein Preis", stashAsking: "Das sind Angebotspreise, keine sicheren Verkäufe.", stashPrices: "Preise holen ({n})", stashStop: "Anhalten (noch {n})",
     stashEmpty: "Noch leer.", stashNote: "Gerechnet mit deiner heutigen Ausrüstung.", stashWait: "Wird gerechnet …", stashNoSlot: "Lässt sich in deinem Build nicht berechnen.", stashNow: "Jetzt anziehen", stashNowCareful: "Jetzt, mit Haken", stashNoBuild: "Ohne Build gibt es kein Urteil.", stashNext: "Aus deiner Kiste",
     keepKey: "Taste zum Merken", keepKeyHint: "Legt das Item unter der Maus in deine Kiste.",
-    readTab: "Währungstruhe vom Bildschirm ablesen", readTabHint: "Währungstruhe öffnen, Maus neben die Truhe, Taste drücken: Exalith liest alle Mengen auf einmal. Dafür macht es ein Bild vom Spielfenster, wertet es auf deinem Rechner aus und verwirft es sofort.",
+    readTab: "Währungstruhe vom Bildschirm ablesen", readTabHint: "Währungstruhe öffnen, Maus neben die Truhe, Taste drücken: Exalith liest alle Mengen auf einmal. Dafür macht es ein Bild vom Spielfenster, wertet es auf deinem Rechner aus und verwirft es sofort. Das Spiel muss dafür im Fenster oder im randlosen Fenster laufen.",
     keyItem: "Item unter der Maus prüfen", keyAdvisor: "Berater öffnen", keyKeep: "Item in die Kiste", keyDead: "Geht im Spiel gerade nicht: {keys}", keyChange: "Taste ändern", loadNow: "Build laden",
     noBuild: "Kein Build geladen", changeBuild: "Build wechseln",
     buildTitle: "Erst dein Build, dann die Antworten",
-    buildHint: "In Path of Building auf „Import/Export“, dann „Generate“ und „Copy“. Hier einfügen. Ein pobb.in-Link geht auch.",
+    buildHint: "Exalith braucht deinen Charakter aus dem kostenlosen Programm Path of Building (PoE2). Lade ihn dort unter „Import/Export“, dann „Generate“ und „Copy“. Hier einfügen. Ein pobb.in-Link geht auch.",
+    getPob: "Path of Building holen", noBuildYet: "Ohne Build zeigt {hotkey} dir schon Preise, aber kein Urteil.", keepOpen: "Lass Exalith beim Spielen offen, minimiert reicht. Schließt du es, gehen die Tasten nicht mehr.",
+    openFailed: "Browser ging nicht auf", offerFailed: "Hat nicht geklappt", unsaved: "Noch nicht gespeichert.", exalted: "Exalted", divine: "Divine", currency: "Währung",
     buildLabel: "Path-of-Building-Code oder Link", load: "Build laden", loading: "Wird geladen …", cancel: "Abbrechen",
     goal: "Was fehlt dir?", damage: "Mehr Schaden", survival: "Mehr aushalten", resistances: "Resistenzen", balanced: "Von allem etwas",
-    phase: "Wo spielst du?", campaign: "Akte", maps: "Maps", budget: "Budget pro Teil", budgetUnit: "Divine",
+    phase: "Wo spielst du?", campaign: "Akte", maps: "Maps", budget: "Budget pro Teil",
     search: "Upgrades suchen", stop: "Stopp", starting: "Path of Building startet …",
     planHint: "Wir prüfen jeden Platz mit echten Angeboten und rechnen sie in deinem Build durch. Oben steht, was pro Divine am meisten bringt.",
     planSlot: "{slot} wird geprüft ({index} von {total})", planDone: "Fertig. Oben steht das meiste Upgrade fürs Geld.",
@@ -90,14 +92,16 @@ const texts = {
     stashNoTotal: "No price yet", stashAsking: "These are asking prices, not guaranteed sales.", stashPrices: "Get prices ({n})", stashStop: "Stop ({n} left)",
     stashEmpty: "Still empty.", stashNote: "Calculated with the gear you wear today.", stashWait: "Calculating …", stashNoSlot: "Can't be calculated in your build.", stashNow: "Wear it now", stashNowCareful: "Now, with a catch", stashNoBuild: "No verdict without a build.", stashNext: "From your stash",
     keepKey: "Key to keep an item", keepKeyHint: "Adds the item under the mouse to your stash.",
-    readTab: "Read the currency tab from the screen", readTabHint: "Open the currency tab, move the mouse next to the stash and press the key: Exalith reads all amounts at once. It takes a picture of the game window, reads it on your computer and discards it right away.",
+    readTab: "Read the currency tab from the screen", readTabHint: "Open the currency tab, move the mouse next to the stash and press the key: Exalith reads all amounts at once. It takes a picture of the game window, reads it on your computer and discards it right away. The game has to run in a window or a borderless window for this.",
     keyItem: "Check the item under your mouse", keyAdvisor: "Open the advisor", keyKeep: "Add the item to your stash", keyDead: "Not working in the game right now: {keys}", keyChange: "Change key", loadNow: "Load build",
     noBuild: "No build loaded", changeBuild: "Change build",
     buildTitle: "Your build first, then the answers",
-    buildHint: "In Path of Building open “Import/Export”, then “Generate” and “Copy”. Paste it here. A pobb.in link works too.",
+    buildHint: "Exalith needs your character from the free program Path of Building (PoE2). Load it there under “Import/Export”, then “Generate” and “Copy”. Paste it here. A pobb.in link works too.",
+    getPob: "Get Path of Building", noBuildYet: "Without a build {hotkey} already shows prices, but no verdict.", keepOpen: "Keep Exalith open while you play, minimised is fine. If you close it, the keys stop working.",
+    openFailed: "Browser didn’t open", offerFailed: "That didn’t work", unsaved: "Not saved yet.", exalted: "Exalted", divine: "Divine", currency: "Currency",
     buildLabel: "Path of Building code or link", load: "Load build", loading: "Loading …", cancel: "Cancel",
     goal: "What are you missing?", damage: "More damage", survival: "More toughness", resistances: "Resistances", balanced: "A bit of everything",
-    phase: "Where are you playing?", campaign: "Campaign", maps: "Maps", budget: "Budget per item", budgetUnit: "Divine",
+    phase: "Where are you playing?", campaign: "Campaign", maps: "Maps", budget: "Budget per item",
     search: "Find upgrades", stop: "Stop", starting: "Starting Path of Building …",
     planHint: "We check every slot with real listings and calculate them in your build. The most gain per Divine comes first.",
     planSlot: "Checking {slot} ({index} of {total})", planDone: "Done. The most upgrade for your money is at the top.",
@@ -154,6 +158,7 @@ export function setLang(next) {
   lang = next in texts ? next : "en";
   document.documentElement.lang = lang;
   for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+  for (const node of document.querySelectorAll("[data-label]")) node.setAttribute("aria-label", t(node.dataset.label));
 }
 
 export const language = () => lang;

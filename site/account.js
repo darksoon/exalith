@@ -64,6 +64,10 @@ const endLink = (id) => button(pick("Alten Link sperren", "Disable old link"), a
 
 function show(me) {
   account.remember();
+  // Wer von einem Build zum Anmelden kam, will dorthin zurück. Nur eigene Build-Seiten.
+  const back = sessionStorage.getItem("exalith.back");
+  sessionStorage.removeItem("exalith.back");
+  if (back && /^(\/en)?\/b\/\w{10}$/.test(back)) location.replace(back);
   document.body.classList.add("in-account");
   $("signin").hidden = true;
   $("mine").hidden = false;

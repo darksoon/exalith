@@ -79,13 +79,29 @@ pub enum Step<'a> {
     Found(&'a Suggestion),
 }
 
+/// Was ein Teil kosten darf.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Budget {
+    Divine(f64),
+    Exalted(f64),
+}
+
+impl Budget {
+    fn in_exalted(self, ex_per_divine: f64) -> f64 {
+        match self {
+            Self::Divine(n) => n * ex_per_divine,
+            Self::Exalted(n) => n,
+        }
+    }
+}
+
 /// Für jeden Platz höchstens drei Suchen und zwei Abrufe. Jedes Angebot kommt nur einmal vor, die
 /// Gewinne gelten einzeln. `progress` bekommt jeden Zwischenstand.
 pub fn plan(
     character: &Character,
     market: &Market,
     rules: Rules,
-    budget_divine: f64,
+    budget: Budget,
     slots: &[&str],
     cancel: &AtomicBool,
     mut progress: impl FnMut(Step),
@@ -104,16 +120,7 @@ pub fn plan(
                 error,
             });
         };
-        match best_for_slot(
-            character,
-            market,
-            rules,
-            budget_divine,
-            slot,
-            &rates,
-            &mut taken,
-            cancel,
-        ) {
+        match best_for_slot(character, market, rules, budget, slot, &rates, &mut taken, cancel) {
             Ok(Some(s)) => {
                 progress(Step::Found(&s));
                 out.suggestions.push(s);
@@ -138,7 +145,7 @@ fn best_for_slot(
     character: &Character,
     market: &Market,
     rules: Rules,
-    budget_divine: f64,
+    budget: Budget,
     slot: &str,
     rates: &Rates,
     taken: &mut HashSet<String>,
@@ -159,7 +166,7 @@ fn best_for_slot(
 
     // Gab das alte Teil Attribute, die der Build braucht, muss das neue sie auch mitbringen.
     let short = lacking(&character.engine.without(slot).map_err(pob)?);
-    let max_ex = budget_divine * ex_per_divine;
+    let max_ex = budget.in_exalted(ex_per_divine);
     let search = |need: usize, min_ex: f64| {
         let need = need.min(stats.len());
         let body = query(

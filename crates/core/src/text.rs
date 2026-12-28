@@ -14,6 +14,7 @@ use crate::build::BuildError;
 use crate::check::CheckError;
 use crate::compare::Todo;
 use crate::guide::{Ahead, GearGap, Goal, SkillGap};
+use crate::planner::Budget;
 use crate::site::SiteError;
 use crate::stash::{Added, Listed, Sale, SaleStep, Total};
 use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
@@ -365,8 +366,11 @@ pub fn amount(ex: f64, ex_per_divine: f64, lang: Lang) -> String {
     }
 }
 
-pub fn budget(divine: f64, lang: Lang) -> String {
-    format!("{} Divine", lang.number(divine))
+pub fn budget(budget: Budget, lang: Lang) -> String {
+    match budget {
+        Budget::Divine(n) => format!("{} Divine", lang.number(n)),
+        Budget::Exalted(n) => format!("{} Exalted", lang.number(n)),
+    }
 }
 
 /// Der Preis, wie ihn der Verkäufer hingeschrieben hat.
@@ -387,11 +391,14 @@ fn base_currency(c: Currency, lang: Lang) -> &'static str {
     })
 }
 
-/// Schneller und geduldiger Preis, in der Währung des Marktes.
+/// Schneller und geduldiger Preis, in der Währung des Marktes. Beide in derselben, damit man sie vergleichen kann.
 pub fn quick_and_patient(p: &PriceRange, lang: Lang) -> [String; 2] {
+    // Unter einem Zehntel Divine wäre die Zahl nichtssagend, dann stehen beide in Exalted da.
+    let divine = p.ex_per_divine > 0.0 && p.high_ex >= p.ex_per_divine && p.low_ex >= p.ex_per_divine / 10.0;
     let [quick, patient] = [p.low_ex, p.high_ex].map(|ex| match p.ex_per_chaos {
         Some(chaos) if chaos > 0.0 => format!("{} Chaos", lang.number((ex / chaos).max(0.1))),
-        _ => amount(ex, p.ex_per_divine, lang),
+        _ if divine => format!("{} Divine", lang.number(ex / p.ex_per_divine)),
+        _ => format!("{} Exalted", lang.number(ex.max(0.1))),
     });
     if p.guessed() {
         return [quick, lang.pick("unklar", "unclear")];
@@ -448,6 +455,26 @@ pub fn base_name(name: &str, lang: Lang) -> String {
     }
 }
 
+/// `40 Sekunden` oder `30 Minuten`, aufgerundet.
+fn pause(secs: u64, lang: Lang) -> String {
+    match (secs, lang) {
+        (..=1, Lang::De) => "einer Sekunde".into(),
+        (..=1, Lang::En) => "a second".into(),
+        (..=90, Lang::De) => format!("{secs} Sekunden"),
+        (..=90, Lang::En) => format!("{secs} seconds"),
+        (_, Lang::De) => format!("etwa {} Minuten", secs.div_ceil(60)),
+        (_, Lang::En) => format!("about {} minutes", secs.div_ceil(60)),
+    }
+}
+
+/// F7, und weder ein Item noch die Währungstruhe war zu sehen.
+pub fn nothing_to_keep(lang: Lang) -> String {
+    lang.pick(
+        "Kein Item und keine Währungstruhe erkannt. Item: Maus darüber halten. Währungstruhe: öffnen, Maus daneben. Klappt es nie, stell das Spiel auf „Randloses Fenster“, und starte Exalith als Administrator, falls das Spiel so läuft.",
+        "No item and no currency tab found. Item: hover it. Currency tab: open it and move the mouse next to it. If it never works, set the game to “Borderless Window”, and run Exalith as administrator if the game runs that way.",
+    )
+}
+
 /// Was schiefging und was man tun kann.
 pub fn problem(e: &CheckError, lang: Lang) -> String {
     match e {
@@ -466,8 +493,8 @@ pub fn problem(e: &CheckError, lang: Lang) -> String {
         CheckError::NoBuild => lang.pick("Dafür braucht es deinen Build.", "This needs your build."),
         CheckError::Market(m) => match m {
             MarketError::RateLimited { retry_after_secs: s } => match lang {
-                Lang::De => format!("Die Handelsseite bremst. In {s} s geht es weiter."),
-                Lang::En => format!("The trade site is throttling. Try again in {s} s."),
+                Lang::De => format!("Zu viele Anfragen an die Handelsseite. Versuch es in {} noch einmal.", pause(*s, lang)),
+                Lang::En => format!("Too many requests to the trade site. Try again in {}.", pause(*s, lang)),
             },
             MarketError::NoRates => lang.pick(
                 "Keine Wechselkurse da. Prüf deine Internetverbindung und die Liga in den Einstellungen.",
@@ -1236,6 +1263,20 @@ mod tests {
         assert_eq!(piece(&stack(0.42), 100, Lang::De), "100 Stück, je 0,0042 Exalted");
         assert_eq!(piece(&stack(688.0), 1, Lang::En), "1 at 2 Divine each");
         assert_eq!(quick_and_patient(&guess, Lang::De), ["12 Exalted", "unklar"]);
+        let spread = |low_ex, high_ex| PriceRange {
+            low_ex,
+            high_ex,
+            trust: Trust::High,
+            ..guess
+        };
+        assert_eq!(
+            quick_and_patient(&spread(172.0, 516.0), Lang::De),
+            ["0,5 Divine", "1,5 Divine"]
+        );
+        assert_eq!(
+            quick_and_patient(&spread(20.0, 400.0), Lang::En),
+            ["20 Exalted", "400 Exalted"]
+        );
     }
 
     #[test]

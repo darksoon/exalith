@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use exalith_core::files::{load_json, save_json};
+use exalith_core::planner::Budget;
 use exalith_core::text::Lang;
 use exalith_core::verdict::{Goal, Phase, Rules};
 use serde::{Deserialize, Serialize};
@@ -23,6 +24,8 @@ pub struct Settings {
     /// Beim Merken von Währung die offene Währungstruhe vom Bildschirm ablesen.
     pub read_tab: bool,
     pub budget_divine: f64,
+    /// Das Budget in Exalted. Ist es gesetzt, gilt es statt `budget_divine`.
+    pub budget_exalted: Option<f64>,
     pub worth_selling_ex: f64,
     /// Auch Verkäufer zeigen, die man anschreiben muss.
     pub in_person: bool,
@@ -58,6 +61,7 @@ impl Default for Settings {
             keep_key: "F7".into(),
             read_tab: true,
             budget_divine: 1.0,
+            budget_exalted: None,
             worth_selling_ex: Rules::default().worth_selling_ex,
             in_person: false,
             read_log: false,
@@ -82,13 +86,46 @@ impl Settings {
         }
     }
 
+    pub fn budget(&self) -> Budget {
+        self.budget_exalted
+            .map_or(Budget::Divine(self.budget_divine), Budget::Exalted)
+    }
+
     pub fn load(path: &Path) -> Self {
+        if !path.exists() {
+            // Erster Start: in der Sprache des Rechners.
+            return Self {
+                lang: system_lang(),
+                ..Self::default()
+            };
+        }
         load_json(path)
     }
 
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         save_json(path, self)
     }
+}
+
+/// Deutsch auf deutschen Rechnern, sonst Englisch.
+#[cfg(not(windows))]
+fn system_lang() -> Lang {
+    let set = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .into_iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|v| !v.is_empty());
+    match set {
+        Some(v) if v.starts_with("de") => Lang::De,
+        _ => Lang::En,
+    }
+}
+
+#[cfg(windows)]
+fn system_lang() -> Lang {
+    const GERMAN: u16 = 0x07;
+    // SAFETY: der Aufruf hat keine Voraussetzungen. Die unteren zehn Bits nennen die Sprache ohne das Land.
+    let id = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+    if id & 0x3ff == GERMAN { Lang::De } else { Lang::En }
 }
 
 #[cfg(test)]

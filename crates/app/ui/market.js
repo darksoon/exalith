@@ -1,6 +1,6 @@
 // Handelssuche: Name, Art, Eigenschaften. Angebote kommen seitenweise, der Gewinn im Build danach.
 import { t } from "./i18n.js";
-import { el, reasons } from "./render.js";
+import { el, goes, reasons } from "./render.js";
 
 const { core, event } = window.__TAURI__;
 const $ = (id) => document.getElementById(id);
@@ -198,7 +198,7 @@ async function load(find, from, again) {
     $("market-more").hidden = !found.more;
     $("market-again").hidden = $("market-site").hidden = false;
     $("market-sort-row").hidden = !(state.build && offers.length);
-    $("market-site").onclick = () => core.invoke("open_trade", { url: found.url });
+    goes($("market-site"), () => core.invoke("open_trade", { url: found.url }));
   } catch (message) {
     if (mine === run) $("market-status").textContent = message;
   } finally {

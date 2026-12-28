@@ -79,6 +79,7 @@ if (form.id === "build") {
       elements.about.value = await toLocal(row.about);
       await fillGuide(form, row.guide, row.stages);
       elements.public.checked = row.state !== "link";
+      if (row.state === "public") elements.public.closest("label").after(el("p", { class: "notice" }, pick("Dein Build ist gerade öffentlich. Nach dem Speichern ist er nur noch über den Link zu sehen, bis wir die Änderung freigegeben haben.", "Your build is public right now. After you save, only people with the link can see it until we have approved the change.")));
       for (const box of form.querySelectorAll("[name=tags]")) box.checked = row.tags.includes(box.value);
       status.textContent = "";
     });

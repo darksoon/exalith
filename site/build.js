@@ -8,9 +8,9 @@ import { el, explainTerms, gem, gemInfo, german, line, loadGems, magic, name, pl
 const $ = (id) => document.getElementById(id);
 const data = JSON.parse($("data").textContent);
 const say = german
-  ? { points: ({ points, ascendancy, sets, lost }) => [`${points} Punkte`, sets.some(Boolean) && `davon je Waffensatz ${sets.join(" und ")}`, ascendancy && `${ascendancy} Aszendenz`, lost && `${lost} gibt es im heutigen Baum nicht mehr`].filter(Boolean).join(", "), all: "Wichtige Punkte als Liste", totals: "Was der Baum zusammen bringt", level: "Stufe", quality: "Qualität", copied: "Code kopiert.", linked: "Link kopiert.", failed: "Das hat nicht geklappt. Bitte lade die Seite neu.", kept: "Gemerkt. Du findest ihn in deinem Konto.", saved: "Datei geladen.", corrupted: "Verderbt", sanctified: "Geheiligt", mirrored: "Gespiegelt", desecrated: "Entweiht", off: "abgeschaltet", set: "Zusammenstellung", runes: "Runen", none: "Nichts eingetragen.",
+  ? { points: ({ points, ascendancy, sets, lost }) => [`${points} Punkte`, sets.some(Boolean) && `davon je Waffensatz ${sets.join(" und ")}`, ascendancy && `${ascendancy} Aszendenz`, lost && `${lost} gibt es im heutigen Baum nicht mehr`].filter(Boolean).join(", "), all: "Wichtige Punkte als Liste", totals: "Was der Baum zusammen bringt", level: "Stufe", quality: "Qualität", copied: "Code kopiert.", linked: "Link kopiert.", failed: "Das hat nicht geklappt. Bitte lade die Seite neu.", kept: "Gemerkt. Du findest ihn in deinem Konto.", unkept: "Nicht mehr gemerkt.", forget: "Nicht mehr merken", saved: "Datei geladen.", corrupted: "Verderbt", sanctified: "Geheiligt", mirrored: "Gespiegelt", desecrated: "Entweiht", off: "abgeschaltet", set: "Zusammenstellung", runes: "Runen", none: "Nichts eingetragen.",
       slots: { "Weapon 1": "Waffe", "Weapon 2": "Nebenhand", "Weapon 1 Swap": "Waffe, Satz 2", "Weapon 2 Swap": "Nebenhand, Satz 2", Helmet: "Helm", "Body Armour": "Rüstung", Gloves: "Handschuhe", Boots: "Stiefel", Amulet: "Amulett", Belt: "Gürtel", Ring: "Ring", Charm: "Phiole", Flask: "Fläschchen" } }
-  : { points: ({ points, ascendancy, sets, lost }) => [`${points} points`, sets.some(Boolean) && `${sets.join(" and ")} of them per weapon set`, ascendancy && `${ascendancy} ascendancy`, lost && `${lost} no longer exist in today's tree`].filter(Boolean).join(", "), all: "Key points as a list", totals: "What the tree adds up to", level: "Level", quality: "quality", copied: "Code copied.", linked: "Link copied.", failed: "That didn't work. Please reload the page.", kept: "Saved. You'll find it in your account.", saved: "File downloaded.", corrupted: "Corrupted", sanctified: "Sanctified", mirrored: "Mirrored", desecrated: "Desecrated", off: "disabled", set: "Set", runes: "Runes", none: "Nothing set.",
+  : { points: ({ points, ascendancy, sets, lost }) => [`${points} points`, sets.some(Boolean) && `${sets.join(" and ")} of them per weapon set`, ascendancy && `${ascendancy} ascendancy`, lost && `${lost} no longer exist in today's tree`].filter(Boolean).join(", "), all: "Key points as a list", totals: "What the tree adds up to", level: "Level", quality: "quality", copied: "Code copied.", linked: "Link copied.", failed: "That didn't work. Please reload the page.", kept: "Saved. You'll find it in your account.", unkept: "No longer saved.", forget: "Remove from saved", saved: "File downloaded.", corrupted: "Corrupted", sanctified: "Sanctified", mirrored: "Mirrored", desecrated: "Desecrated", off: "disabled", set: "Set", runes: "Runes", none: "Nothing set.",
       slots: { "Weapon 1": "Weapon", "Weapon 2": "Off hand", "Weapon 1 Swap": "Weapon, set 2", "Weapon 2 Swap": "Off hand, set 2" } };
 const slot = (text) => say.slots[text] ?? text.replace(/^(Ring|Charm|Flask) /, (_, kind) => `${say.slots[kind] ?? kind} `);
 const status = (text) => ($("status").textContent = text);
@@ -123,12 +123,23 @@ $("download").addEventListener("click", () => {
   document.querySelector(".howto").open = true;
 });
 const save = $("save");
+const keepLabel = save.textContent;
+function marked(on) {
+  save.setAttribute("aria-pressed", String(on));
+  save.textContent = on ? say.forget : keepLabel;
+}
 save.addEventListener("click", async () => {
-  if (!localStorage.getItem("exalith.account")) return location.assign(`${german ? "" : "/en"}/account/`);
+  if (!localStorage.getItem("exalith.account")) {
+    // Nach der Anmeldung geht es hierher zurück.
+    sessionStorage.setItem("exalith.back", location.pathname);
+    return location.assign(`${german ? "" : "/en"}/account/`);
+  }
   save.disabled = true;
   try {
-    await call("PUT", `/api/saved/${data.id}`);
-    $("status").textContent = say.kept;
+    const kept = save.getAttribute("aria-pressed") === "true";
+    await call(kept ? "DELETE" : "PUT", `/api/saved/${data.id}`);
+    marked(!kept);
+    $("status").textContent = kept ? say.unkept : say.kept;
   } catch (error) {
     $("status").textContent = error.message;
   }
@@ -147,8 +158,12 @@ $("link").addEventListener("click", () => navigator.clipboard.writeText(`${locat
 try {
   const keys = JSON.parse(localStorage.getItem("exalith.keys") ?? "{}");
   if (keys[data.id]) $("edit").hidden = false;
-  // Auf einem anderen Gerät weiß es das Konto.
-  else account.get().then((me) => me?.builds.some((build) => build.id === data.id) && ($("edit").hidden = false));
+  account.get().then((me) => {
+    if (!me) return;
+    // Auf einem anderen Gerät weiß es das Konto.
+    if (me.builds.some((build) => build.id === data.id)) $("edit").hidden = false;
+    marked(me.saved.some((build) => build.id === data.id));
+  });
 } catch {
   // Ohne Speicher gibt es den geheimen Link.
 }

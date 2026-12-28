@@ -313,6 +313,7 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
     if !(settings.budget_divine.is_finite() && settings.budget_divine > 0.0) {
         settings.budget_divine = Settings::default().budget_divine;
     }
+    settings.budget_exalted = settings.budget_exalted.filter(|b| b.is_finite() && *b > 0.0);
     if !(settings.worth_selling_ex.is_finite() && settings.worth_selling_ex >= 0.0) {
         settings.worth_selling_ex = Settings::default().worth_selling_ex;
     }
@@ -872,13 +873,7 @@ fn hide_card(handle: AppHandle, app: State<'_, App>, nr: Option<u32>) -> tauri::
 fn advisor(app: State<'_, App>) -> AdvisorView {
     let (lang, rules, budget, since, follows) = {
         let s = lock(&app.settings);
-        (
-            s.lang,
-            s.rules(),
-            s.budget_divine,
-            s.build_since,
-            !s.build_file.is_empty(),
-        )
+        (s.lang, s.rules(), s.budget(), s.build_since, !s.build_file.is_empty())
     };
     // Vor 0.1.8 geladen: das Alter ist unbekannt, neu ist der Build jedenfalls nicht.
     let hours = (since > 0).then(|| exalith_core::stash::now().saturating_sub(since) / 3600);
@@ -1166,6 +1161,13 @@ fn open_trade(handle: AppHandle, url: String) -> Result<(), String> {
     handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+/// Wo es Path of Building für PoE 2 gibt.
+#[tauri::command]
+fn open_pob(handle: AppHandle) -> Result<(), String> {
+    let url = "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest";
+    handle.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
 /// Öffnet genau dieses Angebot. `false`: es ist inzwischen weg.
 #[tauri::command]
 async fn open_offer(handle: AppHandle, offer: OfferLink) -> Result<bool, String> {
@@ -1246,7 +1248,7 @@ fn start_plan(handle: AppHandle, app: State<'_, App>) -> Result<(), String> {
                     &c,
                     &market,
                     settings.rules(),
-                    settings.budget_divine,
+                    settings.budget(),
                     &SLOTS,
                     &cancel,
                     |step| match step {
@@ -1458,7 +1460,12 @@ fn keep_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
         }
         Err(e) => {
             let lang = lock(&app.settings).lang;
-            ask.answer(handle, CardView::failed(&e, lang));
+            let view = if nothing && look {
+                CardView::nothing_to_keep(lang)
+            } else {
+                CardView::failed(&e, lang)
+            };
+            ask.answer(handle, view);
         }
     }
     if good {
@@ -1769,6 +1776,7 @@ fn main() {
             stop_plan,
             update::find_update,
             update::install_update,
+            open_pob,
             update::open_releases
         ])
         .manage(update::Newer::default())

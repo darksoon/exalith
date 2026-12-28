@@ -46,6 +46,7 @@
     <p id="build-error" class="error" role="alert"></p>
     <div class="row">
       <button class="primary" data-t="load"></button>
+      <button id="get-pob" class="quiet" type="button" data-t="getPob"></button>
       <button id="build-cancel" class="quiet" type="button" data-t="cancel" hidden></button>
     </div>
   </form>
@@ -67,13 +68,14 @@
         </fieldset>
         <div class="field">
           <label for="budget" data-t="budget"></label>
-          <span class="unit"><input id="budget" type="number" min="0.01" step="any" required><span data-t="budgetUnit"></span></span>
+          <span class="unit"><input id="budget" type="number" min="0.01" step="any" required><select id="budget-unit" data-label="currency"><option value="divine" data-t="divine"></option><option value="exalted" data-t="exalted"></option></select></span>
         </div>
         <button id="plan-go" class="primary big" data-t="search"></button>
         <button id="plan-stop" class="primary big" type="button" data-t="stop" hidden></button>
       </div>
     </form>
     <dl id="keys" class="keys"></dl>
+    <p class="hint" data-t="keepOpen"></p>
     <p id="plan-status" class="hint" role="status"></p>
     <progress id="plan-progress" max="10" value="0" hidden></progress>
     <ol id="plan-list" class="picks"></ol>
@@ -238,7 +240,7 @@
         <p class="hint" data-t="findUpdatesHint"></p>
         <div class="row"><button id="update-look" class="quiet" type="button" data-t="updateLook"></button><span id="update-state" role="status"></span></div>
       </div>
-      <div class="row"><button class="primary" data-t="save"></button><span id="settings-status" role="status"></span></div>
+      <div class="row stay"><button class="primary" data-t="save"></button><span id="settings-status" role="status"></span></div>
     </form>
   </section>
 </main>

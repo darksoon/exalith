@@ -183,6 +183,14 @@ impl CardView {
         }
     }
 
+    /// F7, und weder ein Item noch die Währungstruhe war zu sehen.
+    pub fn nothing_to_keep(lang: Lang) -> Self {
+        Self {
+            problems: vec![text::nothing_to_keep(lang)],
+            ..Self::failed(&CheckError::Nothing, lang)
+        }
+    }
+
     /// Das Item ist da, der Build noch nicht.
     pub fn loading(lang: Lang) -> Self {
         let (headline, note) = text::still_loading(lang);

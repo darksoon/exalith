@@ -90,9 +90,9 @@ export function offerButton(label, className, open) {
   button.onclick = async () => {
     button.disabled = true;
     button.textContent = t("offerOpening");
-    const there = await open().catch(() => true);
-    button.textContent = there ? label : t("offerGone");
-    button.disabled = !there;
+    const there = await open().catch(() => null);
+    button.textContent = there ? label : t(there === null ? "offerFailed" : "offerGone");
+    button.disabled = there === false;
   };
   return button;
 }

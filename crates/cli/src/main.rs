@@ -7,7 +7,7 @@ use exalith_core::build;
 use exalith_core::catalog::{self, Catalog};
 use exalith_core::check::{Character, Market, check};
 use exalith_core::helpers::{affordable, free_memory};
-use exalith_core::planner::{SLOTS, Step, plan};
+use exalith_core::planner::{Budget, SLOTS, Step, plan};
 use exalith_core::search::{Find, Wanted, search};
 use exalith_core::tab;
 use exalith_core::text::{self, Lang};
@@ -150,7 +150,7 @@ fn run(a: &Args) -> Result<(), Error> {
                 &character,
                 &market,
                 a.rules,
-                a.budget.unwrap_or(1.0),
+                Budget::Divine(a.budget.unwrap_or(1.0)),
                 &slots,
                 &cancel,
                 |step| {

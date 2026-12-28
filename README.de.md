@@ -27,10 +27,19 @@ kosten darf. Er sucht für jeden Platz, rechnet echte Angebote in deinem Build d
 
 Der **Berater** öffnet sich mit F6 im Spiel, am rechten Rand. Er zeigt deine größten Schwachstellen, die drei Schritte, die
 dir am meisten bringen (Passive, Gemmen, Runen, Salbung) samt dem, was sie tun, was auf deiner Waffe zählt und wie dein Schaden mit der Gemmenstufe wächst. In der App steht
-dasselbe ausführlicher unter „Charakter“. Grundlage ist der Build, den du geladen hast: Nach neuer Ausrüstung lädst du ihn neu.
+dasselbe ausführlicher unter „Charakter“. Grundlage ist der Build, den du geladen hast. Wählst du einen in Path
+of Building gespeicherten Build, folgt Exalith der Datei: dort speichern, und alles ist wieder aktuell.
 
-Du folgst einem Guide? Füge seinen Build unter „Charakter“ ein, und Exalith zeigt dir, was noch fehlt, das Wichtigste zuerst:
-Gemmen, Passive, Resistenzen und die Eigenschaften, die deiner Ausrüstung fehlen.
+Du folgst einem **Guide**? Zieh seine `.build`-Datei oder ein ZIP mit mehreren Etappen in den Reiter „Guide“. Exalith nimmt die Etappe
+für deine Stufe, nennt die nächsten Passive, Gemmen und Items und legt den Guide auf Wunsch in den Build-Planer des Spiels.
+Mit einem Path-of-Building-Code oder Link vergleichst du Werte, Gemmen und Eigenschaften der Ausrüstung.
+
+**Meine Kiste**: Maus über ein Item, F7 drücken, und Exalith merkt es sich und sagt dir, ab welcher Stufe es in deinen Build gehört.
+Ist die Währungstruhe offen und die Maus daneben, liest F7 alle Mengen auf einmal.
+Exalith holt nach und nach die Preise, zählt sie zusammen und merkt sie sich, du siehst also, was steigt und fällt.
+Mit deinem Kontonamen kommt alles dazu, was du öffentlich anbietest. Den Rest merkst du dir einzeln: Das Spiel gibt die Truhe
+von PoE 2 nicht heraus, und seine Regeln erlauben ein Item je Tastendruck.
+Wer will, verbindet die App mit seinem Konto auf der Website und sieht die Kiste auch dort. Das ist aus, bis du einen Schlüssel einträgst.
 
 ![Charakter in Exalith](site/charakter-de.webp)
 

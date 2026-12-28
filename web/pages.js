@@ -165,8 +165,8 @@ export function list({ lang, picked = [], builds, q, chosen, page, more }) {
 <select name="class" aria-label="${t("allClasses", lang)}"><option value="">${t("allClasses", lang)}</option>${BASE_CLASSES.map((name) => html`<option value="${name}"${name === chosen ? raw(" selected") : ""}>${className(name, lang)}</option>`)}</select>
 <button class="quiet">${t("find", lang)}</button></form></section>
 ${picked.length ? picks(picked, lang) : ""}
-<section class="in">${picked.length ? html`<h2>${t("fromPlayers", lang)}</h2>` : ""}${builds.length ? rows(builds, lang) : html`<p class="empty">${t(q || chosen ? "noneFound" : "none", lang)} <a href="${root(lang)}/builds/new/">${t("share", lang)}</a></p>`}
-${more ? html`<p class="actions"><a class="text" href="${query(page + 1)}">${t("next", lang)}</a></p>` : ""}</section>`,
+<section class="in">${picked.length ? html`<h2>${t("fromPlayers", lang)}</h2>` : ""}${builds.length ? rows(builds, lang) : html`<p class="empty">${t(q || chosen || page > 1 ? "noneFound" : "none", lang)} <a href="${root(lang)}/builds/new/">${t("share", lang)}</a></p>`}
+${more || page > 1 ? html`<p class="actions">${page > 1 ? html`<a class="text" href="${query(page - 1)}">${t("previous", lang)}</a>` : ""}${more ? html`<a class="text" href="${query(page + 1)}">${t("next", lang)}</a>` : ""}</p>` : ""}</section>`,
   });
 }
 
@@ -235,8 +235,7 @@ export function creator({ lang, row, builds }) {
     lang, path: `/c/${row.handle}`, title: row.name, desc: row.bio.replace(/\s+/g, " ").slice(0, 180), index: row.state === "public", scripts: ["/names.js", "/report.js", "/film.js"],
     body: html`<section class="in head"><h1>${row.name}</h1><p class="creator">${channels(JSON.parse(row.links))}</p>${paragraphs(row.bio)}${row.state === "pending" ? html`<p class="notice">${t("waitingProfile", lang)}</p>` : ""}</section>
 ${streams.length ? html`<section class="in films">${streams.map((url) => film({ url }, lang))}</section>` : ""}
-${picked.length ? picks(picked, lang) : ""}
-<section class="in">${picked.length ? html`<h2>${t("fromPlayers", lang)}</h2>` : ""}${builds.length ? rows(builds, lang) : html`<p class="empty">${t("noBuilds", lang)}</p>`}</section>
+<section class="in">${builds.length ? rows(builds, lang) : html`<p class="empty">${t("noBuilds", lang)}</p>`}</section>
 <section class="in last"><span></span><button class="plainlink" data-report>${t("report", lang)}</button></section>${reportDialog("creator", row.handle, lang)}`,
   });
 }

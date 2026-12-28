@@ -1,6 +1,6 @@
 // Build-Seiten und ihre Schnittstelle. Alles andere liefert Cloudflare direkt aus site/.
 import { DurableObject } from "cloudflare:workers";
-import { MOST_BUILDS, account, steamReturn, sweep, user } from "./account.js";
+import { MOST_BUILDS, account, erase, steamReturn, sweep, user } from "./account.js";
 import { guide } from "./guide.js";
 import { Refused, bearer, hash, input, json, line, prose, reader, secret, slow, text } from "./http.js";
 import { accountPage, acts, atlas, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules, stashPage, tryOut } from "./pages.js";
@@ -11,6 +11,9 @@ import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 const AGENT = "exalith (+https://github.com/darksoon/exalith)";
 const MAX_BODY = 300_000;
 const PAGE = 24;
+const PATIENCE = 8000;
+// Ohne Konto, alle zusammen, in 24 Stunden. Sonst könnte ein einzelner Störer die Datenbank füllen.
+const MOST_LOOSE = 300;
 const RESERVED = new Set(["exalith", "admin", "ggg", "official", "offiziell", "support", "moderator", "path-of-exile", "pathofexile", "grindinggeargames"]);
 
 // Große Builds brauchen mehr als die 10 ms Rechenzeit, die ein Aufruf im freien Tarif hat. Hier sind es 30 Sekunden.
@@ -61,17 +64,19 @@ async function human(token, env) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token }),
-  });
+    signal: AbortSignal.timeout(PATIENCE),
+  }).catch(() => null);
+  if (!answer) throw new Refused("broken", 503);
   if (!(await answer.json()).success) throw new Refused("human", 403);
 }
 
 async function pobCode(value) {
-  const code = String(value ?? "").trim();
+  const code = (typeof value === "string" ? value : "").trim();
   const id = /^(?:https?:\/\/)?pobb\.in\/((?:u\/[\w-]{1,40}\/)?[\w-]{4,40})\/?$/.exec(code)?.[1];
   if (!id) return code;
-  const answer = await fetch(`https://pobb.in/${id}/raw`, { headers: { "user-agent": AGENT }, redirect: "manual" });
-  if (!answer.ok) {
-    await answer.body?.cancel();
+  const answer = await fetch(`https://pobb.in/${id}/raw`, { headers: { "user-agent": AGENT }, redirect: "manual", signal: AbortSignal.timeout(PATIENCE) }).catch(() => null);
+  if (!answer?.ok) {
+    await answer?.body?.cancel();
     throw new Refused("link");
   }
   return text(answer.body, MAX_BODY);
@@ -129,7 +134,7 @@ async function createBuild(request, env) {
     // true: das Profil aus dem Konto. Sonst dessen geheimer Schlüssel.
     const found = value.creator === true
       ? me && (await env.DB.prepare("SELECT handle, state FROM creators WHERE owner = ?").bind(me.id).first())
-      : await env.DB.prepare("SELECT handle, state FROM creators WHERE key_hash = ?").bind(await hash(String(value.creator))).first();
+      : await env.DB.prepare("SELECT handle, state FROM creators WHERE key_hash = ?").bind(await hash(line(value.creator, 100))).first();
     if (!found || found.state === "blocked") throw new Refused("creator", 403);
     handle = found.handle;
   }
@@ -137,10 +142,10 @@ async function createBuild(request, env) {
   const key = secret();
   const now = Date.now();
   const { meta } = await env.DB.prepare(
-    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner, guide) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19 WHERE ?18 IS NULL OR (SELECT count(*) FROM builds WHERE owner = ?18) < ?20",
-  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null, f.guide ?? "{}", MOST_BUILDS).run();
+    "INSERT INTO builds (id, title, about, lang, video, tags, class, ascendancy, level, skill, data, pob, creator, key_hash, state, created, updated, owner, guide) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19 WHERE iif(?18 IS NULL, (SELECT count(*) FROM builds WHERE owner IS NULL AND created > ?16 - 86400000) < ?21, (SELECT count(*) FROM builds WHERE owner = ?18) < ?20)",
+  ).bind(id, f.title, f.about, value.lang === "en" ? "en" : "de", f.video, f.tags, ...facts(made), handle, await hash(key), f.wish, now, now, me?.id ?? null, f.guide ?? "{}", MOST_BUILDS, MOST_LOOSE).run();
   // Gleichzeitig hochgeladen: Erst das Einfügen zählt verbindlich.
-  if (!meta.changes) throw new Refused("many", 403);
+  if (!meta.changes) throw me ? new Refused("many", 403) : new Refused("crowded", 429);
   return json({ id, key }, 201);
 }
 
@@ -191,10 +196,7 @@ async function creators(request, env) {
   if (!row) throw new Refused("key", 403);
   if (request.method === "GET") return json({ ...row, links: JSON.parse(row.links) });
   if (request.method === "DELETE") {
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM builds WHERE creator = ?").bind(row.handle),
-      env.DB.prepare("DELETE FROM creators WHERE handle = ?").bind(row.handle),
-    ]);
+    await env.DB.batch([...erase(env, "builds", "creator = ?", row.handle), ...erase(env, "creators", "handle = ?", row.handle)]);
     return json({});
   }
   if (request.method !== "PUT") throw new Refused("method", 405);
@@ -205,8 +207,8 @@ async function creators(request, env) {
 
 async function report(request, env) {
   const value = await input(request);
-  const table = { build: ["builds", "id"], creator: ["creators", "handle"] }[value.kind];
-  if (!table || !Object.hasOwn(REASONS, value.reason)) throw new Refused("input");
+  const table = new Map([["build", ["builds", "id"]], ["creator", ["creators", "handle"]]]).get(value.kind);
+  if (!table || typeof value.reason !== "string" || !Object.hasOwn(REASONS, value.reason)) throw new Refused("input");
   const target = line(value.target, 30);
   // Zehn offene Meldungen zum selben Ziel reichen, um es anzusehen.
   const { open } = await env.DB.prepare("SELECT count(*) AS open FROM reports WHERE done = 0 AND kind = ? AND target = ?").bind(value.kind, target).first();
@@ -222,23 +224,27 @@ async function report(request, env) {
 async function admin(request, env) {
   if (!env.ADMIN_KEY || (await hash(bearer(request))) !== (await hash(env.ADMIN_KEY))) throw new Refused("key", 403);
   if (request.method === "GET") {
-    const [builds, people, reports] = await env.DB.batch([
-      env.DB.prepare("SELECT id, title, about, guide, changes, class, ascendancy, level, creator, updated FROM builds WHERE state = 'pending' ORDER BY updated LIMIT 50"),
+    const [builds, people, reports, blocked] = await env.DB.batch([
+      env.DB.prepare("SELECT id, title, about, guide, changes, class, ascendancy, level, skill, creator, updated, (SELECT json_group_array(DISTINCT atom) FROM json_tree(builds.data) WHERE type = 'text' AND key IN ('title', 'name')) AS names FROM builds WHERE state = 'pending' ORDER BY updated LIMIT 50"),
       env.DB.prepare("SELECT handle, name, bio, links, updated FROM creators WHERE state = 'pending' ORDER BY updated LIMIT 50"),
       env.DB.prepare("SELECT id, kind, target, reason, note, created FROM reports WHERE done = 0 ORDER BY row_number() OVER (PARTITION BY kind, target ORDER BY created), created LIMIT 100"),
+      // Was sein Besitzer gelöscht hat, ist leer und bleibt gesperrt.
+      env.DB.prepare("SELECT 'build' AS kind, id AS target, title AS name, updated FROM builds WHERE state = 'blocked' AND pob <> '' UNION ALL SELECT 'creator', handle, name, updated FROM creators WHERE state = 'blocked' AND name <> '' ORDER BY updated DESC LIMIT 100"),
     ]);
-    return json({ builds: builds.results, creators: people.results, reports: reports.results });
+    return json({ builds: builds.results, creators: people.results, reports: reports.results, blocked: blocked.results });
   }
   const value = await input(request);
   const target = line(value.target, 30);
   if (value.kind === "report") await env.DB.prepare("UPDATE reports SET done = 1 WHERE id = ?").bind(Number(target) || 0).run();
   else if (value.kind === "build" && ["public", "link", "blocked"].includes(value.state)) {
     // Nur freigeben, was auch angesehen wurde: `updated` muss noch stimmen.
-    const { meta } = await env.DB.prepare("UPDATE builds SET state = ?1 WHERE id = ?2 AND (?1 <> 'public' OR (state = 'pending' AND updated = ?3))").bind(value.state, target, Number(value.updated) || 0).run();
+    const { meta } = await env.DB.prepare("UPDATE builds SET state = ?1 WHERE id = ?2 AND pob <> '' AND (?1 <> 'public' OR (state = 'pending' AND updated = ?3))").bind(value.state, target, Number(value.updated) || 0).run();
     if (!meta.changes) throw new Refused("changed", 409);
-  } else if (value.kind === "creator" && ["public", "blocked"].includes(value.state)) {
-    const { meta } = await env.DB.prepare("UPDATE creators SET state = ?1 WHERE handle = ?2 AND (?1 <> 'public' OR (state = 'pending' AND updated = ?3))").bind(value.state, target, Number(value.updated) || 0).run();
+  } else if (value.kind === "creator" && ["public", "pending", "blocked"].includes(value.state)) {
+    // pending: entsperren. Öffentlich wird das Profil erst wieder nach einem neuen Blick.
+    const { meta } = await env.DB.prepare("UPDATE creators SET state = ?1 WHERE handle = ?2 AND name <> '' AND (?1 = 'blocked' OR (?1 = 'pending' AND state = 'blocked') OR (?1 = 'public' AND state = 'pending' AND updated = ?3))").bind(value.state, target, Number(value.updated) || 0).run();
     if (!meta.changes) throw new Refused("changed", 409);
+    if (value.state === "blocked" && value.builds === true) await env.DB.prepare("UPDATE builds SET state = 'blocked' WHERE creator = ?").bind(target).run();
   } else throw new Refused("input");
   return json({});
 }
@@ -259,7 +265,7 @@ async function api(path, request, env) {
   }
   if (id && request.method === "DELETE") {
     await owned(id, request, env);
-    await env.DB.prepare("DELETE FROM builds WHERE id = ?").bind(id).run();
+    await env.DB.batch(erase(env, "builds", "id = ?", id));
     return json({});
   }
   throw new Refused("missing", 404);
@@ -335,6 +341,9 @@ export default {
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
       if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/stash", "/planner", "/acts", "/atlas", "/try"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (path === "/impressum" || path === "/impressum/") return Response.redirect("https://sven-neurath.de/impressum/", 302);
+      if (path === "/datenschutz" || path === "/datenschutz/" || path === "/privacy" || path === "/privacy/") return Response.redirect(`${url.origin}${english ? "/en" : ""}/rules/#data`, 302);
+      if (/^\/(b\/\w{10}(\/edit)?|c\/[a-z0-9_-]{3,24})\/$/.test(path)) return Response.redirect(`${url.origin}${url.pathname.slice(0, -1)}${url.search}`, 301);
       if (!english && wantsEnglish(path, request)) return new Response(null, { status: 302, headers: { location: `/en${path}`, vary: "accept-language, referer", "cache-control": "no-store" } });
       return await show(path, lang, url, env);
     } catch (error) {

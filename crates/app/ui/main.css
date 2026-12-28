@@ -34,6 +34,7 @@ textarea { resize: vertical; font-size: 15px; line-height: 1.4; }
 .field { display: grid; gap: 6px; }
 .unit { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .unit input { width: 100px !important; color: var(--text); }
+.unit select { width: auto; color: var(--text); }
 
 .primary { background: var(--ember); color: var(--ink); border: 0; border-radius: 8px; padding: 9px 18px; font-weight: 700; }
 .primary:hover { background: #ffa35c; }
@@ -47,6 +48,7 @@ legend { margin-bottom: 8px; padding: 0; }
 .goals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 /* float macht aus der Legende ein normales Rasterfeld. */
 .goals legend { float: left; grid-column: 1 / -1; padding: 78px 0 76px; margin: 0; font-size: 44px; line-height: 1.05; font-weight: 700; font-family: "Cinzel", "Cinzel Ersatz", serif; }
+@media (max-height: 700px) { .goals legend { padding: 34px 0 26px; } }
 .home.compact::before { width: 390px; height: 246px; }
 .compact .goals legend { padding: 34px 0 26px; font-size: 34px; }
 .phase { display: flex; }
@@ -142,6 +144,7 @@ progress::-webkit-progress-value { background: var(--ember); }
 #test:not([hidden]) { display: grid; grid-template-columns: 1fr 322px; gap: 28px; align-items: start; }
 #test-form { display: grid; gap: 10px; justify-items: start; }
 #settings-form { display: grid; gap: 24px; max-width: 420px; }
+.stay { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); }
 
 @media (max-width: 760px) {
   .goals { grid-template-columns: 1fr 1fr; }
@@ -220,6 +223,7 @@ main > section:not([hidden]), .offer { animation: appear .16s ease-out; }
 /* Was man im Spiel drückt, gehört auf die erste Seite. */
 .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0 0; }
 .keys div { display: flex; align-items: center; gap: 11px; padding: 11px 14px; background: rgb(24 18 15 / 90%); border: 1px solid var(--line); border-radius: 10px; }
+.keys + .hint { margin-top: 12px; }
 .keys dd { margin: 0; color: var(--muted); line-height: 1.25; }
 kbd { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1; color: var(--ember); border: 1px solid var(--ember); border-radius: 6px; padding: 6px 9px; white-space: nowrap; }
 #key-problem { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }

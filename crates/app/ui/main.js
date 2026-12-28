@@ -3,7 +3,7 @@ import { drawMarket, resetRatings } from "./market.js";
 import { character, comparison, offerButton } from "./advice.js";
 import { atlasPanel, onAtlas } from "./atlas.js";
 import { drawGuide } from "./guide.js";
-import { card, el, reasons } from "./render.js";
+import { card, el, goes, reasons } from "./render.js";
 import { drawStash } from "./stash.js";
 
 const { core, event } = window.__TAURI__;
@@ -38,7 +38,9 @@ function draw(next) {
   $("build-cancel").hidden = !state.build;
   document.querySelector(`[name=goal][value=${s.goal}]`).checked = true;
   document.querySelector(`[name=phase][value=${s.phase}]`).checked = true;
-  $("budget").value = s.budget_divine;
+  $("budget").value = s.budget_exalted ?? s.budget_divine;
+  $("budget-unit").value = s.budget_exalted ? "exalted" : "divine";
+  $("plan-form").hidden = !state.build;
   $("plan-go").disabled = !state.build;
   $("compare-form").hidden = !state.build || !!state.build_error;
   for (const [id, error] of [["hotkey", state.hotkey_error], ["advisor-key", state.advisor_key_error], ["keep-key", state.keep_key_error]]) {
@@ -66,7 +68,7 @@ function draw(next) {
   drawStash(state);
   if (!$("update-go").hidden) drawUpdate();
   $("version").textContent = `Exalith ${state.version}`;
-  if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : "";
+  if (!planning && !picks.length) $("plan-status").textContent = state.build ? t("planHint") : t("noBuildYet", { hotkey: s.hotkey });
 }
 
 function fillSettings(s) {
@@ -169,6 +171,9 @@ function setPlanning(on) {
   $("plan-stop").hidden = !on;
   $("plan-progress").hidden = !on;
 }
+const budget = () => ($("budget-unit").value === "exalted"
+  ? { budget_exalted: Number($("budget").value) } : { budget_exalted: null, budget_divine: Number($("budget").value) });
+
 function stopPlan() {
   if (!planning) return;
   core.invoke("stop_plan");
@@ -180,7 +185,7 @@ $("plan-stop").onclick = stopPlan;
 $("plan-form").onsubmit = async (e) => {
   e.preventDefault();
   const form = new FormData(e.target);
-  if (!(await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) }, $("plan-status")))) return;
+  if (!(await save({ goal: form.get("goal"), phase: form.get("phase"), ...budget() }, $("plan-status")))) return;
   picks = [];
   $("plan-list").replaceChildren();
   $("plan-progress").value = 0;
@@ -197,7 +202,7 @@ $("plan-form").onsubmit = async (e) => {
 $("plan-form").onchange = async (e) => {
   // Gleich merken: die Taste im Spiel urteilt nach demselben Ziel.
   const form = new FormData(e.currentTarget);
-  const saved = await save({ goal: form.get("goal"), phase: form.get("phase"), budget_divine: Number($("budget").value) }, $("plan-status"));
+  const saved = await save({ goal: form.get("goal"), phase: form.get("phase"), ...budget() }, $("plan-status"));
   if (saved && picks.length && !planning) $("plan-status").textContent = t("stale");
 };
 
@@ -280,6 +285,7 @@ for (const [id, saved] of [["hotkey", "hotkey"], ["advisor-key", "advisor_key"],
   const mods = [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift"].filter(Boolean);
   $(id).value = [...mods, e.code.replace(/^(Key|Digit)/, "")].join("+");
   unsaved = true;
+  $("settings-status").textContent = t("unsaved");
 };
 for (const id of ["hotkey", "advisor-key", "keep-key"]) {
   $(id).addEventListener("focus", () => core.invoke("pause_keys", { on: true }));
@@ -294,7 +300,9 @@ $("settings-form").onsubmit = async (e) => {
   $("league").value = state.settings.league;
   $("settings-status").textContent = state.hotkey_error || state.advisor_key_error || state.keep_key_error || state.log === "missing" ? "" : t("saved");
 };
-$("settings-form").oninput = () => { unsaved = true; $("settings-status").textContent = ""; };
+$("settings-form").oninput = () => { unsaved = true; $("settings-status").textContent = t("unsaved"); };
+// Die Sprache gilt sofort: wer sie sucht, versteht den Rest der Seite noch nicht.
+$("lang").onchange = () => save({ lang: $("lang").value }, $("settings-status")).then((saved) => { if (saved && unsaved) $("settings-status").textContent = t("unsaved"); });
 
 $("compare-form").onsubmit = async (e) => {
   e.preventDefault();
@@ -335,9 +343,10 @@ $("update-look").onclick = async () => {
     $("update-look").disabled = false;
   }
 };
-$("update-news").onclick = () => core.invoke("open_releases");
+goes($("update-news"), () => core.invoke("open_releases"));
+goes($("get-pob"), () => core.invoke("open_pob"));
 $("update-go").onclick = async () => {
-  if (newer.by_hand) return core.invoke("open_releases");
+  if (newer.by_hand) return core.invoke("open_releases").catch(() => { $("update-text").textContent = t("openFailed"); });
   const busy = (on) => {
     $("update-go").hidden = on;
     $("update-progress").hidden = !on;

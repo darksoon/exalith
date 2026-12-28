@@ -223,13 +223,24 @@ export async function account(path, request, env) {
     // Ein offen gelassener Rechner soll dafür nicht reichen.
     if (!me.fresh) throw new Refused("fresh", 403);
     await env.DB.batch([
-      env.DB.prepare("DELETE FROM builds WHERE owner = ?1 OR creator = (SELECT handle FROM creators WHERE owner = ?1)").bind(me.id),
-      env.DB.prepare("DELETE FROM creators WHERE owner = ?").bind(me.id),
+      ...erase(env, "builds", "owner = ?1 OR creator = (SELECT handle FROM creators WHERE owner = ?1)", me.id),
+      ...erase(env, "creators", "owner = ?", me.id),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(me.id),
     ]);
     return leave(json({}));
   }
   throw new Refused("missing", 404);
+}
+
+// Löscht Builds oder Profile. Von Gesperrtem bleibt nur die leere Adresse, sonst ließe sich eine Sperre durch Löschen und Neuanlegen aufheben.
+export function erase(env, table, where, ...values) {
+  const empty = table === "builds"
+    ? "title = '', about = '', video = '', tags = '[]', class = '', ascendancy = '', level = 0, skill = '', data = '{}', pob = '', changes = '[]', guide = '{}', other = '{}', creator = NULL"
+    : "name = '', bio = '', links = '[]'";
+  return [
+    env.DB.prepare(`UPDATE ${table} SET ${empty}, owner = NULL, key_hash = hex(randomblob(32)) WHERE state = 'blocked' AND (${where})`).bind(...values),
+    env.DB.prepare(`DELETE FROM ${table} WHERE state <> 'blocked' AND (${where})`).bind(...values),
+  ];
 }
 
 // Täglich: Abgelaufenes weg, auch Profile vergessener Konten. Builds vergessener Konten bleiben, sie gehören dann nur noch dem geheimen Link.
@@ -238,8 +249,10 @@ export async function sweep(env) {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM logins WHERE expires < ?").bind(now),
     env.DB.prepare("DELETE FROM sessions WHERE seen < ? OR created < ?").bind(now - IDLE, now - LONGEST),
-    env.DB.prepare("DELETE FROM creators WHERE owner IN (SELECT id FROM users WHERE seen < ?)").bind(now - FORGOTTEN),
+    ...erase(env, "creators", "owner IN (SELECT id FROM users WHERE seen < ?)", now - FORGOTTEN),
     env.DB.prepare("DELETE FROM users WHERE seen < ?").bind(now - FORGOTTEN),
     env.DB.prepare("DELETE FROM reports WHERE done = 1 AND created < ?").bind(now - 365 * DAY),
+    // Das Ziel hat sein Besitzer selbst gelöscht.
+    env.DB.prepare("UPDATE reports SET done = 1 WHERE done = 0 AND NOT EXISTS (SELECT 1 FROM builds WHERE id = target AND pob <> '') AND NOT EXISTS (SELECT 1 FROM creators WHERE handle = target AND name <> '')"),
   ]);
 }
