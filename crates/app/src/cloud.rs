@@ -180,6 +180,8 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
             continue;
         }
         let result = site::send(SITE, &key, &body);
+        // Wurde das letzte Item während des Sendens gelöscht, steht das alte noch im Konto.
+        let settled = views.is_empty() || lock(&app.stash).here(&league).next().is_some();
         let mut status = cloud.status();
         // Zwischendurch getrennt oder neu verbunden: das Ergebnis gehört nicht mehr hierher.
         if status.key != key {
@@ -190,7 +192,7 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
             None => {
                 status.sent = Some(SystemTime::now());
                 last = body_id;
-                if status.emptied {
+                if status.emptied && settled {
                     status.emptied = false;
                     if let Err(e) = save(&app, &key, false) {
                         tracing::error!("Kiste im Konto: {e}");
@@ -261,7 +263,7 @@ mod tests {
     fn the_upload_has_what_the_website_reads() {
         let mut stash = Stash::default();
         let text = include_str!("../../core/tests/items/dem-schicksal-zum-trotz.txt");
-        stash.add(text).unwrap();
+        stash.add(text, "A").unwrap();
         let now = stash::now();
         let range = PriceRange {
             low_ex: 50.0,

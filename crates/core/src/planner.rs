@@ -39,6 +39,8 @@ const MIN_ROLL: f64 = 0.6;
 const FREE_DIVINE: f64 = 0.05;
 /// Deutlich langsamere Stiefel will niemand kaufen, egal was sie sonst bringen.
 const MAX_SPEED_LOSS: f64 = 10.0;
+/// Mehr Prozent Schaden oder Überleben darf ein Vorschlag nicht kosten.
+const MAX_LOSS: f64 = 5.0;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Suggestion {
@@ -200,6 +202,26 @@ fn best_for_slot(
         }
         break;
     }
+    // Bei Waffen reicht oft eine einzige starke Zeile, etwa „+Stufen für Angriffe“. Solche hat die
+    // Suche oben nicht dabei. Klappt es nicht, bleibt es bei dem, was da ist.
+    if slot.starts_with("Weapon")
+        && let Some(top) = stats.first()
+        && !offers.is_empty()
+    {
+        let body = query(
+            &weights.category,
+            std::slice::from_ref(top),
+            1,
+            short,
+            (0.0, max_ex),
+            character.build.level,
+        );
+        if let Ok((_, h)) = market.hits(&body, false, cancel)
+            && let Ok(raw) = market.listings(&spread(&h.ids, OFFERS / 2), &h.query_id, false, cancel)
+        {
+            offers.extend(raw.into_iter().map(|r| (h.query_id.clone(), r)));
+        }
+    }
 
     let mut best: Option<(f64, Offer, Verdict, f64, String)> = None;
     let (mut calculated, mut failed) = (false, None);
@@ -221,6 +243,7 @@ fn best_for_slot(
         };
         calculated = true;
         fits.retain(|f| f.slot == slot && f.missing.is_empty() && f.change.speed > -MAX_SPEED_LOSS);
+        fits.retain(|f| f.change.damage_pct > -MAX_LOSS && f.change.survival_pct > -MAX_LOSS);
         let verdict = judge(Some(&fits), None, rules);
         if !matches!(verdict.kind, VerdictKind::Wear | VerdictKind::Careful) {
             continue;
@@ -270,7 +293,8 @@ fn wanted(weights: &TradeWeights, goal: Goal) -> Vec<(String, f64)> {
         if out.len() == MAX_STATS {
             break;
         }
-        if w.weight > 0.0 && w.gain > 0.0 {
+        // Kennungen mit | gehören zu Zeilen, die nur einzelne Uniques haben („Vermächtnis von …“ am Gürtel).
+        if w.weight > 0.0 && w.gain > 0.0 && !w.id.contains('|') {
             // Gewinn / Gewicht ist der mittlere Wurf, mit dem PoB gerechnet hat.
             out.push((w.id.clone(), (w.gain / w.weight * MIN_ROLL).floor().max(1.0)));
         }
@@ -337,6 +361,25 @@ mod tests {
         s.dedup();
         assert_eq!(s.len(), 10);
         assert_eq!(spread(&ids[..3], 10).len(), 3);
+    }
+
+    /// Gefunden am 28.12.2026: solche Zeilen belegten alle Suchplätze, darum gab es nie einen Gürtel.
+    #[test]
+    fn lines_only_uniques_have_are_not_searched() {
+        let line = |id: &str| valtrix_pobcalc::ModWeight {
+            id: id.into(),
+            weight: 1.0,
+            gain: 10.0,
+            ..Default::default()
+        };
+        let weights = TradeWeights {
+            weights: vec![line("explicit.stat_1|7"), line("explicit.stat_2")],
+            ..TradeWeights::default()
+        };
+        assert_eq!(
+            wanted(&weights, Goal::Damage),
+            [("explicit.stat_2".to_owned(), (10.0 * MIN_ROLL).floor())]
+        );
     }
 
     #[test]

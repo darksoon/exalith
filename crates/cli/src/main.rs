@@ -251,7 +251,8 @@ fn run(a: &Args) -> Result<(), Error> {
                 .to_rgb8();
             let (width, height) = (image.width() as usize, image.height() as usize);
             let shot = tab::Shot::new(width, height, image.into_raw()).ok_or("Bildgröße / image size")?;
-            let seen = tab::read(&shot).ok_or("Keine Währungstruhe zu sehen / no currency tab in sight")?;
+            let seen =
+                tab::read(&shot, None, &|| false).ok_or("Keine Währungstruhe zu sehen / no currency tab in sight")?;
             for (name, n) in seen.counts.iter().filter(|(_, n)| *n > 0) {
                 println!("{n:>5}  {}", text::base_name(name, a.lang));
             }

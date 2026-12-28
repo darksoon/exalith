@@ -3,6 +3,7 @@
 //! Beim Merken von Währung kommt ein Foto des Spielfensters dazu. Es bleibt im Arbeitsspeicher.
 
 use std::borrow::Cow;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -19,18 +20,31 @@ const PRESS_FRESH: Duration = Duration::from_millis(300);
 
 /// Was vor dem Kopieren in der Zwischenablage lag.
 enum Before {
+    Files(Vec<PathBuf>),
+    /// Formatierter Text und derselbe ohne Formate.
+    Html(String, String),
     Text(String),
     Image(ImageData<'static>),
 }
 
 impl Before {
     fn read(clipboard: &mut Clipboard) -> Option<Self> {
-        let text = clipboard.get_text().map(Self::Text);
+        if let Ok(files) = clipboard.get().file_list()
+            && !files.is_empty()
+        {
+            return Some(Self::Files(files));
+        }
+        let text = clipboard.get_text().map(|text| match clipboard.get().html() {
+            Ok(html) if !html.trim().is_empty() => Self::Html(html, text),
+            _ => Self::Text(text),
+        });
         text.or_else(|_| clipboard.get_image().map(Self::Image)).ok()
     }
 
     fn put_back(self, clipboard: &mut Clipboard) {
         let done = match self {
+            Self::Files(files) => clipboard.set().file_list(&files),
+            Self::Html(html, text) => clipboard.set_html(html, Some(text)),
             Self::Text(text) => clipboard.set_text(Cow::Owned(text)),
             Self::Image(image) => clipboard.set_image(image),
         };
@@ -132,8 +146,26 @@ mod os {
         let (c, screen) = x11rb::connect(None)?;
         let window = active(&c, screen)?;
         let size = c.get_geometry(window)?.reply()?;
+        let root = &c.setup().roots[screen];
+        let at = c.translate_coordinates(window, root.root, 0, 0)?.reply()?;
+        // Was über den Bildschirm hinausragt, gibt X11 nicht heraus. Es bleibt schwarz.
+        let part = |at: i16, size: u16, screen: u16| {
+            let (at, size, screen) = (i32::from(at), i32::from(size), i32::from(screen));
+            let (from, to) = ((-at).max(0), (screen - at).min(size));
+            (to > from).then_some((from, to - from))
+        };
+        let (left, wide) = part(at.dst_x, size.width, root.width_in_pixels).ok_or("Fenster nicht im Bild")?;
+        let (top, tall) = part(at.dst_y, size.height, root.height_in_pixels).ok_or("Fenster nicht im Bild")?;
         let image = c
-            .get_image(ImageFormat::Z_PIXMAP, window, 0, 0, size.width, size.height, !0)?
+            .get_image(
+                ImageFormat::Z_PIXMAP,
+                window,
+                i16::try_from(left)?,
+                i16::try_from(top)?,
+                u16::try_from(wide)?,
+                u16::try_from(tall)?,
+                !0,
+            )?
             .reply()?;
         // Üblich sind vier Bytes je Bildpunkt: Blau, Grün, Rot, frei.
         if !matches!(image.depth, 24 | 32)
@@ -141,13 +173,16 @@ mod os {
         {
             return Err(format!("unbekanntes Bildformat, Tiefe {}", image.depth).into());
         }
-        let rgb = image
-            .data
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .flat_map(|p| [p[2], p[1], p[0]])
-            .collect();
+        let (left, top, wide) = (usize::try_from(left)?, usize::try_from(top)?, usize::try_from(wide)?);
+        let full = usize::from(size.width);
+        let mut rgb = vec![0; full * usize::from(size.height) * 3];
+        for (y, line) in image.data.chunks_exact(wide * 4).enumerate() {
+            let start = ((top + y) * full + left) * 3;
+            let row = rgb[start..start + wide * 3].as_chunks_mut::<3>().0;
+            for (to, p) in row.iter_mut().zip(line.as_chunks::<4>().0) {
+                *to = [p[2], p[1], p[0]];
+            }
+        }
         Shot::new(size.width.into(), size.height.into(), rgb).ok_or_else(|| "Bildgröße passt nicht".into())
     }
 

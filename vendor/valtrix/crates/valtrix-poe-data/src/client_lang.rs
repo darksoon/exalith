@@ -170,7 +170,7 @@ fn translate(text: &str, lang: ClientLang) -> String {
             out.push(SEPARATOR.to_owned());
         }
         if i == 0 {
-            out.extend(header(section, lang));
+            out.extend(header(section, lang, &numbers(sections.get(1..).unwrap_or_default(), lang)));
         } else {
             out.extend(lines(section, lang));
         }
@@ -178,8 +178,40 @@ fn translate(text: &str, lang: ClientLang) -> String {
     out.join("\n")
 }
 
+/// Bases with the same German name, each with its highest attribute requirement.
+const TWINS: [&[(&str, u32)]; 7] = [
+    &[("Flourished Longsword", 39), ("Regalia Longsword", 68), ("Ornate Longsword", 93)],
+    &[("Smithing Hammer", 11), ("Blacksmith Maul", 86), ("Forge Hammer", u32::MAX)],
+    &[("Slicing Quarterstaff", 47), ("Razor Quarterstaff", 127)],
+    &[("Aureate Targe", 45), ("Golden Targe", 63)],
+    &[("Runeforged Aureate Targe", 45), ("Runeforged Golden Targe", 63)],
+    &[("Twin Crossbow", 53), ("Gemini Crossbow", 89)],
+    &[("Bangled Sandals", 68), ("Bound Sandals", 86)],
+];
+
+/// The base meant by an ambiguous German name: the one whose requirement the item shows.
+fn twin(base: &'static str, lang: ClientLang, needs: &[u32]) -> &'static str {
+    if lang != ClientLang::De {
+        return base;
+    }
+    let group = TWINS.iter().find(|g| g.iter().any(|(name, _)| *name == base));
+    let meant = group.and_then(|g| g.iter().find(|(_, most)| needs.contains(most)));
+    meant.map_or(base, |(name, _)| name)
+}
+
+/// Every number in the line with the requirements.
+fn numbers(sections: &[Vec<&str>], lang: ClientLang) -> Vec<u32> {
+    if lang != ClientLang::De {
+        return Vec::new();
+    }
+    let line = sections.iter().flatten().find(|l| l.starts_with("Erfordert"));
+    line.map_or_else(Vec::new, |l| {
+        l.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse().ok()).collect()
+    })
+}
+
 /// `Item Class`, `Rarity` and the name lines.
-fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
+fn header(lines: &[&str], lang: ClientLang, needs: &[u32]) -> Vec<String> {
     let mut class = None;
     let mut rarity = None;
     let mut names = Vec::new();
@@ -207,7 +239,7 @@ fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
         .find(|k| key(k, lang).trim() == r)
     });
     let col = lang.text_col();
-    let name_en = |n: &str| col.and_then(|c| l10n::english_name(n, c));
+    let name_en = |n: &str| col.and_then(|c| l10n::english_name(n, c)).map(|b| twin(b, lang, needs));
 
     // Names: the base type (and a unique's name) in English; a rare's random name and
     // anything unknown stay as they are.
@@ -217,7 +249,7 @@ fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
             .iter()
             .map(|n| {
                 let bare = unwrap_superior(n, lang).unwrap_or(n);
-                match name_en(bare).or_else(|| col.and_then(|c| base_at_edge(n, c))) {
+                match name_en(bare).or_else(|| col.and_then(|c| base_at_edge(n, c)).map(|b| twin(b, lang, needs))) {
                     Some(b) => {
                         base_en = Some(b);
                         b.to_owned()
@@ -228,7 +260,7 @@ fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
             .collect(),
         Some("RARITY_MAGIC") => names
             .iter()
-            .map(|n| match name_en(n).or_else(|| col.and_then(|c| base_inside(n, c))) {
+            .map(|n| match name_en(n).or_else(|| col.and_then(|c| base_inside(n, c)).map(|b| twin(b, lang, needs))) {
                 Some(b) => {
                     base_en = Some(b);
                     b.to_owned()
@@ -242,7 +274,7 @@ fn header(lines: &[&str], lang: ClientLang) -> Vec<String> {
             .map(|(i, n)| {
                 // The last line is the base type; a single line is an unidentified base.
                 if i + 1 == names.len()
-                    && let Some(b) = name_en(n).or_else(|| col.and_then(|c| base_at_edge(n, c)))
+                    && let Some(b) = name_en(n).or_else(|| col.and_then(|c| base_at_edge(n, c)).map(|b| twin(b, lang, needs)))
                 {
                     base_en = Some(b);
                     return b.to_owned();

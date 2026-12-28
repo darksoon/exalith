@@ -29,7 +29,9 @@ use crate::cache::Cache;
 use crate::helpers::Helpers;
 use crate::pictures::Pictures;
 use crate::rates::{Exchange, good_name};
-use crate::verdict::{Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, judge};
+use crate::verdict::{
+    Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, Yours, judge,
+};
 use crate::waystone::Waystone;
 
 const RATES_FRESH: Duration = Duration::from_secs(3600);
@@ -578,8 +580,28 @@ const PATIENCE: f64 = 1.5;
 fn ceiling(as_good: &[(&str, f64)]) -> Option<f64> {
     let mut sorted = as_good.to_vec();
     sorted.sort_by(|a, b| a.1.total_cmp(&b.1));
+    sorted.drain(..decoys(&sorted));
     let first = sorted.first()?.0;
     sorted.iter().find(|(seller, _)| *seller != first).map(|(_, ex)| *ex)
+}
+
+/// Wie viele der billigsten Angebote weit unter allen anderen liegen: Lockpreise und Vertipper.
+fn decoys(sorted: &[(&str, f64)]) -> usize {
+    let middle = |v: &mut Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v[v.len() / 2]
+    };
+    if sorted.len() < 5 {
+        return 0;
+    }
+    let mut logs: Vec<f64> = sorted.iter().map(|(_, ex)| ex.max(1e-9).ln()).collect();
+    let usual = middle(&mut logs);
+    let spread = middle(&mut logs.iter().map(|l| (l - usual).abs()).collect());
+    // Dieselbe Grenze wie bei der genauen Suche.
+    let least = usual - 3.0 * (spread * 1.4826).max(0.25);
+    let many = logs.iter().take_while(|l| **l < least).count();
+    // Liegt ein Drittel so tief, ist das der Preis.
+    if many * 3 < sorted.len() { many } else { 0 }
 }
 
 /// Eigenschaften, für die bei einem einzigartigen Item niemand mehr bezahlt.
@@ -701,15 +723,22 @@ impl Character {
     pub fn fits(&self, english: &str, needs: &Requirements) -> Result<Vec<Fit>, CheckError> {
         let compared = self.engine.item(english).map_err(pob)?;
         let only_if = compared.idle.into_iter().next();
+        // Zwei Wörter sind Zierde wie „Extra blood“.
+        let telling = |lines: Vec<String>| lines.into_iter().find(|l| l.split(' ').count() > 2);
+        let unknown = telling(compared.unknown);
         Ok(compared
             .slots
             .into_iter()
             .map(|s| Fit {
-                change: Change::between(&compared.base, &s.stats),
+                change: Change::between(s.before.as_ref().unwrap_or(&compared.base), &s.stats),
                 missing: missing(needs, self.build.level, &compared.base, &s),
                 only_if: only_if.clone(),
-                // Zwei Wörter sind Zierde wie „Extra blood“.
-                uncounted: s.uncounted.into_iter().find(|l| l.split(' ').count() > 2),
+                uncounted: telling(s.uncounted),
+                unknown: unknown.clone(),
+                yours: s
+                    .yours
+                    .map(|y| if y == "anoint" { Yours::Anoint } else { Yours::Runes }),
+                worn: s.worn,
                 slot: s.slot,
                 replaces: s.replaced,
             })
@@ -845,6 +874,7 @@ pub fn check(
         _ if map => Some(Hint::Waystone),
         (None, _) if !gear => Some(Hint::NotGear),
         (Some(f), _) if f.is_empty() => Some(Hint::NoSlot),
+        (Some(f), _) if f.iter().any(|f| f.worn) => Some(Hint::Worn),
         (Some(f), _) if !f.iter().any(|f| calculable(&f.slot)) => Some(Hint::NotCalculable),
         (Some(_), Some(c)) if !c.has_damage => Some(Hint::NoDamageSkill),
         _ => None,
@@ -894,6 +924,21 @@ mod tests {
         let on: Vec<_> = filters.enabled_stats().map(|s| s.item_value).collect();
         assert_eq!(on, [Some(9.0), Some(21.0)]);
         assert_eq!(config.similarity.roll_elasticity, 0.0);
+    }
+
+    /// Gefunden am 28.12.2026: 2 Exalted für einen Ring, den sonst niemand unter 90 verkauft.
+    #[test]
+    fn two_decoys_do_not_make_the_price() {
+        let names = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+        let asks = |prices: &[f64]| ceiling(&names.iter().copied().zip(prices.iter().copied()).collect::<Vec<_>>());
+        assert_eq!(
+            asks(&[1.0, 2.0, 90.0, 92.0, 95.0, 99.0, 100.0, 110.0, 120.0, 130.0]),
+            Some(92.0)
+        );
+        // Steigen die Preise gleichmäßig oder liegen viele tief, ist nichts davon ein Lockpreis.
+        assert_eq!(asks(&[1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 20.0, 30.0]), Some(2.0));
+        assert_eq!(asks(&[2.0, 2.0, 3.0, 3.0, 90.0, 95.0, 99.0, 99.0]), Some(2.0));
+        assert_eq!(asks(&[1.0, 90.0]), Some(90.0));
     }
 
     /// Gefunden am 26.12.2026: ein Schwert für 1 Divine galt als bis zu 10 Divine wert.

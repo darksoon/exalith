@@ -62,6 +62,7 @@ const COVERED: usize = 3;
 /// Ziffern der Stapelgröße: so hoch ist ein Muster, so weit steht es links über.
 const TALL: usize = 28;
 const EDGE: usize = 2;
+/// Niedriger als 0,6 geht nicht: das Bild der Annullierungssphäre ähnelt dann einer verdeckten Ziffer.
 /// Ab hier ist es eine Ziffer, darunter keine. Dazwischen ist es unklar.
 const DIGIT: f64 = 0.66;
 const NO_DIGIT: f64 = 0.6;
@@ -131,8 +132,10 @@ impl Shot {
 }
 
 /// Was die Truhe zeigt.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Tab {
+    /// In dieser Größe war sie zu sehen, 1 ist die übliche. Hilft beim nächsten Mal suchen.
+    pub size: f64,
     /// Englischer Name und Menge. 0: der Platz ist leer.
     pub counts: Vec<(&'static str, u32)>,
     /// Verdeckt oder nicht sicher lesbar.
@@ -147,12 +150,13 @@ struct Place {
     scale: f64,
 }
 
-/// `None`, wenn die Währungstruhe nicht offen ist.
-pub fn read(shot: &Shot) -> Option<Tab> {
+/// `None`, wenn die Währungstruhe nicht offen ist oder `stop` die Suche beendet.
+/// `size`: nur in dieser Größe suchen. Alle durchzugehen dauert ohne Truhe Sekunden.
+pub fn read(shot: &Shot, size: Option<f64>, stop: &dyn Fn() -> bool) -> Option<Tab> {
     let sums = Sums::new(shot);
-    let place = find(&sums)?;
+    let (place, size) = find(&sums, size, stop)?;
     let digits = digits(place.scale);
-    let mut tab = Tab::default();
+    let mut tab = Tab { size, ..Tab::default() };
     for (x, y, name) in SLOTS {
         let (x, y) = (place.x + x * place.scale, place.y + y * place.scale);
         let seen = sums.frame(x, y, place.scale) >= FRAME && sums.whole(x, y, place.scale);
@@ -269,11 +273,14 @@ impl Sums {
 }
 
 /// Sucht die Truhe, zuerst in der üblichen Größe.
-fn find(sums: &Sums) -> Option<Place> {
+fn find(sums: &Sums, size: Option<f64>, stop: &dyn Fn() -> bool) -> Option<(Place, f64)> {
+    const SIZES: [f64; 11] = [1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12, 0.85, 1.15];
     let usual = sums.height as f64 / HEIGHT;
-    [1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 1.12, 0.85, 1.15]
+    let sizes = size.map_or(SIZES.to_vec(), |s| vec![s]);
+    sizes
         .into_iter()
-        .find_map(|factor| find_at(sums, usual * factor))
+        .take_while(|_| !stop())
+        .find_map(|size| Some((find_at(sums, usual * size)?, size)))
 }
 
 fn find_at(sums: &Sums, scale: f64) -> Option<Place> {
@@ -285,6 +292,9 @@ fn find_at(sums: &Sums, scale: f64) -> Option<Place> {
     // Die Truhe liegt am linken Rand, auch auf breiten Bildschirmen.
     let columns = ((1950.0 * scale).min(sums.width as f64) / step) as usize;
     let rows = (sums.height as f64 / step) as usize;
+    if columns == 0 || rows == 0 {
+        return None;
+    }
     let mut map = vec![0f32; columns * rows];
     let threads = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(1, 4));
     std::thread::scope(|s| {
@@ -531,6 +541,10 @@ fn best<'d>(
 mod tests {
     use super::*;
 
+    fn look(shot: &Shot) -> Option<Tab> {
+        read(shot, None, &|| false)
+    }
+
     /// Eine gezeichnete Truhe: Rahmen, blauer Grund, Zahl. Ohne Bilder aus dem Spiel.
     fn drawn(height: usize, amounts: &[(&str, u32)]) -> Shot {
         let scale = height as f64 / HEIGHT;
@@ -607,7 +621,7 @@ mod tests {
     #[test]
     fn amounts_are_read_at_common_sizes() {
         for height in [1080, 1440, 2160] {
-            let tab = read(&drawn(height, &HAVE)).unwrap();
+            let tab = look(&drawn(height, &HAVE)).unwrap();
             assert_eq!(tab.unclear, [""; 0], "{height}");
             for (_, _, name) in SLOTS {
                 let real = HAVE.iter().find(|(n, _)| *n == name).map_or(0, |(_, n)| *n);
@@ -628,23 +642,31 @@ mod tests {
             let at = (y * shot.width + 40) * 3;
             shot.rgb[at..at + 130 * 3].fill(4);
         }
-        let tab = read(&shot).unwrap();
+        let tab = look(&shot).unwrap();
         assert!(tab.unclear.contains(&"Exalted Orb") && tab.unclear.contains(&"Mirror of Kalandra"));
         assert!(tab.counts.iter().all(|(_, n)| *n > 0));
         assert!(tab.counts.contains(&("Divine Orb", 9)));
     }
 
     #[test]
+    fn the_search_can_be_narrowed_and_stopped() {
+        let shot = drawn(1080, &HAVE);
+        assert_eq!(read(&shot, Some(1.0), &|| false), look(&shot));
+        assert_eq!(read(&shot, Some(0.85), &|| false), None);
+        assert_eq!(read(&shot, None, &|| true), None);
+    }
+
+    #[test]
     fn anything_else_is_not_the_tab() {
         let noise = |i: usize| (i.wrapping_mul(2_654_435_761) >> 13) as u8;
         let shot = Shot::new(960, 540, (0..960 * 540 * 3).map(noise).collect()).unwrap();
-        assert_eq!(read(&shot), None);
+        assert_eq!(look(&shot), None);
         assert!(!shot.blank());
         let black = Shot::new(960, 540, vec![0; 960 * 540 * 3]).unwrap();
         assert!(black.blank());
-        assert_eq!(read(&black), None);
+        assert_eq!(look(&black), None);
         assert!(Shot::new(10, 10, vec![0; 3]).is_none());
-        assert_eq!(read(&Shot::new(1, 1, vec![9; 3]).unwrap()), None);
+        assert_eq!(look(&Shot::new(1, 1, vec![9; 3]).unwrap()), None);
     }
 
     #[test]

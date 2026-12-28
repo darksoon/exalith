@@ -185,8 +185,12 @@ impl CardView {
 
     /// F7, und weder ein Item noch die Währungstruhe war zu sehen.
     pub fn nothing_to_keep(lang: Lang) -> Self {
+        Self::refused(text::nothing_to_keep(lang), lang)
+    }
+
+    pub fn refused(problem: String, lang: Lang) -> Self {
         Self {
-            problems: vec![text::nothing_to_keep(lang)],
+            problems: vec![problem],
             ..Self::failed(&CheckError::Nothing, lang)
         }
     }

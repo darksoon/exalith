@@ -46,6 +46,8 @@ pub struct Change {
     pub spirit: f64,
     /// Prozentpunkte Lauftempo.
     pub speed: f64,
+    /// Plätze für Phiolen.
+    pub charms: f64,
 }
 
 impl Change {
@@ -65,6 +67,7 @@ impl Change {
             ],
             spirit: new.spirit - old.spirit,
             speed: (new.move_speed - old.move_speed) * 100.0,
+            charms: new.charms - old.charms,
         }
     }
 
@@ -94,8 +97,9 @@ impl Change {
         damage * self.damage_pct + survival * self.survival_pct + resist * self.resist_gain() + speed * self.speed
     }
 
+    /// Der größte Verlust zuerst: angezeigt werden nur zwei.
     fn warnings(&self) -> Vec<Reason> {
-        let mut out = Vec::new();
+        let mut out: Vec<(f64, Reason)> = Vec::new();
         for ((old, new), element) in
             self.resist
                 .iter()
@@ -109,26 +113,33 @@ impl Change {
                 *new < RESIST_CAP
             };
             if drops && matters {
-                out.push(Reason::Resist {
+                let weight = if element == Element::Chaos { 0.25 } else { 0.5 };
+                let reason = Reason::Resist {
                     element,
                     from: *old,
                     to: *new,
-                });
+                };
+                out.push(((old - new) * weight, reason));
             }
         }
         if self.spirit < -0.5 {
-            out.push(Reason::Spirit { change: self.spirit });
+            // Ohne genug Wille geht eine Aura aus.
+            out.push((-self.spirit, Reason::Spirit { change: self.spirit }));
+        }
+        if self.charms < -0.5 {
+            out.push((5.0, Reason::Charms { change: self.charms }));
         }
         if self.damage_pct <= -NOTABLE_LOSS {
-            out.push(Reason::Damage { pct: self.damage_pct });
+            out.push((-self.damage_pct, Reason::Damage { pct: self.damage_pct }));
         }
         if self.survival_pct <= -NOTABLE_LOSS {
-            out.push(Reason::Survival { pct: self.survival_pct });
+            out.push((-self.survival_pct, Reason::Survival { pct: self.survival_pct }));
         }
         if self.speed <= -NOTABLE_LOSS {
-            out.push(Reason::Speed { change: self.speed });
+            out.push((-self.speed, Reason::Speed { change: self.speed }));
         }
-        out
+        out.sort_by(|a, b| b.0.total_cmp(&a.0));
+        out.into_iter().map(|(_, r)| r).collect()
     }
 
     /// Der größte Vorteil.
@@ -162,6 +173,9 @@ impl Change {
         }
         if self.spirit >= 1.0 {
             out.push((self.spirit * 0.2, Reason::Spirit { change: self.spirit }));
+        }
+        if self.charms >= 0.5 {
+            out.push((3.0, Reason::Charms { change: self.charms }));
         }
         if self.speed >= 1.0 {
             out.push((self.speed, Reason::Speed { change: self.speed }));
@@ -251,6 +265,17 @@ pub enum Reason {
     Speed {
         change: f64,
     },
+    Charms {
+        change: f64,
+    },
+    /// Das kann das neue Item, und keine Zahl hier enthält es.
+    Unknown {
+        line: String,
+    },
+    /// Womit die leeren Plätze des neuen Items gerechnet sind.
+    WithYours {
+        what: Yours,
+    },
     /// Das kann das alte Item, und keine Zahl hier enthält es.
     Uncounted {
         line: String,
@@ -261,15 +286,26 @@ pub enum Reason {
     },
 }
 
+/// Vom alten Item übernommen, weil man es am neuen genauso machen kann.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Yours {
+    Runes,
+    Anoint,
+}
+
 impl Reason {
     pub fn is_good(&self) -> bool {
         match *self {
-            Self::NeedsLevel { .. } | Self::NeedsAttribute { .. } | Self::Uncounted { .. } | Self::OnlyIf { .. } => {
-                false
-            }
+            Self::NeedsLevel { .. }
+            | Self::NeedsAttribute { .. }
+            | Self::Uncounted { .. }
+            | Self::Unknown { .. }
+            | Self::WithYours { .. }
+            | Self::OnlyIf { .. } => false,
             Self::Damage { pct } | Self::Survival { pct } => pct > 0.0,
             Self::Resist { from, to, .. } => to > from,
-            Self::Spirit { change } | Self::Speed { change } => change > 0.0,
+            Self::Spirit { change } | Self::Speed { change } | Self::Charms { change } => change > 0.0,
         }
     }
 }
@@ -305,6 +341,8 @@ pub enum Hint {
     NoDamageSkill,
     /// Fläschchen und Phiolen ändern an den Zahlen von Path of Building nichts.
     NotCalculable,
+    /// Genau dieses Item ist schon angelegt.
+    Worn,
     /// Passt an keinen Platz des Builds.
     NoSlot,
     /// Gar keine Ausrüstung: Tafeln, Prüfungsmünzen, Fruchtkeime.
@@ -323,7 +361,7 @@ pub struct Verdict {
     pub replaces: Option<String>,
     pub change: Option<Change>,
     pub price: Option<PriceRange>,
-    /// Höchstens drei, das Wichtigste zuerst.
+    /// Höchstens drei, das Wichtigste zuerst. Danach, was die Rechnung annimmt oder auslässt.
     pub reasons: Vec<Reason>,
 }
 
@@ -337,8 +375,12 @@ pub struct Fit {
     pub missing: Vec<Reason>,
     /// Was der Vergleich am alten Item übersieht.
     pub uncounted: Option<String>,
+    /// Was der Vergleich am neuen Item übersieht.
+    pub unknown: Option<String>,
     /// Zählt nur unter einer Bedingung, die der Build nicht angibt.
     pub only_if: Option<String>,
+    pub yours: Option<Yours>,
+    pub worn: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -405,6 +447,10 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
         }
     };
     reasons.truncate(3);
+    if let Some(f) = best.filter(|f| !f.worn) {
+        reasons.extend(f.unknown.clone().map(|line| Reason::Unknown { line }));
+        reasons.extend(f.yours.map(|what| Reason::WithYours { what }));
+    }
 
     Verdict {
         kind,
@@ -446,7 +492,10 @@ mod tests {
             change: Change::between(&old, &new),
             missing: Vec::new(),
             uncounted: None,
+            unknown: None,
             only_if: None,
+            yours: None,
+            worn: false,
         }
     }
 
@@ -510,7 +559,10 @@ mod tests {
             change: Change::between(&old, &new),
             missing: Vec::new(),
             uncounted: None,
+            unknown: None,
             only_if: None,
+            yours: None,
+            worn: false,
         };
         assert_eq!(judge(Some(&[f]), None, Rules::default()).kind, VerdictKind::Wear);
     }

@@ -37,6 +37,8 @@ pub struct Kept {
     pub offer: Option<Listed>,
     /// Von der offenen Währungstruhe abgelesen. Nur das verschwindet wieder, wenn der Platz leer ist.
     pub from_tab: bool,
+    /// Tauschware liegt je Liga in einer eigenen Truhe. Leer: noch unbekannt, zählt überall.
+    pub league: String,
 }
 
 /// Der Preis an einem Tag. Ohne `range` gab es nichts Vergleichbares.
@@ -139,17 +141,22 @@ impl Stash {
         &self.items
     }
 
-    pub fn add(&mut self, text: &str) -> Result<Added, CheckError> {
+    /// Was in dieser Liga dazugehört.
+    pub fn here(&self, league: &str) -> impl Iterator<Item = &Kept> {
+        self.items.iter().filter(move |k| k.is_in(league))
+    }
+
+    pub fn add(&mut self, text: &str, league: &str) -> Result<Added, CheckError> {
         let mut keys = self.keys();
-        self.add_to(text, &mut keys)
+        self.add_to(text, league, &mut keys)
     }
 
     /// Dasselbe Item, auch in anderer Sprache oder Schreibweise kopiert.
-    pub fn find(&self, text: &str) -> Option<&Kept> {
+    pub fn find(&self, text: &str, league: &str) -> Option<&Kept> {
         let text = text.trim();
-        self.items.iter().find(|k| k.text == text).or_else(|| {
+        self.here(league).find(|k| k.text == text).or_else(|| {
             let wanted = key_of(text)?;
-            self.items.iter().find(|k| key_of(&k.text).as_ref() == Some(&wanted))
+            self.here(league).find(|k| key_of(&k.text).as_ref() == Some(&wanted))
         })
     }
 
@@ -158,35 +165,39 @@ impl Stash {
     }
 
     /// `keys` gehören zu `items`, damit beim Abgleich nicht jedes Mal alles neu gelesen wird.
-    fn add_to(&mut self, text: &str, keys: &mut Vec<Option<Key>>) -> Result<Added, CheckError> {
+    fn add_to(&mut self, text: &str, league: &str, keys: &mut Vec<Option<Key>>) -> Result<Added, CheckError> {
         let text = text.trim();
         if text.is_empty() || text.len() > MOST_CHARS {
             return Err(CheckError::Nothing);
         }
         let item = parse_item(text)?.item;
-        if let Some((name, amount)) = good(&item)
-            && let Some((known, before)) = self.items.iter_mut().find_map(|k| {
+        let ware = good(&item);
+        if let Some((name, amount)) = ware
+            && let Some((known, before)) = self.items.iter_mut().filter(|k| k.is_in(league)).find_map(|k| {
                 let n = k.stack().filter(|(known, _)| known == name)?.1;
                 Some((k, n))
             })
         {
+            if known.league.is_empty() {
+                league.clone_into(&mut known.league);
+            }
             if known.text == text {
                 return Ok(Added::Already);
             }
             text.clone_into(&mut known.text);
             // Die Preise gelten für den ganzen Stapel. Mehr Stück sind keine Wertsteigerung.
-            let factor = f64::from(amount) / f64::from(before);
-            for range in known.prices.iter_mut().filter_map(|w| w.range.as_mut()) {
-                range.low_ex *= factor;
-                range.high_ex *= factor;
+            for worth in &mut known.prices {
+                worth.recount(before, amount);
             }
             return Ok(Added::Counted);
         }
         let key = key(&item);
-        if self.items.iter().any(|k| k.text == text) || (key.is_some() && keys.contains(&key)) {
+        let same = |k: &Kept| k.text == text && k.is_in(league);
+        if self.items.iter().any(same) || (key.is_some() && keys.contains(&key)) {
             return Ok(Added::Already);
         }
-        if self.items.len() >= MOST {
+        // Tauschware gibt es nur in wenigen Sorten und muss nicht im Build gerechnet werden.
+        if ware.is_none() && self.items.len() >= MOST {
             return Ok(Added::Full);
         }
         self.last_id = self.last_id.wrapping_add(1);
@@ -194,6 +205,11 @@ impl Stash {
         self.items.push(Kept {
             id,
             text: text.to_owned(),
+            league: if ware.is_some() {
+                league.to_owned()
+            } else {
+                String::new()
+            },
             ..Kept::default()
         });
         keys.push(key);
@@ -201,8 +217,10 @@ impl Stash {
     }
 
     /// Übernimmt, was die offene Währungstruhe zeigt, und nennt, wie viele Mengen sich geändert haben.
-    pub fn count_tab(&mut self, counts: &[(&'static str, u32)]) -> usize {
-        let mut stacks: Vec<Option<(String, u32)>> = self.items.iter().map(Kept::stack).collect();
+    /// Mengen aus anderen Ligen bleiben, wie sie sind.
+    pub fn count_tab(&mut self, counts: &[(&'static str, u32)], league: &str) -> usize {
+        let stack = |k: &Kept| k.is_in(league).then(|| k.stack()).flatten();
+        let mut stacks: Vec<Option<(String, u32)>> = self.items.iter().map(stack).collect();
         let mut changed = 0;
         for &(name, amount) in counts {
             let known = stacks.iter().position(|s| s.as_ref().is_some_and(|(n, _)| n == name));
@@ -216,6 +234,7 @@ impl Stash {
             }
             if let Some(at) = known {
                 self.items[at].from_tab = true;
+                league.clone_into(&mut self.items[at].league);
                 if stacks[at].as_ref().is_some_and(|(_, n)| *n == amount) {
                     continue;
                 }
@@ -224,7 +243,7 @@ impl Stash {
                 "Item Class: Stackable Currency\nRarity: Currency\n{name}\n--------\nStack Size: {amount}/{amount}"
             );
             // Tauschware wird am Namen erkannt, die Schlüssel der Ausrüstung braucht es nicht.
-            match self.add_to(&text, &mut Vec::new()) {
+            match self.add_to(&text, league, &mut Vec::new()) {
                 Ok(Added::New) => {
                     if let Some(new) = self.items.last_mut() {
                         new.from_tab = true;
@@ -264,7 +283,7 @@ impl Stash {
                 });
                 continue;
             }
-            match self.add_to(&text, &mut keys) {
+            match self.add_to(&text, league, &mut keys) {
                 Ok(Added::New) => {
                     if let Some(added) = self.items.last_mut() {
                         added.offer = Some(offer);
@@ -298,9 +317,17 @@ impl Stash {
 
     /// Die Items ohne Preis von heute.
     pub fn unpriced(&self, league: &str, now: u64) -> impl Iterator<Item = &Kept> {
-        self.items
-            .iter()
+        self.here(league)
             .filter(move |k| k.worth(league).is_none_or(|w| w.at / DAY < now / DAY))
+    }
+
+    /// Trägt den Preis für `priced` ein. Hat sich die Menge inzwischen geändert, wird er umgerechnet.
+    pub fn price_found(&mut self, priced: &Kept, mut worth: Worth) {
+        let now = self.items.iter().find(|k| k.id == priced.id).and_then(Kept::stack);
+        if let Some(((_, before), (_, now))) = priced.stack().zip(now) {
+            worth.recount(before, now);
+        }
+        self.set_price(priced.id, worth);
     }
 
     pub fn set_price(&mut self, id: u32, worth: Worth) {
@@ -346,7 +373,7 @@ impl Stash {
 
     pub fn total(&self, league: &str) -> Total {
         let worths = || {
-            let latest = self.items.iter().filter_map(|k| k.worth(league));
+            let latest = self.here(league).filter_map(|k| k.worth(league));
             latest.filter_map(|w| Some((w.at, w.range?)))
         };
         let rated = worths().filter(|(_, r)| r.ex_per_divine > 0.0);
@@ -387,7 +414,24 @@ pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+impl Worth {
+    /// Der Preis gilt für den ganzen Stapel.
+    fn recount(&mut self, before: u32, now: u32) {
+        if let Some(range) = &mut self.range
+            && before > 0
+        {
+            let factor = f64::from(now) / f64::from(before);
+            range.low_ex *= factor;
+            range.high_ex *= factor;
+        }
+    }
+}
+
 impl Kept {
+    fn is_in(&self, league: &str) -> bool {
+        self.league.is_empty() || league.is_empty() || self.league == league
+    }
+
     /// Fragt den Markt. Ohne lesbares Item oder ohne Vergleich bleibt der Preis leer.
     pub fn appraise(&self, market: &Market, cancel: &AtomicBool) -> Result<Worth, MarketError> {
         let range = match parse_item(&self.text) {
@@ -560,10 +604,10 @@ mod tests {
             )
         };
         let mut s = Stash::default();
-        assert_eq!(s.add(&orbs(100)).unwrap(), Added::New);
+        assert_eq!(s.add(&orbs(100), "A").unwrap(), Added::New);
         s.set_price(1, worth(3, "A", 100.0, Trust::High));
-        assert_eq!(s.add(&orbs(100)).unwrap(), Added::Already);
-        assert_eq!(s.add(&orbs(300)).unwrap(), Added::Counted);
+        assert_eq!(s.add(&orbs(100), "A").unwrap(), Added::Already);
+        assert_eq!(s.add(&orbs(300), "A").unwrap(), Added::Counted);
         assert_eq!(s.items().len(), 1);
         assert_eq!(s.items()[0].stack(), Some(("Exalted Orb".into(), 300)));
         assert_eq!(s.total("A").high_ex, 300.0);
@@ -574,9 +618,9 @@ mod tests {
     fn the_open_tab_updates_amounts_and_removes_only_its_own() {
         let mut s = Stash::default();
         let divine = "Item Class: Stackable Currency\nRarity: Currency\nDivine Orb\n--------\nStack Size: 27/10";
-        s.add(divine).unwrap();
+        s.add(divine, "A").unwrap();
         assert_eq!(
-            s.count_tab(&[("Exalted Orb", 287), ("Divine Orb", 0), ("Chaos Orb", 33)]),
+            s.count_tab(&[("Exalted Orb", 287), ("Divine Orb", 0), ("Chaos Orb", 33)], "A"),
             2
         );
         let stacks = |s: &Stash| s.items().iter().filter_map(Kept::stack).collect::<Vec<_>>();
@@ -587,10 +631,48 @@ mod tests {
             "die Göttlichen liegen in einem anderen Fach"
         );
         s.set_price(2, worth(3, "A", 287.0, Trust::High));
-        assert_eq!(s.count_tab(&[("Exalted Orb", 99), ("Chaos Orb", 0)]), 2);
+        assert_eq!(s.count_tab(&[("Exalted Orb", 99), ("Chaos Orb", 0)], "A"), 2);
         assert_eq!(stacks(&s), [have("Divine Orb", 27), have("Exalted Orb", 99)]);
         assert_eq!(s.total("A").high_ex, 99.0);
-        assert_eq!(s.count_tab(&[("Exalted Orb", 99), ("Chaos Orb", 0)]), 0);
+        assert_eq!(s.count_tab(&[("Exalted Orb", 99), ("Chaos Orb", 0)], "A"), 0);
+    }
+
+    #[test]
+    fn each_league_has_its_own_currency() {
+        let mut s = Stash::default();
+        s.count_tab(&[("Divine Orb", 50), ("Chaos Orb", 9)], "A");
+        s.set_price(1, worth(3, "A", 5000.0, Trust::High));
+        assert_eq!(s.count_tab(&[("Divine Orb", 1), ("Chaos Orb", 0)], "B"), 1);
+        assert_eq!(s.total("A").high_ex, 5000.0);
+        assert_eq!((s.here("A").count(), s.here("B").count()), (2, 1));
+        let divine = "Item Class: Stackable Currency\nRarity: Currency\nDivine Orb\n--------\nStack Size: 2/10";
+        assert_eq!(s.add(divine, "B").unwrap(), Added::Counted);
+        assert_eq!(s.find(divine, "B").unwrap().id, 3);
+        assert_eq!(s.here("A").next().unwrap().stack(), Some(("Divine Orb".into(), 50)));
+
+        // Aus 0.1.12 fehlt die Liga: die nächste Zählung trägt sie ein.
+        s.items[0].league.clear();
+        s.count_tab(&[("Divine Orb", 50)], "A");
+        assert_eq!(s.items[0].league, "A");
+    }
+
+    #[test]
+    fn a_price_for_the_old_amount_is_converted() {
+        let mut s = Stash::default();
+        s.count_tab(&[("Exalted Orb", 10)], "A");
+        let asked = s.items()[0].clone();
+        s.count_tab(&[("Exalted Orb", 287)], "A");
+        s.price_found(&asked, worth(3, "A", 10.0, Trust::High));
+        assert_eq!(s.total("A").high_ex, 287.0);
+    }
+
+    #[test]
+    fn currency_fits_into_a_full_stash() {
+        let mut s = Stash {
+            items: vec![Kept::default(); MOST],
+            ..Stash::default()
+        };
+        assert_eq!(s.count_tab(&[("Exalted Orb", 10)], "A"), 1);
     }
 
     #[test]
@@ -639,7 +721,7 @@ mod tests {
     #[test]
     fn prices_stay_one_per_day_and_show_a_trend() {
         let mut s = Stash::default();
-        s.add(ITEM).unwrap();
+        s.add(ITEM, "A").unwrap();
         assert_eq!(s.unpriced("A", DAY).count(), 1);
         s.set_price(1, worth(3, "A", 100.0, Trust::High));
         s.set_price(1, worth(3, "A", 200.0, Trust::High));
@@ -681,7 +763,7 @@ mod tests {
                 "explicitMods": [{"description": format!("+{life} to maximum Life")}]}})
         };
         let mut s = Stash::default();
-        s.add(ITEM).unwrap();
+        s.add(ITEM, "A").unwrap();
         let a = ring("a", 50, serde_json::json!({"amount": 3, "currency": "divine"}));
         assert_eq!(s.sync(&[a.clone(), ring("b", 60, Value::Null)], true, "L", "Ich#1"), 2);
         assert_eq!(s.items()[1].label().unwrap().level, 36);
@@ -704,8 +786,8 @@ mod tests {
     #[test]
     fn a_total_over_days_counts_in_divine() {
         let mut s = Stash::default();
-        s.add(ITEM).unwrap();
-        s.add("Item Class: Rings\nRarity: Rare\nHate Grip\nRuby Ring\n--------\nItem Level: 41\n--------\n+50 to maximum Life")
+        s.add(ITEM, "A").unwrap();
+        s.add("Item Class: Rings\nRarity: Rare\nHate Grip\nRuby Ring\n--------\nItem Level: 41\n--------\n+50 to maximum Life", "A")
             .unwrap();
         // Gestern 100 je Divine, heute 200: beide Items sind je einen Divine wert.
         s.set_price(1, worth(3, "A", 100.0, Trust::High));
@@ -731,11 +813,11 @@ mod tests {
                     line("Recover 21% of Missing Life before being Hit by an Enemy")]}})
         };
         let mut s = Stash::default();
-        s.add(ITEM).unwrap();
+        s.add(ITEM, "A").unwrap();
         let english = as_in_game(&listed("a")).unwrap();
         assert_eq!(key_of(ITEM), key_of(&english));
         assert_eq!((s.sync(&[listed("a")], true, "L", "Ich#1"), s.items().len()), (0, 1));
-        assert_eq!(s.find(&english).unwrap().id, 1);
+        assert_eq!(s.find(&english, "A").unwrap().id, 1);
 
         // Neu eingestellt: neue Kennung, dasselbe Item.
         let mut s = Stash::default();
@@ -747,9 +829,9 @@ mod tests {
     #[test]
     fn items_are_kept_once_and_survive_a_restart() {
         let mut s = Stash::default();
-        assert_eq!(s.add(ITEM).unwrap(), Added::New);
-        assert_eq!(s.add(&format!("{ITEM}\n")).unwrap(), Added::Already);
-        assert!(s.add("Hallo").is_err());
+        assert_eq!(s.add(ITEM, "A").unwrap(), Added::New);
+        assert_eq!(s.add(&format!("{ITEM}\n"), "A").unwrap(), Added::Already);
+        assert!(s.add("Hallo", "A").is_err());
         let label = s.items()[0].label().unwrap();
         assert!(
             !label.name.is_empty() && label.level > 0 && !label.lines.is_empty(),
@@ -766,7 +848,7 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
 
         assert!(s.remove(1) && !s.remove(1));
-        s.add(ITEM).unwrap();
+        s.add(ITEM, "A").unwrap();
         assert_eq!(s.items()[0].id, 2);
     }
 }

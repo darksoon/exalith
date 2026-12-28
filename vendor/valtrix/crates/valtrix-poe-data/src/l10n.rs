@@ -412,6 +412,12 @@ static REVERSE: LazyLock<Vec<Reverse>> = LazyLock::new(|| {
                         .or_insert(*en);
                 }
             }
+            // "Khanda" and "Claymore" are the same word in German: the table leaves them empty.
+            // Only German, French, Spanish and Portuguese borrow words unchanged.
+            let borrows = (1..=4).contains(&col);
+            for (en, _) in TABLE.names.iter().filter(|(_, row)| borrows && row[col].is_none()) {
+                names.entry(en).or_insert(*en);
+            }
             let mut stats: HashMap<String, Vec<RevStat>> = HashMap::new();
             for (en_key, entries) in &TABLE.stats {
                 for e in entries {

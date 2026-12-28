@@ -51,6 +51,7 @@ local function snap(o)
 		str = num(o.Str),
 		dex = num(o.Dex),
 		int = num(o.Int),
+		charms = num(o.CharmLimit),
 		-- Added for Exalith: the highest requirement of all worn items and gems.
 		need_str = num(o.ReqStr),
 		need_dex = num(o.ReqDex),
@@ -459,6 +460,65 @@ local function idle(item)
 	return out
 end
 
+-- Added for Exalith: what makes two copies of an item the same item.
+local function signature(item)
+	local lines = {}
+	for _, list in ipairs({ item.implicitModLines or {}, item.explicitModLines or {} }) do
+		for _, m in ipairs(list) do
+			lines[#lines + 1] = plain(m.range and itemLib.applyRange(m.line, m.range, m.valueScalar) or m.line)
+		end
+	end
+	table.sort(lines)
+	return item.base and #lines > 0 and (item.baseName or "") .. "\n" .. table.concat(lines, "\n") or nil
+end
+
+-- Added for Exalith: the new item is calculated with full quality, so the worn one has to be, too.
+local function with_quality(item)
+	if not item or not item.base or not item.base.quality or (item.quality or 0) >= item.base.quality then return end
+	local copy = new("Item"):Item(item:BuildRaw())
+	if not copy.base then return end
+	copy.uniqueID = nil
+	copy:NormaliseQuality()
+	copy:BuildModList()
+	return copy
+end
+
+-- Added for Exalith: a new item comes without runes and anointment. What the worn one has fits
+-- into it as well, otherwise nearly every find would look worse than it is.
+-- Follows ItemsTab:CopyAnointsAndAugments, but adds no sockets.
+local function with_yours(text, current)
+	if not current then return end
+	local item = new("Item"):Item(text)
+	if item.corrupted or item.mirrored or item.sanctified then return end
+	local yours
+	if item.base.type == "Amulet" and #item.enchantModLines == 0 and #current.enchantModLines > 0 then
+		item.enchantModLines = current.enchantModLines
+		yours = "anoint"
+	end
+	local free = {}
+	for i = 1, #(item.sockets or {}) do
+		if not item.runes[i] or item.runes[i] == "None" then free[#free + 1] = i end
+	end
+	if #free > 0 then
+		local fits, at = {}, 1
+		for _, rune in ipairs(build.itemsTab:GetValidRunesForItem(item)) do fits[rune.name] = true end
+		for i = 1, #item.sockets do item.runes[i] = item.runes[i] or "None" end
+		for _, name in ipairs(current.runes or {}) do
+			if free[at] and name ~= "None" and fits[name] then
+				item.runes[free[at]] = name
+				at = at + 1
+				yours = "runes"
+			end
+		end
+		if at > 1 then item:UpdateRunes() end
+	end
+	if not yours then return end
+	item:BuildAndParseRaw()
+	item:NormaliseQuality()
+	item:BuildModList()
+	return item, yours
+end
+
 -- An item (game text) in each slot it fits, against what is there now.
 function VX.item(text)
 	local item = new("Item"):Item(text)
@@ -468,15 +528,29 @@ function VX.item(text)
 	local items = build.itemsTab
 	local calcFunc, base = calcs():GetMiscCalculator()
 	local weaponSet = calcs().mainEnv and calcs().mainEnv.weaponSet or items.activeItemSet.weaponSet
-	local out = { base = snap(base), slots = {}, idle = idle(item) }
+	local out = { base = snap(base), slots = {}, idle = idle(item), unknown = uncounted(item) }
+	local mark, worn = signature(item), {}
+	for slotName, slot in pairs(items.slots) do
+		local there = items.items[slot.selItemId]
+		if mark and there and there.base and signature(there) == mark then worn[slotName] = true end
+	end
 	for slotName, slot in pairs(items.slots) do
 		local shown = slot.weaponSet or (type(slot.shown) ~= "function" or slot.shown())
 		if items:IsItemValidForSlot(item, slotName) and not slot.inactive
 			and (not slot.nodeId or build.spec.allocNodes[slot.nodeId])
 			and (not slot.weaponSet or slot.weaponSet == weaponSet) and shown then
 			local current = items.items[slot.selItemId]
-			local ok, o = pcall(calcFunc, { repSlotName = slotName, repItem = item }, false)
-			if ok then
+			local made, dressed, yours = pcall(with_yours, text, current)
+			if not made then dressed, yours = nil, nil end
+			local ok, o = pcall(calcFunc, { repSlotName = slotName, repItem = dressed or item }, false)
+			-- Worn already: it cannot go into a second slot.
+			if ok and (not next(worn) or worn[slotName]) then
+				local lifted, better = pcall(with_quality, current)
+				local before
+				if lifted and better then
+					local fine, b = pcall(calcFunc, { repSlotName = slotName, repItem = better }, false)
+					before = fine and snap(b) or nil
+				end
 				local names = {}
 				if current then names[1] = plain(current.name) end
 				local off = lost_offhand(item, slotName)
@@ -490,6 +564,9 @@ function VX.item(text)
 					own = { own.Str, own.Dex, own.Int },
 					needs = { need("Str"), need("Dex"), need("Int") },
 					uncounted = uncounted(current),
+					before = before,
+					yours = yours,
+					worn = worn[slotName] or false,
 				}
 			end
 		end

@@ -113,7 +113,7 @@ const TEXT = {
   tryLead: ["Wähl eine Situation und klick dich durch. Du bedienst dabei die echte Oberfläche von Exalith, ohne etwas zu installieren.", "Pick a situation and click through it. You're using the real Exalith interface, without installing anything."],
   tryScript: ["Die Beispiele brauchen JavaScript.", "The examples need JavaScript."],
   tryNext: ["Weiter", "Next"],
-  trySource: ["Build, Angebote und Preise sind einmal echt aufgezeichnet und ändern sich hier nicht. Die Items und Wegsteine am Boden sind erdacht, ihre Wirkung ist echt gerechnet. Die Spielszene ist ein eigenes Bild. In der App ist alles aktuell.", "The build, offers and prices were recorded once from real data and don't change here. The items and waystones on the ground are made up, their effect is really calculated. The game scene is our own artwork. In the app, everything is up to date."],
+  trySource: ["Build, Angebote und Preise sind einmal echt aufgezeichnet und ändern sich hier nicht. Die Items und Wegsteine am Boden sind erdacht, ihre Wirkung ist echt gerechnet. Die Spielszene ist ein eigenes Bild. Aufgenommen mit einer älteren Version, in der App ist alles aktuell.", "The build, offers and prices were recorded once from real data and don't change here. The items and waystones on the ground are made up, their effect is really calculated. The game scene is our own artwork. Recorded with an older version; in the app, everything is up to date."],
   tryAlso: ["Das geht gleich hier auf der Seite", "These work right here on the site"],
   tryPlanner: ["Passivbaum planen", "Plan your passive tree"],
   tryPlannerText: ["Klick einen Punkt an, der kürzeste Weg kommt von selbst.", "Click a point and the shortest path follows."],

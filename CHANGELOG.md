@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.1.13 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.13_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.13_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.13_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Das Budget für Upgrades geht jetzt auch in Exalted.
+- Beim ersten Start nimmt Exalith die Sprache deines Systems und erklärt, woher es deinen Build bekommt.
+- F4 sagt jetzt „Das trägst du schon“, nennt fehlende oder zusätzliche Phiolenplätze und zeigt, was es an einem neuen Item nicht einrechnen kann.
+
+**Behoben**
+- **Fairer Vergleich (F4 und Upgrades):** Dein getragenes Teil wird jetzt auch mit 20 % Qualität gerechnet. Leere Fassungen und Amulette rechnet Exalith mit deinen jetzigen Runen und deiner Salbung.
+- **Preise:** Ein paar Lockangebote für 1 oder 2 Exalted drücken den Preis nicht mehr.
+- **Upgrades:** Gürtel werden wieder gefunden. Vorschläge, die mehr als 5 % Schaden oder Überleben kosten, gibt es nicht mehr.
+- Der größte Nachteil steht jetzt zuerst, auch verlorener Wille.
+- 85 deutsche Namen von Ausrüstung wurden nicht erkannt, darunter Khanda und Claymore. Gleich benannte Waffen wie „Verziertes Langschwert“ werden jetzt unterschieden.
+- **Kiste:** Währung wird je Liga getrennt gezählt. Vorher konnte F7 in einer anderen Liga Mengen löschen.
+- **Kiste:** Ein Preis für die alte Menge gilt nicht mehr für die neue. Klappt das Speichern nicht, sagt Exalith das.
+- F4 und F7 lassen kopierte Dateien und formatierten Text in der Zwischenablage.
+- Ein Fehler beim Rechnen legt F4 nicht mehr lahm.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.13_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.13_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.13_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- You can now set the upgrade budget in Exalted, too.
+- On first start Exalith uses your system language and explains where it gets your build from.
+- F4 now says “You are already wearing this”, names lost or extra charm slots and shows what it can't calculate on a new item.
+
+**Fixed**
+- **Fair comparison (F4 and upgrades):** the item you wear is now calculated with 20% quality as well. Empty sockets and amulets are counted with your current runes and anointment.
+- **Prices:** a few bait offers for 1 or 2 Exalted no longer pull the price down.
+- **Upgrades:** belts are found again. Suggestions that cost more than 5% damage or survivability are gone.
+- The biggest drawback now comes first, including lost Spirit.
+- 85 German equipment names were not recognised. Weapons that share a German name are now told apart.
+- **Stash:** currency is counted per league. Before, F7 in another league could delete amounts.
+- **Stash:** a price for the old amount no longer applies to the new one. Exalith tells you if saving fails.
+- F4 and F7 keep copied files and formatted text in your clipboard.
+- An error during a calculation no longer disables F4.
+
 ## 0.1.12 (Beta)
 
 ### Deutsch

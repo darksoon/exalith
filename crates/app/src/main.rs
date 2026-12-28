@@ -230,9 +230,13 @@ impl App {
     }
 
     /// Leer heißt: die neueste Liga, die die Handelsseite nennt.
-    fn use_league(&self, handle: &AppHandle, wanted: &str) {
+    /// Gelesen und umgestellt wird unter einer Sperre, sonst gewänne beim Start die alte Einstellung.
+    fn use_league(&self, handle: &AppHandle) {
+        static ONE: Mutex<()> = Mutex::new(());
+        let _one = lock(&ONE);
         let catalog = Arc::clone(&lock(&self.catalog));
-        let league = match wanted {
+        let wanted = lock(&self.settings).league.clone();
+        let league = match wanted.as_str() {
             "" => catalog.current_league().unwrap_or_default(),
             chosen => chosen,
         };
@@ -325,9 +329,6 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         *lock(&app.key_errors) = register(&handle, &settings);
     }
     lock(&app.market).set_in_person(settings.in_person);
-    if settings.league != old.league {
-        app.use_league(&handle, &settings.league);
-    }
     settings.log_path = settings.log_path.trim().to_owned();
     {
         let mut now = lock(&app.settings);
@@ -340,6 +341,9 @@ fn save_settings(handle: AppHandle, app: State<'_, App>, mut settings: Settings)
         settings.advisor_height = now.advisor_height;
         settings.save(&app.path).map_err(|e| e.to_string())?;
         now.clone_from(&settings);
+    }
+    if settings.league != old.league {
+        app.use_league(&handle);
     }
     let log = |s: &Settings| (s.read_log, s.log_path.clone());
     let restart = log(&settings) != log(&old) || *lock(&app.log) == LogState::Missing;
@@ -393,6 +397,9 @@ fn use_build(
     }
     lock(&app.build).clone_from(&new);
     // Gesucht wurde für den alten Build.
+    if cancel_plan(&app) {
+        let _ = handle.emit_to("main", "stopped", ());
+    }
     *lock(&app.shop) = Shop::default();
     *lock(&app.build_error) = None;
     app.load(new.clone());
@@ -625,13 +632,16 @@ fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
             std::thread::sleep(Duration::from_secs(1));
             continue;
         }
-        match kept.appraise(&market, cancel) {
+        let found = guarded(|| kept.appraise(&market, cancel));
+        match found.unwrap_or_else(|| Err(MarketError::BadResponse("Absturz".into()))) {
             Ok(worth) => {
                 in_a_row = 0;
                 let mut stash = lock(&app.stash);
-                stash.set_price(kept.id, worth);
+                stash.price_found(&kept, worth);
                 stash.note_total(&market.league, exalith_core::stash::now());
-                save_stash(&app, &stash);
+                if let Err(e) = save_stash(&app, &stash) {
+                    tracing::error!("Kiste: {e}");
+                }
                 handle.state::<cloud::Cloud>().changed();
             }
             Err(MarketError::RateLimited { .. }) => std::thread::sleep(Duration::from_secs(5)),
@@ -658,10 +668,8 @@ fn price_all(handle: &AppHandle, cancel: &AtomicBool) {
     let _ = handle.emit("stash", ());
 }
 
-fn save_stash(app: &App, stash: &Stash) {
-    if let Err(e) = files::save_json(&app.beside("stash.json"), stash) {
-        tracing::error!("Kiste: {e}");
-    }
+fn save_stash(app: &App, stash: &Stash) -> std::io::Result<()> {
+    files::save_json(&app.beside("stash.json"), stash)
 }
 
 /// Holt, was man selbst öffentlich zum Verkauf anbietet, in die Kiste.
@@ -688,10 +696,10 @@ fn load_offers(handle: AppHandle, app: State<'_, App>, account: &str) -> Result<
         .map_err(|e| text::problem(&CheckError::Market(e), lang))?;
     let new = {
         let mut stash = lock(&app.stash);
-        let had = !stash.items().is_empty();
+        let had = stash.here(&market.league).next().is_some();
         let new = stash.sync(&found, complete, &market.league, account);
-        save_stash(&app, &stash);
-        if had && stash.items().is_empty() {
+        save_stash(&app, &stash).map_err(|e| text::not_saved(&e, lang))?;
+        if had && stash.here(&market.league).next().is_none() {
             handle.state::<cloud::Cloud>().emptied(&app);
         }
         new
@@ -711,7 +719,7 @@ fn stash_of(app: &App) -> Vec<KeptView> {
     };
     let level = app.level();
     let league = lock(&app.market).league.clone();
-    let items = lock(&app.stash).items().to_vec();
+    let items: Vec<Kept> = lock(&app.stash).here(&league).cloned().collect();
     let fits = lock(&app.stash_fits).clone();
     let views = items.iter().filter_map(|k| {
         let fits = fits.get(&k.id).map(Vec::as_slice);
@@ -729,17 +737,18 @@ fn keep_item(handle: AppHandle, app: State<'_, App>, item: &str) -> Result<(), S
     match keep(&handle, &app, item) {
         Ok((Added::Full, _)) => Err(format!("{}. {}", text::kept(Added::Full, lang), text::stash_full(lang))),
         Ok(_) => Ok(()),
-        Err(e) => Err(text::problem(&e, lang)),
+        Err(e) => Err(e),
     }
 }
 
 #[tauri::command(async)]
 fn drop_item(handle: AppHandle, app: State<'_, App>, id: u32) -> Result<(), String> {
     {
+        let (lang, league) = (lock(&app.settings).lang, lock(&app.market).league.clone());
         let mut stash = lock(&app.stash);
         let had = stash.remove(id);
-        files::save_json(&app.beside("stash.json"), &*stash).map_err(|e| e.to_string())?;
-        if had && stash.items().is_empty() {
+        save_stash(&app, &stash).map_err(|e| text::not_saved(&e, lang))?;
+        if had && stash.here(&league).next().is_none() {
             handle.state::<cloud::Cloud>().emptied(&app);
         }
     }
@@ -749,14 +758,15 @@ fn drop_item(handle: AppHandle, app: State<'_, App>, id: u32) -> Result<(), Stri
     Ok(())
 }
 
-fn keep(handle: &AppHandle, app: &App, item: &str) -> Result<(Added, Option<Kept>), CheckError> {
+fn keep(handle: &AppHandle, app: &App, item: &str) -> Result<(Added, Option<Kept>), String> {
+    let (lang, league) = (lock(&app.settings).lang, lock(&app.market).league.clone());
     let (added, kept) = {
         let mut stash = lock(&app.stash);
-        let added = stash.add(item)?;
+        let added = stash.add(item, &league).map_err(|e| text::problem(&e, lang))?;
         if matches!(added, Added::New | Added::Counted) {
-            save_stash(app, &stash);
+            save_stash(app, &stash).map_err(|e| text::not_saved(&e, lang))?;
         }
-        let kept = stash.find(item).cloned();
+        let kept = stash.find(item, &league).cloned();
         (added, kept)
     };
     let _ = app.jobs.send(Job::Stash);
@@ -1313,10 +1323,10 @@ fn stop_plan(app: State<'_, App>) {
     cancel_plan(&app);
 }
 
-fn cancel_plan(app: &App) {
-    if let Some(c) = lock(&app.planning).take() {
-        c.store(true, Ordering::Relaxed);
-    }
+/// `true`, wenn vorher keiner abgebrochen hatte.
+fn cancel_plan(app: &App) -> bool {
+    let running = lock(&app.planning).take();
+    running.is_some_and(|c| !c.swap(true, Ordering::Relaxed))
 }
 
 /// Besitzt Path of Building und arbeitet eine Prüfung nach der anderen ab.
@@ -1338,7 +1348,9 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
         let (item, ask) = match job {
             Job::Load(build) => {
                 let app = handle.state::<App>();
-                let loaded = build.map(Character::new).transpose();
+                let loaded = build
+                    .map(|b| guarded(|| Character::new(b)).unwrap_or_else(|| Err(CheckError::Pob("Absturz".into()))));
+                let loaded = loaded.transpose();
                 *lock(&app.build_error) = loaded.as_ref().err().map(|e| {
                     tracing::error!("Build: {e}");
                     text::build_unusable(lock(&app.settings).lang)
@@ -1353,13 +1365,13 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
             Job::Check(item, ask) => (item, ask),
             Job::Stash => continue,
             Job::Kept(added, kept, ask) => {
-                let fits = character.as_ref().map(|c| kept.fits(c).unwrap_or_default());
+                let fits = character.as_ref().map(|c| fits_of(&kept, c));
                 kept_card(handle, added, &kept, fits.as_deref(), false, &ask);
                 continue;
             }
             Job::Rate(offer, cancel) => {
                 if let Some(c) = character.as_ref().filter(|_| !cancel.load(Ordering::Relaxed)) {
-                    rate(handle, c, &offer);
+                    guarded(|| rate(handle, c, &offer));
                 }
                 continue;
             }
@@ -1373,11 +1385,9 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
             continue;
         }
         // Erst die sofortige Antwort aus dem Build, dann mit Preis.
-        let checked = catch_unwind(AssertUnwindSafe(|| {
-            check(&item, character.as_ref(), None, rules, &ask.cancel)
-        }));
+        let checked = guarded(|| check(&item, character.as_ref(), None, rules, &ask.cancel));
         // Ein Item, an dem die Rechnung zerbricht, darf die Taste nicht für alle weiteren lahmlegen.
-        let checked = checked.unwrap_or_else(|_| Err(CheckError::Pob("Absturz".into())));
+        let checked = checked.unwrap_or_else(|| Err(CheckError::Pob("Absturz".into())));
         match checked {
             Ok(c) => {
                 ask.answer(handle, CardView::new(&c, lang, true));
@@ -1397,13 +1407,23 @@ fn price(handle: &AppHandle, mut checked: Checked, ask: Ask, rules: Rules, lang:
         .spawn(move || {
             let market = Arc::clone(&lock(&for_thread.state::<App>().market));
             if !ask.off() {
-                checked.add_price(&market, rules, &ask.cancel);
+                // Ohne Preis bleibt wenigstens das Urteil stehen.
+                guarded(|| checked.add_price(&market, rules, &ask.cancel));
                 ask.answer(&for_thread, CardView::new(&checked, lang, false));
             }
         });
     if let Err(e) = spawned {
         tracing::error!("Preis: {e}");
     }
+}
+
+/// Ein Item, an dem die Rechnung zerbricht, darf den Thread nicht mitreißen. `None`: sie ist zerbrochen.
+fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
+    catch_unwind(AssertUnwindSafe(work)).ok()
+}
+
+fn fits_of(kept: &Kept, character: &Character) -> Vec<Fit> {
+    guarded(|| kept.fits(character).unwrap_or_default()).unwrap_or_default()
 }
 
 /// Rechnet ein Item der Kiste. `false`: es ist keins mehr offen.
@@ -1419,7 +1439,7 @@ fn rate_stash(handle: &AppHandle, character: Option<&Character>) -> bool {
             .cloned()
     };
     let Some(kept) = open(&app) else { return false };
-    let fits = kept.fits(character).unwrap_or_default();
+    let fits = fits_of(&kept, character);
     lock(&app.stash_fits).insert(kept.id, fits);
     // Bei vielen Items nicht nach jedem neu zeichnen.
     let last = open(&app).is_none();
@@ -1442,7 +1462,7 @@ fn keep_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
     // Ausrüstung liegt nicht in der Währungstruhe, dafür braucht es kein Bild.
     let look = lock(&app.settings).read_tab && (nothing || good);
     let shot = look.then(game::shot).flatten();
-    if nothing && read_tab(handle, &app, shot.as_ref(), &ask) {
+    if nothing && read_tab(handle, &app, shot.as_ref(), true, &ask) {
         return;
     }
     match keep(handle, &app, &copied) {
@@ -1463,29 +1483,56 @@ fn keep_copied(handle: &AppHandle, ask: Ask, pressed: Instant) {
             let view = if nothing && look {
                 CardView::nothing_to_keep(lang)
             } else {
-                CardView::failed(&e, lang)
+                CardView::refused(e, lang)
             };
             ask.answer(handle, view);
         }
     }
     if good {
-        read_tab(handle, &app, shot.as_ref(), &ask);
+        read_tab(handle, &app, shot.as_ref(), false, &ask);
     }
 }
 
 /// Übernimmt alle Mengen der offenen Währungstruhe. `false`: sie ist nicht zu sehen.
-fn read_tab(handle: &AppHandle, app: &App, shot: Option<&tab::Shot>, ask: &Ask) -> bool {
-    let Some(seen) = shot.and_then(tab::read) else {
-        return false;
+/// `sure`: der Spieler meint bestimmt die Truhe, da darf die Suche länger dauern.
+fn read_tab(handle: &AppHandle, app: &App, shot: Option<&tab::Shot>, sure: bool, ask: &Ask) -> bool {
+    /// In dieser Größe war die Truhe zuletzt zu sehen.
+    static SIZE: Mutex<Option<f64>> = Mutex::new(None);
+    /// Nur das neueste Foto zählt, ein älteres kennt die alten Mengen.
+    static NEWEST: AtomicU32 = AtomicU32::new(0);
+    let mine = NEWEST.fetch_add(1, Ordering::Relaxed) + 1;
+    let old = || NEWEST.load(Ordering::Relaxed) != mine;
+    let Some(shot) = shot else { return false };
+    let known = *lock(&SIZE);
+    let seen = known.and_then(|size| tab::read(shot, Some(size), &old));
+    let all = || (sure || known.is_none()).then(|| tab::read(shot, None, &old)).flatten();
+    let Some(seen) = seen.or_else(all) else {
+        // Abgelöst: das neuere Foto antwortet.
+        return old();
     };
-    let changed = {
+    *lock(&SIZE) = Some(seen.size);
+    let (lang, league) = (lock(&app.settings).lang, lock(&app.market).league.clone());
+    let (changed, saved) = {
         let mut stash = lock(&app.stash);
-        let changed = stash.count_tab(&seen.counts);
-        save_stash(app, &stash);
-        changed
+        if old() {
+            return true;
+        }
+        let had = stash.here(&league).next().is_some();
+        let changed = stash.count_tab(&seen.counts, &league);
+        let saved = save_stash(app, &stash);
+        if had && stash.here(&league).next().is_none() {
+            handle.state::<cloud::Cloud>().emptied(app);
+        }
+        (changed, saved)
     };
     tracing::info!("Währungstruhe: {changed} geändert, {} unklar", seen.unclear.len());
-    ask.answer(handle, CardView::tab(&seen, lock(&app.settings).lang));
+    ask.answer(
+        handle,
+        match saved {
+            Ok(()) => CardView::tab(&seen, lang),
+            Err(e) => CardView::refused(text::not_saved(&e, lang), lang),
+        },
+    );
     if changed > 0 {
         let _ = app.jobs.send(Job::Stash);
         start_pricing(handle);
@@ -1542,8 +1589,7 @@ fn load_catalog(handle: &AppHandle) {
         let catalog = Catalog::load(&dir);
         let complete = catalog.complete();
         *lock(&app.catalog) = Arc::new(catalog);
-        let wanted = lock(&app.settings).league.clone();
-        app.use_league(handle, &wanted);
+        app.use_league(handle);
         let _ = handle.emit_to("main", "ready", ());
         if complete {
             break;

@@ -17,7 +17,7 @@ use crate::guide::{Ahead, GearGap, Goal, SkillGap};
 use crate::planner::Budget;
 use crate::site::SiteError;
 use crate::stash::{Added, Listed, Sale, SaleStep, Total};
-use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind};
+use crate::verdict::{Attribute, Element, Hint, PriceRange, Reason, Trust, Verdict, VerdictKind, Yours};
 use crate::waystone::Waystone;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -272,6 +272,31 @@ pub fn reason(r: &Reason, lang: Lang) -> String {
                 Lang::En => format!("Not counted, but you lose it: “{line}”"),
             }
         }
+        Reason::Unknown { line } => {
+            let line = mod_line(line, lang);
+            match lang {
+                Lang::De => format!("Kann ich nicht einrechnen: „{line}“"),
+                Lang::En => format!("I can't calculate this: “{line}”"),
+            }
+        }
+        Reason::WithYours { what: Yours::Runes } => lang.pick(
+            "Leere Fassungen mit deinen jetzigen Runen gerechnet",
+            "Empty sockets counted with your current runes",
+        ),
+        Reason::WithYours { what: Yours::Anoint } => lang.pick(
+            "Mit deiner jetzigen Salbung gerechnet",
+            "Counted with your current anointment",
+        ),
+        Reason::Charms { change } => {
+            let one = change.abs() < 1.5;
+            let slots = match lang {
+                Lang::De if one => "Phiolenplatz",
+                Lang::De => "Phiolenplätze",
+                Lang::En if one => "charm slot",
+                Lang::En => "charm slots",
+            };
+            format!("{} {slots}", lang.signed(*change))
+        }
         Reason::NeedsAttribute { attribute, missing } => {
             let name = match attribute {
                 Attribute::Strength => lang.pick("Stärke", "Strength"),
@@ -337,6 +362,7 @@ pub fn note(v: &Verdict, lang: Lang) -> Option<String> {
                 "Keine Ausrüstung, hier zählt nur der Preis.",
                 "Not equipment, so only the price matters.",
             ),
+            Hint::Worn => ("Das trägst du schon.", "You are already wearing this."),
             Hint::NoSlot => (
                 "Passt an keinen Platz in deinem Build.",
                 "Doesn't fit any slot in your build.",
@@ -473,6 +499,14 @@ pub fn nothing_to_keep(lang: Lang) -> String {
         "Kein Item und keine Währungstruhe erkannt. Item: Maus darüber halten. Währungstruhe: öffnen, Maus daneben. Klappt es nie, stell das Spiel auf „Randloses Fenster“, und starte Exalith als Administrator, falls das Spiel so läuft.",
         "No item and no currency tab found. Item: hover it. Currency tab: open it and move the mouse next to it. If it never works, set the game to “Borderless Window”, and run Exalith as administrator if the game runs that way.",
     )
+}
+
+/// Die Kiste ließ sich nicht auf die Platte schreiben.
+pub fn not_saved(e: &std::io::Error, lang: Lang) -> String {
+    match lang {
+        Lang::De => format!("Die Kiste ließ sich nicht speichern, nach dem Beenden wäre das weg: {e}"),
+        Lang::En => format!("Your stash couldn't be saved, this would be lost when you quit: {e}"),
+    }
 }
 
 /// Was schiefging und was man tun kann.

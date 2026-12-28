@@ -175,6 +175,8 @@ pub struct Stats {
     pub str: f64,
     pub dex: f64,
     pub int: f64,
+    /// How many charms can be worn.
+    pub charms: f64,
     /// The highest requirement of all worn items and gems (0 when not calculated).
     pub need_str: f64,
     pub need_dex: f64,
@@ -232,6 +234,12 @@ pub struct SlotCompare {
     pub needs: [f64; 3],
     /// Lines of the replaced unique that Path of Building leaves out of every number.
     pub uncounted: Vec<String>,
+    /// The build with the replaced item at full quality, if it has less.
+    pub before: Option<Stats>,
+    /// `runes` or `anoint`: carried over from the replaced item for this calculation.
+    pub yours: Option<String>,
+    /// This very item is worn here.
+    pub worn: bool,
 }
 
 /// An item against the build's own gear.
@@ -242,6 +250,8 @@ pub struct ItemCompare {
     pub slots: Vec<SlotCompare>,
     /// Lines of the item whose condition the build as configured does not meet.
     pub idle: Vec<String>,
+    /// Lines of this unique that Path of Building leaves out of every number.
+    pub unknown: Vec<String>,
 }
 
 /// One passive (or the path to it) allocated.
