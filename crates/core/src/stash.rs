@@ -600,6 +600,7 @@ mod tests {
                 trust,
                 ex_per_divine: 100.0,
                 ex_per_chaos: None,
+                chaos_rate: None,
             }),
         }
     }

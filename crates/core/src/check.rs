@@ -378,6 +378,7 @@ impl Market {
                 trust: Trust::High,
                 ex_per_divine: now.rates.rate(Currency::Divine),
                 ex_per_chaos: None,
+                chaos_rate: Some(now.rates.rate(Currency::Chaos)),
             });
             return Ok(Priced {
                 range,
@@ -416,6 +417,7 @@ impl Market {
                         trust: Trust::Low,
                         ex_per_divine: found.rates.rate(Currency::Divine),
                         ex_per_chaos: None,
+                        chaos_rate: Some(found.rates.rate(Currency::Chaos)),
                     });
                     priced.from(&summed, By::Sum);
                 }
@@ -457,6 +459,7 @@ impl Market {
             trust,
             ex_per_divine: found.rates.rate(Currency::Divine),
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
+            chaos_rate: Some(found.rates.rate(Currency::Chaos)),
         });
         Ok(priced)
     }

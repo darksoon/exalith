@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.1.18 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.18_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.18_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.18_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Unter dem Preis steht jetzt auch, was er in den kleineren Währungen macht, zum Beispiel „= 16 Chaos oder 384 Exalted“. Gerechnet wird mit dem aktuellen Kurs der Währungsbörse.
+- Auf der Website gibt es den [Preisverlauf](https://exalith.sven-neurath.de/prices/) für Währung, Omen, Essenzen, Runen und Gemmen seit Ligastart.
+
+**Behoben**
+- Die Handelssuche nach einer Salbung findet jetzt Amulette.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.18_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.18_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.18_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Below the price you now see what it is in the smaller currencies, for example “= 16 Chaos or 384 Exalted”, at the current rate of the currency exchange.
+- The website now has the [price history](https://exalith.sven-neurath.de/en/prices/) of currency, omens, essences, runes and gems since the start of the league.
+
+**Fixed**
+- Searching the trade site for an anointment now finds amulets.
+
 ## 0.1.17 (Beta)
 
 ### Deutsch

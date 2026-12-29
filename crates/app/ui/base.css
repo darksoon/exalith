@@ -63,6 +63,8 @@ button { cursor: pointer; }
 .sum { min-width: 0; }
 .sum .label { color: var(--muted); font-size: 14px; line-height: 1.2; }
 .sum .big { font-size: 38px; line-height: 1.12; font-weight: 700; color: var(--ember); }
+.sum .same { color: var(--muted); font-size: 15px; }
+.sum .same .coins { color: var(--text); }
 .sum .wait { color: var(--muted); font-size: 15px; }
 .sum .wait .coins { color: var(--text); font-weight: 600; }
 .coins { display: inline-flex; align-items: center; gap: .18em; white-space: nowrap; }

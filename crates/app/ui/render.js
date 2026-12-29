@@ -43,6 +43,8 @@ function worth(view) {
   const side = el("div", { className: "sum" });
   if (price) {
     side.append(el("p", { className: "label", textContent: t(price.single ? "valued" : "quick") }), el("p", { className: "big" }, coins(price.quick, true)));
+    // Dasselbe in den kleineren Währungen, wie beim Wechseln.
+    if (price.smaller?.length) side.append(el("p", { className: "same" }, "= ", ...price.smaller.flatMap((c, i) => (i ? [t("or"), coins(c)] : [coins(c)]))));
     if (!price.single) side.append(el("p", { className: "wait" }, `${t("patient")} `, coins(price.patient, true)));
   } else {
     side.append(el("p", { className: "problem", textContent: t("noPrice") }));

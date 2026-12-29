@@ -211,6 +211,9 @@ pub struct PriceRange {
     pub ex_per_divine: f64,
     /// Exalted je Chaos, wenn Vergleichbares meist für Chaos angeboten wird.
     pub ex_per_chaos: Option<f64>,
+    /// Exalted je Chaos, nur zum Umrechnen. Ältere gemerkte Preise haben es nicht.
+    #[serde(default)]
+    pub chaos_rate: Option<f64>,
 }
 
 impl PriceRange {
@@ -506,6 +509,7 @@ mod tests {
             trust: Trust::High,
             ex_per_divine: 300.0,
             ex_per_chaos: None,
+            chaos_rate: None,
         })
     }
 

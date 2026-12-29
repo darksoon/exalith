@@ -55,6 +55,8 @@ pub struct PriceView {
     rough: bool,
     /// Ein Kurs, keine Spanne.
     single: bool,
+    /// Der schnelle Preis in den kleineren Währungen.
+    smaller: Vec<Coins>,
 }
 
 /// Ein vergleichbares Angebot in der Karte.
@@ -279,6 +281,7 @@ impl PriceView {
             patient: Coins::new(&patient),
             rough: p.trust == Trust::Low,
             single: (p.low_ex - p.high_ex).abs() < f64::EPSILON,
+            smaller: text::in_smaller(p, lang).iter().map(|one| Coins::new(one)).collect(),
         }
     }
 }

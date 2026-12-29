@@ -271,6 +271,7 @@ mod tests {
             trust: Trust::High,
             ex_per_divine: 100.0,
             ex_per_chaos: None,
+            chaos_rate: None,
         };
         let worth = Worth {
             at: now,

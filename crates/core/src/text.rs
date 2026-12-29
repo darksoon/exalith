@@ -433,6 +433,25 @@ pub fn quick_and_patient(p: &PriceRange, lang: Lang) -> [String; 2] {
     [quick, patient]
 }
 
+/// Der schnelle Preis in den kleineren Währungen: `4,2 Chaos`, `96 Exalted`. Leer, wenn er schon in der kleinsten steht.
+pub fn in_smaller(p: &PriceRange, lang: Lang) -> Vec<String> {
+    let [quick, _] = quick_and_patient(p, lang);
+    let round = |n: f64| lang.number(if n >= 10.0 { n.round() } else { n });
+    let chaos = p
+        .chaos_rate
+        .or(p.ex_per_chaos)
+        .filter(|rate| *rate > 0.0)
+        .map(|rate| p.low_ex / rate);
+    let mut all = Vec::new();
+    if quick.ends_with(" Divine") {
+        all.extend(chaos.filter(|n| *n >= 1.0).map(|n| format!("{} Chaos", round(n))));
+    }
+    if !quick.ends_with(" Exalted") {
+        all.push(format!("{} Exalted", round(p.low_ex)));
+    }
+    all
+}
+
 /// `281 Stück, je 1 Exalted`.
 pub fn piece(p: &PriceRange, amount: u32, lang: Lang) -> String {
     let each = p.low_ex / f64::from(amount.max(1));
@@ -1303,8 +1322,10 @@ mod tests {
             trust: Trust::Medium,
             ex_per_divine: 344.0,
             ex_per_chaos: Some(13.0),
+            chaos_rate: Some(13.0),
         };
         assert_eq!(quick_and_patient(&market, Lang::De), ["5 Chaos", "6 Chaos"]);
+        assert_eq!(in_smaller(&market, Lang::De), ["65 Exalted"]);
         let guess = PriceRange {
             low_ex: 12.0,
             high_ex: 3774.0,
@@ -1331,6 +1352,8 @@ mod tests {
             quick_and_patient(&spread(172.0, 516.0), Lang::De),
             ["0,5 Divine", "1,5 Divine"]
         );
+        assert_eq!(in_smaller(&spread(172.0, 516.0), Lang::De), ["13 Chaos", "172 Exalted"]);
+        assert_eq!(in_smaller(&spread(20.0, 40.0), Lang::De), [""; 0]);
         assert_eq!(
             quick_and_patient(&spread(20.0, 400.0), Lang::En),
             ["20 Exalted", "400 Exalted"]
