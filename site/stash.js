@@ -1,5 +1,6 @@
 // Die Kiste im Konto: was sie wert ist, wie sich das entwickelt und was davon weg kann.
 import { account, call, pick } from "./api.js";
+import { lineChart } from "./chart.js";
 import { el, german } from "./words.js";
 
 const $ = (id) => document.getElementById(id);
@@ -79,77 +80,20 @@ function draw() {
   for (const button of $("kinds").children) button.setAttribute("aria-pressed", button.value === show);
 }
 
-const SVG = "http://www.w3.org/2000/svg";
-function svg(tag, attrs, ...kids) {
-  const node = document.createElementNS(SVG, tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-  node.append(...kids);
-  return node;
-}
-
-// Gesamtwert je Tag. Lücken bleiben als gerade Strecke stehen, die Punkte sind echte Messungen.
+// Gesamtwert je Tag.
 function chart(days) {
-  const box = $("chart");
   $("history").hidden = days.length < 2;
   if (days.length < 2) return;
-  const [W, H, left, right, top, bottom] = [Math.max(300, box.clientWidth), 240, 44, 16, 14, 28];
-  const first = days[0][0];
-  const span = days.at(-1)[0] - first;
-  const most = Math.max(...days.map(([, v]) => v)) || 1;
-  const unit = 10 ** Math.floor(Math.log10(most / 3));
-  const step = [1, 2, 5, 10].map((n) => n * unit).find((n) => most / n <= 4);
-  const peak = Math.ceil(most / step - 1e-9) * step;
-  const x = (d) => left + ((d - first) / span) * (W - left - right);
-  const y = (v) => H - bottom - (v / peak) * (H - top - bottom);
-  const grid = [];
-  for (let i = 0; i * step <= peak * 1.001; i++) {
-    const label = svg("text", { x: left - 9, y: y(i * step) + 5, "text-anchor": "end" });
-    label.textContent = number(i * step);
-    grid.push(svg("line", { class: "grid", x1: left, x2: W - right, y1: y(i * step), y2: y(i * step) }), label);
-  }
-  const ticks = Math.min(span, W < 500 ? 2 : 5);
-  for (let i = 0; i <= ticks; i++) {
-    const at = first + Math.round((span * i) / ticks);
-    const label = svg("text", { x: x(at), y: H - 6, "text-anchor": i === 0 ? "start" : i === ticks ? "end" : "middle" });
-    label.textContent = day(at);
-    grid.push(label);
-  }
-  const path = days.map(([d, v], i) => `${i ? "L" : "M"}${x(d).toFixed(1)} ${y(v).toFixed(1)}`).join("");
-  const cross = svg("line", { class: "cross", y1: top, y2: H - bottom, x1: 0, x2: 0 });
-  const dot = svg("circle", { class: "dot", r: 5 });
-  const tip = el("div", { class: "tip", hidden: true });
-  const summary = pick(`Gesamtwert vom ${day(first)} bis ${day(days.at(-1)[0])}: von ${number(days[0][1])} auf ${number(days.at(-1)[1])} Divine.`, `Total value from ${day(first)} to ${day(days.at(-1)[0])}: from ${number(days[0][1])} to ${number(days.at(-1)[1])} Divine.`);
-  const picture = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", tabindex: 0, "aria-label": summary },
-    ...grid, svg("path", { class: "area", d: `${path}L${x(days.at(-1)[0])} ${y(0)}L${x(first)} ${y(0)}Z` }), svg("path", { class: "line", d: path }), cross, dot);
-  let at = days.length - 1;
-  const point = (i, active) => {
-    at = i;
-    const [d, v] = days[i];
-    for (const end of ["x1", "x2"]) cross.setAttribute(end, x(d));
-    dot.setAttribute("cx", x(d));
-    dot.setAttribute("cy", y(v));
-    cross.classList.toggle("on", active);
-    tip.hidden = !active;
-    if (!active) return;
-    tip.replaceChildren(el("b", {}, `${number(v)} Divine`), el("span", {}, day(d, { weekday: "short", day: "numeric", month: "short" })));
-    tip.style.left = `${Math.max(0, Math.min(W - tip.offsetWidth, x(d) - tip.offsetWidth / 2))}px`;
-    tip.style.top = `${Math.max(0, y(v) - tip.offsetHeight - 14)}px`;
-  };
-  const rest = () => point(days.length - 1, false);
-  picture.addEventListener("pointermove", (event) => {
-    const mouse = event.clientX - picture.getBoundingClientRect().left;
-    point(days.reduce((best, [d], i) => (Math.abs(x(d) - mouse) < Math.abs(x(days[best][0]) - mouse) ? i : best), 0), true);
+  const [first, last] = [days[0], days.at(-1)];
+  lineChart($("chart"), days, {
+    zero: true,
+    unit: 1,
+    axis: number,
+    value: (v) => `${number(v)} Divine`,
+    label: (d) => day(d),
+    when: (d) => day(d, { weekday: "short", day: "numeric", month: "short" }),
+    summary: pick(`Gesamtwert vom ${day(first[0])} bis ${day(last[0])}: von ${number(first[1])} auf ${number(last[1])} Divine.`, `Total value from ${day(first[0])} to ${day(last[0])}: from ${number(first[1])} to ${number(last[1])} Divine.`),
   });
-  picture.addEventListener("pointerleave", rest);
-  picture.addEventListener("blur", rest);
-  picture.addEventListener("keydown", (event) => {
-    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!by) return;
-    event.preventDefault();
-    point(Math.max(0, Math.min(days.length - 1, at + by)), true);
-  });
-  box.replaceChildren(picture, tip);
-  rest();
   $("table").replaceChildren(...days.toReversed().map(([d, v]) => el("tr", {}, el("td", {}, day(d, { dateStyle: "medium" })), el("td", {}, number(v)))));
 }
 

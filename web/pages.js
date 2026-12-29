@@ -85,6 +85,24 @@ export function atlas(lang) {
   });
 }
 
+const GROUPS = ["all", "currency", "omen", "essence", "rune", "gem", "emotion", "key"];
+export function prices(lang) {
+  const button = (value, text, pressed) => html`<button type="button" value="${value}" aria-pressed="${pressed ? "true" : "false"}">${text}</button>`;
+  return layout({
+    lang, path: "/prices/", title: t("pricesTitle", lang), desc: t("pricesLead", lang), index: true, scripts: ["/prices.js"], page: "market",
+    body: html`<section class="in head"><h1>${t("pricesTitle", lang)}</h1><p>${t("pricesLead", lang)}</p><p id="state" role="status"></p>
+<div id="leagues" class="phases" role="group" aria-label="${t("pricesLeague", lang)}">${button("sc", "Softcore", true)}${button("hc", "Hardcore")}</div></section>
+<div id="market" hidden><section class="in"><div id="detail"><h2 id="good" tabindex="-1"></h2><p id="now"></p><p id="since"></p>
+<div class="switches"><div id="ranges" class="phases" role="group" aria-label="${t("pricesRange", lang)}">${[7, 30].map((days) => button(days, html`${days} ${t("pricesDays", lang)}`))}${button("all", t("pricesAll", lang), true)}</div><div id="units" class="phases" role="group" aria-label="${t("pricesUnit", lang)}"></div></div>
+<div id="chart"></div><div id="history"><details><summary>${t("stashTable", lang)}</summary><table><thead><tr><th>${t("stashDay", lang)}</th><th>${t("pricesLast", lang)}</th><th>${t("pricesLow", lang)}</th><th>${t("pricesHigh", lang)}</th></tr></thead><tbody id="table"></tbody></table></details></div></div></section>
+<section class="in" id="list"><h2>${t("pricesList", lang)}</h2>
+<div class="pickers"><input id="find" type="search" placeholder="${t("pricesFind", lang)}" aria-label="${t("pricesFind", lang)}" autocomplete="off"><select id="sort" aria-label="${t("stashSort", lang)}">${[["volume", "pricesByVolume"], ["price", "pricesByPrice"], ["up", "pricesUp"], ["down", "pricesDown"], ["name", "stashByName"]].map(([value, key]) => html`<option value="${value}">${t(key, lang)}</option>`)}</select></div>
+<div id="groups" class="phases" role="group" aria-label="${t("pricesGroup", lang)}">${GROUPS.map((id) => button(id, t(`prices_${id}`, lang), id === "all"))}</div>
+<div id="table-box"><table><thead><tr>${["pricesName", "pricesWeek", "pricesNow", "prices24", "prices7", "pricesVolume"].map((key) => html`<th scope="col">${t(key, lang)}</th>`)}</tr></thead><tbody id="goods"></tbody></table></div>
+<p id="none" hidden>${t("stashNone", lang)}</p><p><button class="plainlink" id="more" hidden>${t("pricesMore", lang)}</button></p><p class="small">${t("pricesNote", lang)}</p></section></div>`,
+  });
+}
+
 // Was der Autor je Akt rät, dazu die festen Belohnungen.
 const campaign = (guide, lang) => html`<ol class="road">${[1, 2, 3, 4, 5, 6].map((act) => {
   const here = ACTS.filter((one) => one.act === act && ["bonus", "points"].includes(one.kind));
@@ -122,12 +140,12 @@ ${index ? "" : raw('<meta name="robots" content="noindex">')}
 <link rel="preload" href="/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/base.css">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : page === "atlas" ? raw('\n<link rel="stylesheet" href="/atlasmap.css">') : page.startsWith("wiki") ? raw('\n<link rel="stylesheet" href="/wiki.css">') : ""}
+<link rel="stylesheet" href="/builds.css">${page === "try" ? raw('\n<link rel="stylesheet" href="/try.css">') : page === "market" ? raw('\n<link rel="stylesheet" href="/prices.css">') : page === "atlas" ? raw('\n<link rel="stylesheet" href="/atlasmap.css">') : page.startsWith("wiki") ? raw('\n<link rel="stylesheet" href="/wiki.css">') : ""}
 </head>
 <body class="${page}">
 <header class="top">
   <a class="brand" href="${root(lang)}/"><img src="/logo.png" alt="" width="40" height="40"><img class="word" src="/wortmarke.webp" alt="Exalith" width="135" height="22"></a>
-  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/atlas/">${t("atlas", lang)}</a><a href="${root(lang)}/wiki/">${t("wiki", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
+  <nav><a href="${root(lang)}/try/">${t("try", lang)}</a><a href="${root(lang)}/builds/">${t("builds", lang)}</a><a href="${root(lang)}/planner/">${t("planner", lang)}</a><a href="${root(lang)}/acts/">${t("acts", lang)}</a><a href="${root(lang)}/atlas/">${t("atlas", lang)}</a><a href="${root(lang)}/prices/">${t("prices", lang)}</a><a href="${root(lang)}/wiki/">${t("wiki", lang)}</a><a href="${root(lang)}/builds/new/">${t("share", lang)}</a><a href="${root(lang)}/account/">${t("account", lang)}</a><a href="${root(other)}${path}" lang="${other}">${t("other", lang)}</a></nav>
 </header>
 <main>${body}</main>
 <footer><div class="in"><p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>

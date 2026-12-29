@@ -3,12 +3,15 @@ import { DurableObject } from "cloudflare:workers";
 import { MOST_BUILDS, account, erase, steamReturn, sweep, user } from "./account.js";
 import { guide } from "./guide.js";
 import { Refused, bearer, hash, input, json, line, prose, reader, secret, slow, text } from "./http.js";
-import { accountPage, acts, atlas, build, buildForm, channel, creator, creatorForm, list, message, planner, review, rules, stashPage, tryOut } from "./pages.js";
+import { accountPage, acts, atlas, build, buildForm, channel, creator, creatorForm, list, message, planner, prices as pricesPage, review, rules, stashPage, tryOut } from "./pages.js";
+import { collect, prices } from "./market.js";
 import { BadBuild, read } from "./pob.js";
 import { clean } from "./stash.js";
 import { BASE_CLASSES, REASONS, TAGS } from "./text.js";
 
 const AGENT = "exalith (+https://github.com/darksoon/exalith)";
+// Wie in wrangler.jsonc: alle drei Stunden, wenn die letzte volle Stunde sicher da ist.
+const PRICES = "20 */3 * * *";
 const MAX_BODY = 300_000;
 const PAGE = 24;
 const PATIENCE = 8000;
@@ -25,6 +28,11 @@ export class Reader extends DurableObject {
       if (error instanceof BadBuild) return { error: error.message };
       throw error;
     }
+  }
+
+  // Drei Stunden der Währungsbörse sind rund 12 MB: zu viel für einen gewöhnlichen Aufruf.
+  market(now) {
+    return collect(this.env.DB, now);
   }
 
   stash(text) {
@@ -251,6 +259,10 @@ async function admin(request, env) {
 
 async function api(path, request, env) {
   if (request.method !== "GET" || ["/api/admin", "/api/stash/app"].includes(path)) await slow(request, env);
+  if (path.startsWith("/api/prices") && request.method === "GET") {
+    const found = await prices(path, new URL(request.url).searchParams.get("league"), env.DB);
+    if (found) return found;
+  }
   if (path === "/api/creators") return creators(request, env);
   if (path === "/api/admin" && ["GET", "POST"].includes(request.method)) return admin(request, env);
   if (path === "/api/reports" && request.method === "POST") return report(request, env);
@@ -295,6 +307,7 @@ async function show(path, lang, url, env) {
   if (path === "/try/") return page(tryOut(lang), 200, " 'self'");
   if (path === "/acts/") return page(acts(lang));
   if (path === "/atlas/") return page(atlas(lang));
+  if (path === "/prices/") return page(pricesPage(lang));
   if (path === "/planner/") return page(planner(lang));
   if (path === "/account/") return page(accountPage(lang));
   if (path === "/stash/") return page(stashPage(lang));
@@ -340,7 +353,7 @@ export default {
       if (isApi) return await api(url.pathname, request, env);
       if (url.pathname === "/auth/steam" && request.method === "GET") return await steamReturn(request, env);
       if (!["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/stash", "/planner", "/acts", "/atlas", "/try", "/wiki"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
+      if (["/builds", "/builds/new", "/creator", "/rules", "/review", "/account", "/stash", "/planner", "/acts", "/atlas", "/prices", "/try", "/wiki"].includes(path)) return Response.redirect(`${url.origin}${url.pathname}/${url.search}`, 301);
       if (path === "/impressum" || path === "/impressum/") return Response.redirect("https://sven-neurath.de/impressum/", 302);
       if (path === "/datenschutz" || path === "/datenschutz/" || path === "/privacy" || path === "/privacy/") return Response.redirect(`${url.origin}${english ? "/en" : ""}/rules/#data`, 302);
       if (/^\/(b\/\w{10}(\/edit)?|c\/[a-z0-9_-]{3,24})\/$/.test(path)) return Response.redirect(`${url.origin}${url.pathname.slice(0, -1)}${url.search}`, 301);
@@ -354,6 +367,7 @@ export default {
     }
   },
   async scheduled(event, env) {
-    await sweep(env);
+    if (event.cron === PRICES) await reader(env).market(event.scheduledTime);
+    else await sweep(env);
   },
 };

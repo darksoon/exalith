@@ -11,7 +11,7 @@ a { color: inherit; }
 .top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 20px max(24px, (100% - 1160px) / 2); }
 .brand { display: flex; align-items: center; gap: 12px; }
 .top nav { display: flex; gap: 26px; font-weight: 500; }
-.top nav a { text-decoration: none; padding: 6px 0; }
+.top nav a { text-decoration: none; padding: 6px 0; white-space: nowrap; }
 .top nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
 
 .hero { position: relative; min-height: min(820px, 88vh); display: grid; align-items: center; padding: 100px 0 170px; background: linear-gradient(#0000 62%, var(--bg)), url("hero.webp") 70% center / cover no-repeat; }
@@ -67,6 +67,7 @@ footer { background: var(--bg); border-top: 1px solid var(--line); padding: 26px
 footer .in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
 footer a + a { margin-left: 20px; }
 
+@media (max-width: 1080px) { .top nav { gap: 17px; } }
 @media (max-width: 900px) {
   .top { flex-wrap: wrap; gap: 6px 20px; }
   .top nav { gap: 2px 18px; flex-wrap: wrap; }

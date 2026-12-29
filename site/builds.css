@@ -373,7 +373,7 @@ body.stash .head { padding-bottom: 0; }
 #chart .grid { stroke: var(--line); }
 #chart .line { fill: none; stroke: var(--ember); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 #chart .area { fill: var(--ember); opacity: .1; }
-#chart .dot { fill: var(--ember); stroke: var(--bg); stroke-width: 2; }
+#chart .dot { transform: none; fill: var(--ember); stroke: var(--bg); stroke-width: 2; }
 #chart .cross { stroke: var(--muted); opacity: 0; }
 #chart .cross.on { opacity: 1; }
 #chart .tip { position: absolute; display: grid; width: max-content; padding: 7px 12px; background: var(--raised); border: 1px solid var(--edge); border-radius: 8px; font-size: 15px; pointer-events: none; }
