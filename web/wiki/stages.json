@@ -1,0 +1,542 @@
+{
+ "class-duelist": [
+  {
+   "level": 20,
+   "boss": 819,
+   "ehp": 1880,
+   "ascendancy": "",
+   "gems": [
+    "Rolling Slam",
+    "Concentrated Area",
+    "Brutality II"
+   ],
+   "plan": "AQIAG5cThSywCM0e_A7VEqwCkz2pFt8g2Q_wM64CjxADgwjIDOsM3AWtCLEKxwb7EJEglwf3BpscAAAE0t0Bp6YBhEKpKgAAAA"
+  },
+  {
+   "level": 40,
+   "boss": 5181,
+   "ehp": 3683,
+   "ascendancy": "Master at Arms",
+   "gems": [
+    "Sunder",
+    "Concentrated Area",
+    "Brutality II",
+    "Chaos Attunement"
+   ],
+   "plan": "AQIIRHVlbGlzdDE6YbYStSjQA7AIzR7yB6MBVg6DBdUSrAKBDNsBiRJ0yhCZCSusAvkJsAy0El7xAtwKhQvpA2vADLAnrgKGAbcK0gQDgwiVBrMG6wzcBS-hBd0CgQOwB8cGFtMEgwuPAZEglwf3BqcT9AjzCAH9aAAKzDu4NPc5pyewDNxnzTb-B4RCqSoAAAGG8AGomAE"
+  },
+  {
+   "level": 65,
+   "boss": 49821,
+   "ehp": 17470,
+   "ascendancy": "Master at Arms",
+   "gems": [
+    "Supercharged Slam",
+    "Heavy Swing",
+    "Brutality II",
+    "Concentrated Area"
+   ],
+   "plan": "AQIIRHVlbGlzdDFqYbEEvgL1AYAF6wfvCK0cWPgCsAjqA9EBuQHKDY8KxgGsBqMBZIMF1RKsAkCXA6oI5BMHbeEPacQJrALwAe0BggmICUKFCDCmBP8EWs8DygWbA_cBhQu9AqwBZwS3BdoDBKsD4AKyBK4B4gI12RuuAoYBtwrgA3IDgwiVBrMG6wznA6QCI8UDuQHdAtkBqAGwB7kCkwFziAIW0wSDC48BZ88FpwaDDbEGwgXVAf0BxwGzA84NxASVAXCOAfYGhg4B_WgAFrAWnCWTLJxCB44zQs0bohrJD-ICwh_NNiPbB-oMhgLqE88F2xmlIoQIAAABhvABqJgB"
+  },
+  {
+   "level": 85,
+   "boss": 168864,
+   "ehp": 19452,
+   "ascendancy": "Master at Arms",
+   "gems": [
+    "Supercharged Slam",
+    "Heavy Swing",
+    "Pure Brutality",
+    "Concentrated Area",
+    "Heft"
+   ],
+   "plan": "AQIIRHVlbGlzdDGAAWGTAZ4DvgL1ATfpAeAC2gcRxgTWAdMCrRxY-AKgB5AB6gPRAbkByg2nBegExgGsBqMBZIMF1RKsAkDDAlTcAsIW9wKUD7oBafAL8AHtAboBigc-iAlChQgwpgQr1ARamQmbA_cBwg2sAWcEtwXaAwScAo8B4AKyBK4B4gI1ZvMargKGAcQF8wTgA3IDSLsH5QOwArMG6wznA8cCxQO5Ad0C2QGoAbAHuQKTAXOIApEEWLAHzQKGAY8BZ88FpwaxAdYB4Ae8AWBg0QXBBQHVAf0BxwGzA84NxASVAXDoBJwDzQG5DAH9aAAcnxYRxgTWIJMsrD_3AsgpxglCzRuiGskP4gLCH_A22wfqDIYC7hD8As8F2AeDEsEF5BzoBJwDAAAChvABqJgBsL0DxMUB"
+  }
+ ],
+ "class-warrior": [
+  {
+   "level": 20,
+   "boss": 814,
+   "ehp": 1852,
+   "ascendancy": "",
+   "gems": [
+    "Rolling Slam",
+    "Concentrated Area",
+    "Brutality II"
+   ],
+   "plan": "AQQAG-Ae7g3pCFSbFa83lQXZDOIMxyrCBb8EvhX3H-gCoSPyA5Yt0gZw0gbhKPUHJt0n_CyPBQAAA9WCAZhTsMsBAAAA"
+  },
+  {
+   "level": 40,
+   "boss": 4553,
+   "ehp": 6177,
+   "ascendancy": "Titan",
+   "gems": [
+    "Sunder",
+    "Concentrated Area",
+    "Brutality II",
+    "Chaos Attunement"
+   ],
+   "plan": "AQQIV2FycmlvcjE64B76A1WfCbMGigOeBv0OuhKyEsMSeKUC-AGvBbAD-gPiDOYU3AuQBvUDwgW_BOECvQygBvURdv4HjgXoArEL8BfxH4YPkQLSBnDSBtUQzhLVAYsDXpQHYSbYCpYFthG5Bs4KO6kQuAiSCY8FAAALryOmX3i-MuIf3cIB0wj-CswWwhHhGAAAAA"
+  },
+  {
+   "level": 65,
+   "boss": 32513,
+   "ehp": 16052,
+   "ascendancy": "Titan",
+   "gems": [
+    "Sunder",
+    "Brutality II",
+    "Concentrated Area",
+    "Heavy Swing"
+   ],
+   "plan": "AQQIV2FycmlvcjFo-gMFkwXBDo0H-gNVhwkYwgVxigOeBrcIxgYQiAK2AewOjQqlCLEIkgp4pQL4Aa8F9wI5-gPhAbwBjAOnArsDV-UBgRPcC_wDlAL1A8IFvwThAugJ1QKgBhJ1xwGnD3b-B44F6AKxC44S6gLYAaABa5MH_Qf2D4YPkQLSBnDSBli4CIwGuQGqA8gC3AyDAVKLA16UB2Em1gK7A8cElgWYAbICqAvEArkGzgo7d9IB4A24COYILElW8AMAABWvI8Ur4TN4wwyDDfcFgRPiH8kMhwn2QuxCpxOnEN0D0wj-CswWwhHhGAAAAA"
+  },
+  {
+   "level": 85,
+   "boss": 104619,
+   "ehp": 30533,
+   "ascendancy": "Titan",
+   "gems": [
+    "Sunder",
+    "Brutality II",
+    "Concentrated Area",
+    "Heavy Swing",
+    "Heft"
+   ],
+   "plan": "AQQIV2FycmlvcjF_-gMFkwXBDrgF1QHAAboCVdsILBjCBXGKA-sEswG3CMYGEIgCtgHsDo0KpQixCOYDsQHDArgCeKUC-AGvBfcCOfoD4QG8AfoBkgGnArsDV-UBnAPlD9wL_AOUAvUDVJQB2gO_BC20AuABiAjVApgGCBJ1xwGnD3b-B44F6AKxC8YFyAzqAtgBoAFrkwf9B-8Chw3KDbwBkQLSBnDSBli4CIwGuQGqA8gC3AyDAVKLA_IHYSbWArsDN5AElgWYAbICqAsaqgK5Bs4KO3fSAegC2AVD3QSXAqEG5ggsSVbsAoQBAAAVryPFK-EzeMMMgw33BYET4h_JDIcJ9kLsQqcTpxDdA9MI_grMFsIR4RgAAAA"
+  }
+ ],
+ "class-mercenary": [
+  {
+   "level": 20,
+   "boss": 1509,
+   "ehp": 1974,
+   "ascendancy": "",
+   "gems": [
+    "Rapid Shot",
+    "Elemental Penetration",
+    "Fire Attunement"
+   ],
+   "plan": "AQcAG2G2EoUssAjNHpUJ3AKLA9USvz-pFt8g2Q_wM8ASgwjIDOsM3AWtCLEKxwbpBLoz9waUAocaAAAD0t0Bp6YBrWwAAAA"
+  },
+  {
+   "level": 40,
+   "boss": 6197,
+   "ehp": 4150,
+   "ascendancy": "Gemling Legionnaire",
+   "gems": [
+    "Rapid Shot",
+    "Elemental Penetration",
+    "Deliberation",
+    "Elemental Armament II"
+   ],
+   "plan": "AQcKTWVyY2VuYXJ5MzphthL1BOANsBmwCNENlQfnCcQH0QFk-AGLA9QLgQfUAqQDkArgLNcC-QmwDLoB2BGwAZ0M7APwB_0DnxvSBf8SkAiwCoMI5wHhCqkHwgXIBRTQBd0C8gi_AccG6QSWGN4KjQfCAfcH1QYilAKHGvIMAAAKnVXMK7lQsAy6Af5qrjHBCPBPvRwAAAA"
+  },
+  {
+   "level": 65,
+   "boss": 39213,
+   "ehp": 7328,
+   "ascendancy": "Gemling Legionnaire",
+   "gems": [
+    "Rapid Shot",
+    "Elemental Penetration",
+    "Fire Attunement",
+    "Deliberation"
+   ],
+   "plan": "AQcKTWVyY2VuYXJ5M2hhkwGuCeoM4A3NAY4B_QqICNAD3QTDApAB6gPnCfQBoQXnCcQH0QFk-AGLA88LBfUEjAK8AhjlAb8BiQajA2TmC9geogLXAvAB7QGcBsICgQOJBeQBugHYEVVbnQzsA_wI8QK3BYkHmgijBN4F7hQntAOTBEm7CXWDCMgMU2qvBMMGPOcD4QFmxQNsTd0C8gi_AT77ASXpA5EEWIMLkw1ZqQnpB8IBoQbWAdUGIpQCjxKCAfYGzQGZA4wIAAAT3oUByATFCe0Pyi2wDLoBjSyoCO0x3ASuMWbbB-8K-wHbOqsIvRwEzDvRGccrBQAA"
+  },
+  {
+   "level": 85,
+   "boss": 108751,
+   "ehp": 9588,
+   "ascendancy": "Gemling Legionnaire",
+   "gems": [
+    "Rapid Shot",
+    "Fire Attunement",
+    "Elemental Penetration",
+    "Deliberation",
+    "Elemental Armament II"
+   ],
+   "plan": "AQcKTWVyY2VuYXJ5M39hkwGuCfUH9QT5BOcIzQGOAf0K0gO9AfkC0APdBMMCkAHqA-cJ9AGhBecJxAfRAWT4AYsDzwsFvwG2A4wCvAIY5QG_AYkGowNkrAS6B74VmgmiAtcCaoYB7QGcBsICgQOJBeQBugHKBY4MVVudDOwDwgY7c4wB8QK3BYkHjAWOA6ME3gXuFCe0A5MESbsJZRDJBguvAcgMU2qvBMMGPJkCzgHhARRSxQNsTd0C8gi_AT77ASXpA5EEWJoF6QWTDVmxAfgHXI0HwgHCBN8B1gHVBiKUAo8SggGlBlHNAZkDjAgAABTpgAH1BMgExQntD8otsAy6AY0sqAjtMdwErjFm2wfvCvsBlyPEF6sIBMw70RnHK8LvAgAA"
+  }
+ ],
+ "class-ranger": [
+  {
+   "level": 20,
+   "boss": 358,
+   "ehp": 2095,
+   "ascendancy": "",
+   "gems": [
+    "Poisonburst Arrow",
+    "Escalating Poison",
+    "Deadly Poison I"
+   ],
+   "plan": "AQEAG_Mf5gGsE709qBW3JNQDlgLbHdoSjQTwGMMBlwfzBZgFmgPhN7IBzgXoE5Yh6ibGCbEX3QaYIwAAAAbCcqRd5xbwGJzZAZgjAAA"
+  },
+  {
+   "level": 40,
+   "boss": 3613,
+   "ehp": 4659,
+   "ascendancy": "Pathfinder",
+   "gems": [
+    "Poisonburst Arrow",
+    "Deadly Poison I",
+    "Concentrated Area",
+    "Brutality II"
+   ],
+   "plan": "AQEHUmFuZ2VyMzoohwzEE-YB0QvbB6IBnxbrD6wDtRCaAZYBqBXUA8MBoB_UA5YCrQazAuYDgw2SBIYHpgSuB40E8BjDAZcH8wWYBZoDgQLQC-8OvQ2ABOQJsgHOBbcKsQmJCY4P_wiDFecRxgmxF90G1AnTBY8KgQG-BKMEAAAADbFcrAPlEqRdhgemBLsL8BiAGfwnoJgBtxrhCAAA"
+  },
+  {
+   "level": 65,
+   "boss": 34030,
+   "ehp": 8700,
+   "ascendancy": "Pathfinder",
+   "gems": [
+    "Poisonburst Arrow",
+    "Deadly Poison II",
+    "Concentrated Area",
+    "Brutality II"
+   ],
+   "plan": "AQEHUmFuZ2VyM2gohwwQtBPmAd8F8gWUAscFogHXArgSkAHfDwysA7UQmgGWAeAByBPLAYkCwwGzFsQB-gSvAtQDlgKtBpkGjgX1B5IEhgcNmQTsAsIEUrsD6Q2BB4YEwwG3BKgEzwNc2wQ9mgOBArgB6wPCA-sC_wEz3QLgCQ--BPAIswTnAcoHsgFp5QS3CrUBb40HuQRc9APfA4cC4wGMBrkBsAXPA4MVpASGCr0DxAGCCLEX3QbmBO4E4wLwAtgF7wHIAoEBtQOJAaMEAAAAFLFcrAPlErA39CWGB6YEuwvqFIYE-gWoBN4O_Ce7N9gO_CaRK7ca4QgAAA"
+  },
+  {
+   "level": 85,
+   "boss": 127230,
+   "ehp": 11990,
+   "ascendancy": "Pathfinder",
+   "gems": [
+    "Poisonburst Arrow",
+    "Deadly Poison II",
+    "Concentrated Area",
+    "Brutality II",
+    "Swift Affliction II"
+   ],
+   "plan": "AQEHUmFuZ2VyM34oD_gLEK4BqwPbDuYB3wXyBZQCxwWiAdcC6AHYB_gIkAHrD6wDiQasCpoBlgHgAbwRjALLAYkCZV6BBmmjA6YMxAH6BK8C1AOWAq0GmQbTA7sB9QeSBP8GBw2ZBOwCwgRSuwPpDYEHhgTDAbcEkQKXAs8DXNsEPZoDLdQBuAHVAZYCwgPCAakB_wHwDA--BI0IY7ME5wHPBnuyAVUU5QS3CrUBb40HU2r8Alz0A98DhwLjAYwGuQGwBc8D8gWRD6QEhgq9A8QBggixF90G5gTuBOsBePAC2AXvAYcBwQGBAbUDiQGjBAAAABvmOsshrAPlEpwTjQ6HFvQlhgemBLsL6hSGBPoFqATeDvwn6QyCA9An2A78JpErvwu2DMIC4QgAAA"
+  }
+ ],
+ "class-huntress": [
+  {
+   "level": 20,
+   "boss": 618,
+   "ehp": 2990,
+   "ascendancy": "",
+   "gems": [
+    "Lightning Spear",
+    "Elemental Penetration",
+    "Elemental Armament II"
+   ],
+   "plan": "AQYAG9kh0QvbB6wnuSuXBfYaqgTqBckZmAumBK4HiRPBGJgFmwXQC5AqDdsaiQmNGOomxgmOHrcaAAAABrFcu3qmBKs9nMABtxoAAA"
+  },
+  {
+   "level": 40,
+   "boss": 3006,
+   "ehp": 7618,
+   "ascendancy": "Amazon",
+   "gems": [
+    "Lightning Spear",
+    "Elemental Penetration",
+    "Lightning Attunement",
+    "Elemental Armament II"
+   ],
+   "plan": "AQYJSHVudHJlc3MxOqotswLULOET2BfUA8MB8wOOArIQjgO1AfsBrwLqBdQR9QeSBIYH9wKvAQujB40E_A70Cc0OzwPJAaoD2gEXowWtBt8gnAGVCA27CKASuQTQBIkEhQv_CKcZ3gOoBr0DIoYIngGOHp0Big6WBvoE4QgAAAAMsVzBTfQlhgemBLsL8BiAGYuVAZErtxrhCAAA"
+  },
+  {
+   "level": 65,
+   "boss": 14453,
+   "ehp": 19412,
+   "ascendancy": "Amazon",
+   "gems": [
+    "Lightning Spear",
+    "Elemental Penetration",
+    "Lightning Attunement",
+    "Elemental Armament II"
+   ],
+   "plan": "AQYJSHVudHJlc3MxaZgRgg6_Au8KYrMCiQuTCcIEE-gC-xCsA7UQsAKcE4wC1ANlXvMDjgJpngMFpgyOA7UB-wGvAuoF4Aj0CPUHkgT_Bgf3Aq8BC6MHjQTsCpAEsgXCBJkFtAnPA8kBqgMdvQEXowWEBakBsgT6FwP9AzOcAZUIDfoBwQbvCKMIjgFTavwC0ASJBMADjAa5AZkBlATSA-0GugHcDKQE3gP2A7ICvQMiogHkBp4BpwHnHJ0Bogq-AaoCLugF-gT8AcICowQAAAAU5jrLIawD5RKcE40Ohxb0JYYHpgS7C_AYgBn8J-sPpF2RK78L-A7hCAAA"
+  },
+  {
+   "level": 85,
+   "boss": 49561,
+   "ehp": 22534,
+   "ascendancy": "Amazon",
+   "gems": [
+    "Lightning Spear",
+    "Elemental Penetration",
+    "Lightning Attunement",
+    "Elemental Focus",
+    "Deliberation"
+   ],
+   "plan": "AQYJSHVudHJlc3Mxf5gRygeDDNQEjwNiswKJC5MJkgQNIxPoAuMEpwXxBqwD6gzLA7ACgwXEAtULjALUA2Ve8wOOAlwNngMFqQP9CLUCWbUB-wGvAuoFELoDlgX0AvMDjQL1B5IE_wYH9wKvAQujB40E7AqQBLIFwgSZBYkFqwTPA74BC6oDHQe2ARejBWWfBKkBsgSiA9gUgAQznAGVCA36ATOOBu8IowiOAVNq_ALQBIkEwAOMBrkBrQXSA-0Glg6kBN4D9gOyAr0DIqIBN3S5BZ4BpwHnHJ0BwgPgBr4BqgIu6AX6BLABTMICowQAAAAY5jrLIawD5RKcE40OhxbtE_MDlA6GB6YEuwvwGKIKkQ3NAfwn6w-kXZErvwv4DuEIAAA"
+  }
+ ],
+ "class-shadow": [
+  {
+   "level": 20,
+   "boss": 694,
+   "ehp": 1732,
+   "ascendancy": "",
+   "gems": [
+    "Cobra Lash",
+    "Lightning Attunement",
+    "Elemental Penetration"
+   ],
+   "plan": "AQMAG_YEojbkFYEU7gP_HqIBqBq-BtUWvxnELsAF9Q6rApkB0Q3VIMIG4Af6C7kEhhP-IvABuxCfKAAAAAXyqQHVFuSUAcJgnygAAA"
+  },
+  {
+   "level": 40,
+   "boss": 4226,
+   "ehp": 2978,
+   "ascendancy": "Assassin",
+   "gems": [
+    "Cobra Lash",
+    "Chaos Attunement",
+    "Deliberation",
+    "Heavy Projectiles II"
+   ],
+   "plan": "AQMHU2hhZG93MTn2BMcb7QfUEJoC5BXhDqIEfu4DpwewAkPpAfwSogGsE_wGvgb5ENwFnw-TB40DmyScAbsLQdECoBGZAV_yDPcErg2ABLAKowSfAroB2gLMA8kCsQm5BNkI8Ak9WIIepATwAf4IvQfAA98kwhkAAAAK3V_lErA31RafD9cv_EDyFMJgnygAAA"
+  },
+  {
+   "level": 65,
+   "boss": 24283,
+   "ehp": 5319,
+   "ascendancy": "Assassin",
+   "gems": [
+    "Cobra Lash",
+    "Brutality II",
+    "Deliberation",
+    "Heavy Projectiles II"
+   ],
+   "plan": "AQMHU2hhZG93MWb2BLIGngSiA6UJsASoBCKjA4AF2AWGAvYDO50N4ATGBfECgwbBAqwDogR-7gPLBlywAkPpAdcC8gKwAoMLogH1A7cP_AakA5oD-RDiAvoCmAOHDJMHjQPqAocUzQLdCpwBoASbB0HRAs0IGfAGygGZAV_nB4sF9wSGAqgLgAQzmgTjBaMEnwK6AdoCygKCAckCsQm5BNAEiQSvApEBrgPeAiQ9WIIepATwAZYIaJkEpAPAA5sCxCLaCaIEuAiOAwAAABLoEslJrAPZD4wD9Qe7L9UWnw_XL7MXySnNCKUM2ifDMKUInygAAA"
+  },
+  {
+   "level": 85,
+   "boss": 99712,
+   "ehp": 7383,
+   "ascendancy": "Assassin",
+   "gems": [
+    "Cobra Lash",
+    "Deliberation",
+    "Brutality II",
+    "Heft",
+    "Heavy Projectiles II"
+   ],
+   "plan": "AQMHU2hhZG93MXr2BLIGngSiA5oItgGFBIsDnQHFA4AF2AWGAvYDO98BuAKGCQTcBMYF8QKDBmTdAawDogR-7gP8As8DBVewAkPpAdcC8gLMBb4C_wINnQKiAbABxQK3D_wGvgb5EOIC-gKYA7MC4QTzBJMHjQPqArMF1wL9C80C3QqcAaAE7QSuAkHRAjOaCBnwBsoBmQFfmQXOAoQEhwH3BIYCqAuABDOaBIUC8wJrowSfAroB2gLMA8kC1QTcBLkE0ATJB64D3gIkPVivCrYBwQXcDKQE8AGWCGiZBKQDwAObAsQinwGVFY4DAAAAFrFcrAPZDwWHA_UHzAW-Av8CsiTVFp8P1y-zF8kpzQiFAqAK2ifDMKUInygC6BLsRwA"
+  }
+ ],
+ "class-monk": [
+  {
+   "level": 20,
+   "boss": 1048,
+   "ehp": 2042,
+   "ascendancy": "",
+   "gems": [
+    "Glacial Cascade",
+    "Elemental Penetration",
+    "Concentrated Area"
+   ],
+   "plan": "AQgAG_YEojbkFYEU7gOaCukB-QeDC6IBzB2uM5skqQrvAtEC9Q7EA9EN1SCiDvoLvxfuJLsQnyj8DQAAAALttQOfKAAA"
+  },
+  {
+   "level": 40,
+   "boss": 6501,
+   "ehp": 4191,
+   "ascendancy": "Invoker",
+   "gems": [
+    "Glacial Cascade",
+    "Elemental Penetration",
+    "Concentrated Area",
+    "Elemental Armament II"
+   ],
+   "plan": "AQgFTW9uazI6kAHmA6I2LcUS8gLhDo4JywZcsAJD6QHJBbACjQp2ogGoGqQDmgOxDqQIkwaMCaAKtQfmHJwBjQnvAtECuRLRDaUSsA7CBroBpgbJAvICvwa5BNkIrwL-B1iCHnOxA_ABuxDAA98kMsoNzQn5AQAAAAzdX9kPjAP1B7sv1RafD9cv_EDyFMJgnygAAA"
+  },
+  {
+   "level": 65,
+   "boss": 39205,
+   "ehp": 6018,
+   "ascendancy": "Invoker",
+   "gems": [
+    "Glacial Cascade",
+    "Elemental Penetration",
+    "Concentrated Area",
+    "Elemental Focus"
+   ],
+   "plan": "AQgFTW9uazJpkAHmA6AP7AZVYYUE2xotiwLmDdQC8gK1C6wDoAXuA_wCzwMFV7ACQ-kByQWwAuYIpwF2ogGwAcYItgn8Bo4DFp8B-wGxDsgC3AWYA7MCSIwJ0wjNAbUHaKoBgAP8DogD0AWKARKNCZUB2gHRAvUOYeMC0Q39BqgLgAQzvgk_wga6AdoCzAPJAvIC4wHcBLkEtgpSkQGuA94CYViZAY0Q2wwBc7ED8AGWCGiLBA6kA8ADmwLEIjLKDc0J-QEAAAAVlhSbSKwD2Q8FhwP1B7sv1RafD9MIlA7wGKIK2jbyFMkikQXDMKUInygAAA"
+  },
+  {
+   "level": 85,
+   "boss": 131883,
+   "ehp": 6944,
+   "ascendancy": "Invoker",
+   "gems": [
+    "Glacial Cascade",
+    "Elemental Penetration",
+    "Concentrated Area",
+    "Elemental Focus",
+    "Deliberation"
+   ],
+   "plan": "AQgFTW9uazJ_kAHmA1zvCtUD0QYbVWGFBPwIsgzOA98BLYsChgngBNQC8gLSCeMBcbsCoAXuA_wCzwMFV7ACQ-kByQVoyAHmCKcBdqIBsAHGCJgBngj8Bo4DFp8B-wGFDawByAL0AugCmAOzAkiMCdMIzQG1B2iqAYADugPRBvEEiAPQBYoBEo0JlQHaAdEC9Q5h4wLRDf0GiwOdCIAEM74JP-EB4QS6AdoChgGfAacByQLyAuMB3AS5BLYKUpEBrgPeAmFYmQGNENsMAXOxA_ABlghoiwQOpAPAA5sC5hacBcIGMsoN0AH9B_kBAAAAGtIFxA6-Rt0BrAPZDwWHA_UHaNMu7RPoAp8P0wiUDosK5Q6iCto28hTJIpEFwzClCJ8oAAA"
+  }
+ ],
+ "class-witch": [
+  {
+   "level": 20,
+   "boss": 1093,
+   "ehp": 1537,
+   "ascendancy": "",
+   "gems": [
+    "Bonestorm",
+    "Considered Casting",
+    "Brutality II"
+   ],
+   "plan": "AQAAG9sNqBf6BaEJ5EXoDbMLmAL1GLxVpAaABLQNryyYIbAUuxKXAfkE1w_YA5EFvwXoCIcGjAXMDgAAAAADiooC3bIBhwYA"
+  },
+  {
+   "level": 40,
+   "boss": 8309,
+   "ehp": 3885,
+   "ascendancy": "Lich",
+   "gems": [
+    "Bonestorm",
+    "Considered Casting",
+    "Brutality II",
+    "Deliberation"
+   ],
+   "plan": "AQAGV2l0Y2gzOpkLwgKoF_oFoQmZD5oqwQLwCegNswuYAsgQrQj0CoUGwgyeJoMCjgtV_QOkBoAEtA2LF4sI1gbDBuIT7gGhCacCkQH8EBaNAucDnAaOCCqXAfkE1w_YA5EFvwXoCPMBlATZA7MBhQP5A3jWBguqBwAAAAAMmQvq5gGDAoQWxVHuAdkMkhGQDK81hwaCDQA"
+  },
+  {
+   "level": 65,
+   "boss": 46578,
+   "ehp": 10188,
+   "ascendancy": "Lich",
+   "gems": [
+    "Bonestorm",
+    "Considered Casting",
+    "Brutality II",
+    "Deliberation"
+   ],
+   "plan": "AQAGV2l0Y2gzaZkLwgJE0QbNAaAJT8kEDvoF-QOKC7cJ_wfpD5QJrgXwA4UCPPAJ6A2zC5gC7wzZA60IrAjIAoUGwgqAAv4KiAa_Bs4CiwyDAvUJKm9V_QPUA9ACswNNtA3EBeYE8QOBCAFuiwjWBsMG1wzHBUl77gHEBt0CpwKRAaoG-wWcA7sBFg2AAq4CuQGTAYoB_wOOCCqXAfkE7QfqB9gDhQSMAewDHZ4K8wH5ApsB2QOzAYUD1gKjAXjWBguhBokBkAWlGwAAAAAVmQuTFfM6t1utO4MCtBPQAtEn9CnuAdkMqgb7Be0EkAyvNYcG5wqbAoINAA"
+  },
+  {
+   "level": 85,
+   "boss": 136247,
+   "ehp": 14366,
+   "ascendancy": "Lich",
+   "gems": [
+    "Bonestorm",
+    "Considered Casting",
+    "Brutality II",
+    "Deliberation",
+    "Heavy Projectiles II"
+   ],
+   "plan": "AQAGV2l0Y2gzf5kLwgJEvgYTzQFO0ghPyQQO-gX5AwKIC7cJ_wfeBIsLlAmeCYUCPKwCxAfoDbcI_AKYAk6hDPUB5AGtCPQBOv4FyAKFBsIM_gr_A4kClQT4BNwBrwqDArwHuQKZAVWMA3G8ApgBCMgCJo0DTbQNvAKIA-YE8QPvBZICAW6rAuAF1gaXBKwCnhLEAe4BxAbdAqcCkQGqBvsFnAO7ARYNgAKuArkBMewB_wO_AosB6gNaKpcB-QTtB-oH2AOFBIwBzAGgAh2kAZAB6gfzAfkCmwGCA1ezAYUD1gKjAXjWBguhBokBtSAAAAAAH5kLkxXzOp8X4D06_gWMJKEXgwK8B_gL0AK-JZMC9CnuAdkMqgb7Be0EpQbrBb8C9QSRJuoHhwbnCpsCgg0A"
+  }
+ ],
+ "class-sorceress": [
+  {
+   "level": 20,
+   "boss": 839,
+   "ehp": 1579,
+   "ascendancy": "",
+   "gems": [
+    "Fireball",
+    "Concentrated Area",
+    "Fire Attunement"
+   ],
+   "plan": "AQUAG9sNlBD5BJsCmw-yG5o4swuYAvUY-wOqDu8lqB2kCsQNlymqBPYf6ybnFdgDkQW_BegIhwbYEwAAAAAD6CL_mQOHBgA"
+  },
+  {
+   "level": 40,
+   "boss": 5830,
+   "ehp": 3532,
+   "ascendancy": "Stormweaver",
+   "gems": [
+    "Fireball",
+    "Concentrated Area",
+    "Deliberation",
+    "Fire Attunement"
+   ],
+   "plan": "AQUKU29yY2VyZXNzMTqZC8IC8wOhDPkEmwL6BdEN6QrsAa0KgR7BAvAJ6A2zC5gC9Rj7A_4MrAHvJcUL2wK2CtIEpAaABLQNEM4PiAeABO0HmQO7A4gDogHmDcgGyAuRAbUH6gvnA9QO5xXYA44FA6cOtgPRArIC2Al41gbPIwAAAAAJmQvPF5vPAYcYs1PZDNFShwaCDQA"
+  },
+  {
+   "level": 65,
+   "boss": 37370,
+   "ehp": 7807,
+   "ascendancy": "Stormweaver",
+   "gems": [
+    "Fireball",
+    "Concentrated Area",
+    "Deliberation",
+    "Considered Casting"
+   ],
+   "plan": "AQUKU29yY2VyZXNzMWioAvEIwgLzA6ID_wjuAU-8AqcBZg7dAp0D0Q2TBNYG7AHJA8oC5gG0ArUKzBPoAR088AnoDbMLmAL1GPsDsQTNCKwBpBDwBYgGvwbOAkbFC9sCxwlv0gTUA9ACswNNtA0Qzg-MA7IDAUmABO0HmQO7A4gDogG1C7ECyAbEBoQFkQG1B_AEnAO7ASOAAq4CuQHlATi3DLYOqwKGBdgDpQNgiQED7AMdngq2A9ECsgK1CKMBeNYGxQzJFkGbBFUAAAAAD5kLkxW8Au6TAa07txXQAtEn4ivZDKUMrEaHBucKmwIA"
+  },
+  {
+   "level": 85,
+   "boss": 79956,
+   "ehp": 12833,
+   "ascendancy": "Stormweaver",
+   "gems": [
+    "Fireball",
+    "Concentrated Area",
+    "Considered Casting",
+    "Deliberation",
+    "Fire Attunement"
+   ],
+   "plan": "AQUKU29yY2VyZXNzMX6ZC8ICRK8DogP_CO4BT7wCpwFmDt0CnQPjCe4DhAEu4QLWBuwBhwYM5gG0ArUKmgGUCR__COgBHTy4AuYF0gHSB5YGswuYAvUY-wOxBM0IrAHDB9MBjgfwBYgGvwYynAJGxQvbAp0JKm_SBNQDnAI0swNNtA0QtAXmBLQF6wGhAbIDAUmABO0HmQO7A4gDogG1C7EC3wPpAsQGhAWRAbUH8AScA7sBI4ACrgK5AeUBOLcM_Q05qwKGBdgDpQNgiQED7AMdngq2A7YBmwFR4QG1CKMBeNYGrAaZBskWQZsEVQAAAAASmQuTFbwCtzi3W4Ytpw63FdAC0SfiK9kMpQysRocG5wqbAoINAA"
+  }
+ ],
+ "class-druid": [
+  {
+   "level": 20,
+   "boss": 1048,
+   "ehp": 1685,
+   "ascendancy": "",
+   "gems": [
+    "Rolling Magma",
+    "Concentrated Area",
+    "Elemental Penetration"
+   ],
+   "plan": "AQkAG4sX5x6cKyC8JoMBQ0eqBsFKvAPiAsIawhCGAvQO9hfgFrIE_xifHtoDoQntG4USxB7WFQAAAuLaAeAgAAAA"
+  },
+  {
+   "level": 40,
+   "boss": 6763,
+   "ehp": 3002,
+   "ascendancy": "Shaman",
+   "gems": [
+    "Rolling Magma",
+    "Concentrated Area",
+    "Elemental Armament II",
+    "Fire Attunement"
+   ],
+   "plan": "AQkGRHJ1aWQyOqIC7gX7DokD3hugD_MU2AGxBSDkDtgXgwFDR48J5QX1AuAMjyOTDxSoA-ICqwbzBqQNmALGCuQDF-8BxQevB_UI6Av5GbIEnwfgEbYN_wLiB_YEkgHaA6EJhwqrArsPoALlD8AdhAHzAvME8A2pAwAACcCoAaIyyQzzBqQNmAKBNOBE1w8AAd1bAA"
+  },
+  {
+   "level": 65,
+   "boss": 51944,
+   "ehp": 5664,
+   "ascendancy": "Shaman",
+   "gems": [
+    "Rolling Magma",
+    "Concentrated Area",
+    "Elemental Armament II",
+    "Deliberation"
+   ],
+   "plan": "AQkGRHJ1aWQyaKIC7gWJA9cJmwKJA5gGyQTrApIOxQ3bAaQGzw7YAbEFIOQOwhGWBoMBQ0eqBuUC5QX1AuEC_wnjFqwMKeMLhwMU9QGzAeICqwbzBjSxA9sC5AaYAroBhgegAWbkA7kBTcUHtQT6AsUFsAOpBesB1ASZA7AB6RPHAbIEjALjBDCYBsQGhAW2Df8CHd4BrgS5AeUBONkCkgHaA6EJhwqrAuwNzwGgAh3wDGT0AY8D4APVBKMB2RCEAfMC8wSyBL4JqQPcBAAAEZkLkxWxO-NMojLJDPMG5QODArwHmALgCaEq4iv-GNcPw0cAAAA"
+  },
+  {
+   "level": 85,
+   "boss": 139347,
+   "ehp": 9935,
+   "ascendancy": "Shaman",
+   "gems": [
+    "Rolling Magma",
+    "Concentrated Area",
+    "Fire Attunement",
+    "Deliberation",
+    "Searing Flame I"
+   ],
+   "plan": "AQkGRHJ1aWQyfpIJhwLXCZsCiQP9AZsEyQTrAu4IpAX4DE3bAaQG5gEixwzYAbEFIIsOWawClg-WBoMBQ0eqBsoIrguFDDr-BZgINawMKeMLhwMU9QGzAeICqwbzBuUDgwJY5AaYAroBhgegAWbkA7kBTcUHtQT6AsUF2QjrAaEBC6gDmQOwAYILmwTMBMcBsgSMAuMEMJgGxAbdAqcC0gdInAX_Ah3eAa4EuQHlATjZApIB2gME6gOzBYcKqwKDDOkBzwGgAh2kAZABvApk9AGPA5cCyQGWAb8DowHZEIQBxQGuAfMEsgS-CZABmQLcBAAAGZkLkxWxO-EW4D06_gWMJMkM8wblA4MCvAeYAuAJ-SaoA-Ir4hOcBdcP2giRJroSngYAAAA"
+  }
+ ]
+}

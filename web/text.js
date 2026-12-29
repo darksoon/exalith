@@ -139,6 +139,7 @@ const TEXT = {
   wikiBefore: ["Zurück", "Previous"],
   wikiAfter: ["Weiter", "Next"],
   wiki_start: ["Erste Schritte", "First steps"],
+  wiki_classes: ["Klassen und Skillungen", "Classes and builds"],
   wiki_level: ["Kampagne und Leveln", "Campaign and leveling"],
   wiki_build: ["Charakter bauen", "Building a character"],
   wiki_gear: ["Ausrüstung und Handel", "Gear and trading"],

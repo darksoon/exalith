@@ -12,7 +12,7 @@ import { ACTS } from "../../site/acts.js";
 
 const root = new URL("../../", import.meta.url);
 const json = (path) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
-export const GROUPS = ["start", "level", "build", "gear", "atlas", "mechanics", "tricks"];
+export const GROUPS = ["start", "classes", "level", "build", "gear", "atlas", "mechanics", "tricks"];
 
 export function dictionary() {
   const names = new Map();
@@ -42,11 +42,25 @@ export function parse(slug, text) {
 // Tabellen aus den Spieldaten: `@acts` (dauerhafte Belohnungen der Kampagne) und `@glossary` (offizielle Begriffe).
 const GLOSSARY = ["Accuracy", "Ailments", "AilmentThreshold", "Armour", "ArmourBreak", "Attributes", "Augment", "Aura", "Bleeding", "Blind", "Block", "Chain", "Channelling", "Charm", "Chill", "Combo", "Conversion", "Corrupted", "Critical", "CullingStrike", "Curse", "Deflect", "Electrocute", "EnergyShield", "ESRecharge", "Evasion", "Exposure", "Flammability", "Flask", "Fork", "Freeze", "Guard", "HeavyStun", "Herald", "Hit", "Ignite", "Leech", "LineageSupports", "LowLife", "Mark", "MaximumResistances", "Meta", "Minion", "Overkill", "Penetration", "Persistent", "Pierce", "Pinned", "Poison", "Presence", "Quality", "Rage", "Recently", "Recoup", "Remnant", "Reservation", "Resistances", "Rune", "Shock", "Slow", "Spirit", "Sprint", "StunThreshold", "SupportGem", "Thorns", "Totem", "Trigger", "Ward", "WeaponSets", "Withered"];
 const plain = (text) => text.replace(/\[([^\]|]+)(?:\|([^\]]+))?\]/g, (_, id, shown) => shown ?? id);
+const STAGES = json("web/wiki/stages.json");
+const fail = (what) => { throw new Error(what); };
 const TABLES = {
   acts(lang) {
     const i = lang === "en" ? 1 : 0;
     const head = [["Akt", "Act"], ["Wo", "Where"], ["Von", "From"], ["Belohnung", "Reward"]].map((one) => one[i]);
     return [head, ACTS.map((one) => [String(one.act), one.area[i], one.source[i], one.choices ? `${one.reward[i]}: ${one.choices.map((choice) => choice.text[i]).join(i ? " or " : " oder ")}` : one.reward[i]])];
+  },
+  // Etappen einer Klasse; die Zahlen schreibt web/tools/stages.mjs.
+  stages(lang, slug, names) {
+    const [en, base] = lang === "en" ? [true, "/en"] : [false, ""];
+    const name = (one) => (en ? one : names.get(one)) ?? null;
+    const number = (value) => value.toLocaleString(en ? "en" : "de");
+    const list = STAGES[slug];
+    if (!list) return null;
+    return [en ? ["Level", "Skill", "Supports", "Boss damage per second", "EHP", "Tree"] : ["Stufe", "Fertigkeit", "Unterstützungen", "Schaden am Boss pro Sekunde", "EHP", "Baum"], list.map((one) => {
+      const [skill, ...supports] = one.gems.map((gem) => name(gem) ?? fail(`${slug}: Gemme unbekannt: ${gem}`));
+      return [String(one.level), skill, supports.join(", "), number(one.boss), number(one.ehp), html`<a href="${base}/planner/#${one.plan}">${en ? "View tree" : "Baum ansehen"}</a>`];
+    })];
   },
   glossary(lang) {
     const [own, other] = [lang, lang === "en" ? "de" : "en"].map((code) => json(`site/data/words-${code}.json`));
@@ -105,7 +119,7 @@ export function render(article, lang, articles, names) {
       if (rows.some((row) => row.length !== head.length)) problem(`Tabelle ungleich: ${lines[0]}`);
       return table(head.map(inline), rows.map((row) => row.map(inline)));
     }
-    if (/^@\w+$/.test(block)) return table(...(TABLES[block.slice(1)] ?? problem(`Tabelle unbekannt: ${block}`))(lang));
+    if (/^@\w+$/.test(block)) return table(...(TABLES[block.slice(1)]?.(lang, article.slug, names) ?? problem(`Tabelle unbekannt: ${block}`)));
     if (lines.some((line) => /^(- |> |\||#|\d+\. )/.test(line))) problem(`gemischter Block: ${lines[0].slice(0, 60)}`);
     return html`<p>${inline(lines.join(" "))}</p>`;
   });
