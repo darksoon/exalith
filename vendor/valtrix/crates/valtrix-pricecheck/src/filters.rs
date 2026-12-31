@@ -159,7 +159,7 @@ fn is_plain(item: &ItemData) -> bool {
 /// The item's numbers the trade site can filter by, in the order the game prints them.
 fn prop_filters(item: &ItemData, defaults: &FilterDefaults) -> Vec<PropFilter> {
     let mut rows: Vec<(&str, Option<f64>)> = Vec::new();
-    if let Some(w) = item.weapon_stats() {
+    if let Some(w) = item.trade_weapon_stats() {
         // A single damage type is the total already.
         let mixed = w.physical_dps > 0.0 && w.elemental_dps > 0.0;
         rows.extend([
@@ -170,7 +170,7 @@ fn prop_filters(item: &ItemData, defaults: &FilterDefaults) -> Vec<PropFilter> {
             ("aps", w.aps),
         ]);
     }
-    let d = item.defence_stats();
+    let d = item.trade_defence_stats();
     rows.extend([
         ("block", d.block),
         ("ar", d.armour),
@@ -368,6 +368,12 @@ pub struct SearchFilters {
     pub use_item_level: bool,
     /// `Some(true)` = only corrupted, `Some(false)` = only uncorrupted, `None` = any.
     pub corrupted: Option<bool>,
+    /// More yes/no filters of the trade site's `misc_filters` (`mirrored`, `sanctified`, …).
+    #[serde(default)]
+    pub misc: Vec<(String, bool)>,
+    /// The item is searched as a base for crafting: its modifiers must be fractured.
+    #[serde(default)]
+    pub fractured_base: bool,
     pub status: ListingStatus,
     pub max_age_days: u32,
     pub stats: Vec<StatFilter>,
@@ -484,6 +490,8 @@ impl SearchFilters {
                     .as_deref()
                     .is_some_and(|c| c.starts_with("Waystone") || c.starts_with("Tablet")),
             corrupted: None,
+            misc: Vec::new(),
+            fractured_base: false,
             status: ListingStatus::InstantBuyout,
             max_age_days: defaults.max_age_days,
             stats,

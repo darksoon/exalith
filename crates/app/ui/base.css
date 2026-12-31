@@ -52,7 +52,7 @@ button { cursor: pointer; }
 .card .item { font-weight: 500; font-size: 14px; padding-right: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: inherit; font-size: 19px; line-height: 1; }
 .card .close:hover { background: rgb(23 13 7 / 15%); }
-.card .body { padding: 11px 14px 13px; display: grid; gap: 10px; }
+.card .body { padding: 11px 14px 13px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .reasons { list-style: none; padding: 0; display: grid; gap: 3px; font-weight: 500; }
 .reasons li { display: flex; gap: 8px; align-items: baseline; }
 .reasons li::before { content: "▼"; font-size: 10px; color: var(--warn); width: 11px; flex: none; }
@@ -73,7 +73,10 @@ button { cursor: pointer; }
 .asks { border-top: 1px solid var(--line); padding-top: 9px; }
 .asks h3 { font-size: 14px; font-weight: 500; color: var(--muted); margin-bottom: 3px; }
 .asks ul { list-style: none; padding: 0; }
-.asks li { display: grid; grid-template-columns: 1fr 84px 80px; align-items: center; gap: 8px; padding: 2px 0; font-size: 15px; color: var(--muted); }
+.asks li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 80px; align-items: center; gap: 8px; padding: 2px 0; font-size: 15px; color: var(--muted); }
+.asks li:has(span:empty) { grid-template-columns: minmax(0, 1fr) auto; }
+.asks span:empty { display: none; }
+.asks .coins:not(:has(img)) { display: block; overflow: hidden; text-overflow: ellipsis; }
 .asks .coins { color: var(--text); font-weight: 600; }
 .asks small { font-size: 14px; color: var(--muted); }
 .asks time { text-align: right; }

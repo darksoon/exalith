@@ -154,6 +154,7 @@ fn prop_group(id: &str) -> &'static str {
     match id {
         "gem_level" | "gem_sockets" | "area_level" => "misc_filters",
         "quality" => "type_filters",
+        "lvl" => "req_filters",
         _ => "equipment_filters",
     }
 }

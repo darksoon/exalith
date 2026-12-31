@@ -332,7 +332,12 @@ fn is_mod_bearing(item: &ItemData) -> bool {
 fn apply_flag(line: &str, flags: &mut ItemFlags) -> bool {
     match line {
         "Corrupted" => flags.corrupted = true,
+        "Twice Corrupted" => {
+            flags.corrupted = true;
+            flags.twice_corrupted = true;
+        }
         "Mirrored" => flags.mirrored = true,
+        "Sanctified" => flags.sanctified = true,
         "Fractured Item" => flags.fractured = true,
         "Unidentified" => flags.unidentified = true,
         _ => {

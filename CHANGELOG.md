@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.1.20 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.20_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.20_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.20_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Items mit gebrochener Zeile bewertet Exalith jetzt auch als Basis zum Basteln: Was kostet dieselbe Basis mit derselben gebrochenen Zeile? Es zählt, was mehr bringt.
+
+**Behoben**
+- Gute Ausrüstung für niedrige Stufen wurde viel zu billig geschätzt. Ein starker Hammer ab Stufe 25 galt als fast wertlos, obwohl vergleichbare mehrere Göttliche kosten. Exalith vergleicht Waffen, Rüstung und Schmuck bis Stufe 60 jetzt nur noch mit dem, was man genauso früh tragen kann.
+- Ausrüstung mit einer Fassung mehr als üblich wird jetzt mit ebensolcher verglichen.
+- Waffen und Rüstung ohne volle Qualität wurden mit zu schwachen Angeboten verglichen. Die Handelsseite rechnet bei allem Unverderbten mit 20 % Qualität, Exalith jetzt auch.
+- Unverderbte Ausrüstung wird nicht mehr mit verderbter verglichen, die oft billiger ist. An verderbter zählt jede Fassung.
+- Gespiegelte, geheiligte und doppelt verderbte Angebote drücken den Preis normaler Items nicht mehr.
+- Gab es kaum Vergleichbares, zählten die billigsten schwächeren Items. Jetzt zählt zuerst, was mindestens ebenso gut ist.
+- Ist eine Suche der Handelsseite zu groß, fragt Exalith einfacher nach, statt keinen Preis zu zeigen.
+- Lange Währungsnamen schneiden die Karte rechts nicht mehr ab.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.20_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.20_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.20_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Items with a fractured modifier are now also valued as a base for crafting: what does the same base with the same fractured modifier cost? The higher value counts.
+
+**Fixed**
+- Good gear for low levels was valued far too low. A strong hammer from level 25 counted as nearly worthless although similar ones cost several Divine Orbs. Exalith now compares weapons, armour and jewellery up to level 60 only with what you can wear just as early.
+- Gear with one socket more than usual is now compared with gear that has it too.
+- Weapons and armour without full quality were compared with offers that were too weak. The trade site counts everything uncorrupted with 20% quality, and Exalith now does the same.
+- Uncorrupted gear is no longer compared with corrupted gear, which is often cheaper. On corrupted gear every socket counts.
+- Mirrored, sanctified and twice corrupted offers no longer pull down the price of normal items.
+- With hardly anything similar listed, the cheapest weaker items set the price. Now items at least as good come first.
+- If a search is too complex for the trade site, Exalith asks more simply instead of showing no price.
+- Long currency names no longer cut off the right side of the card.
+
 ## 0.1.19 (Beta)
 
 ### Deutsch

@@ -96,18 +96,10 @@ impl ItemData {
         };
         let physical_dps = dps(physical);
 
-        // Quality adds to the local "increased Physical Damage" multiplier.
-        let quality = f64::from(self.quality.unwrap_or(0).max(0));
-        let physical_dps_q20 = (physical_dps > 0.0 && quality < 20.0 && !self.flags.corrupted).then(|| {
-            let increased: f64 = self
-                .mods
-                .iter()
-                .flat_map(|m| &m.lines)
-                .filter(|l| l.template == "#% increased Physical Damage")
-                .filter_map(|l| l.primary_value())
-                .sum();
-            physical_dps / (1.0 + (increased + quality) / 100.0) * (1.0 + (increased + 20.0) / 100.0)
-        });
+        let physical_dps_q20 = self
+            .lift_to_q20()
+            .filter(|_| physical_dps > 0.0)
+            .map(|lift| physical_dps * lift);
 
         Some(WeaponStats {
             physical,
@@ -120,6 +112,33 @@ impl ItemData {
             chaos_dps: dps(chaos),
             physical_dps_q20,
         })
+    }
+
+    /// What brings a physical damage or defence number up to 20% quality, when quality can
+    /// still be added. It multiplies the finished number, so modifiers do not matter.
+    fn lift_to_q20(&self) -> Option<f64> {
+        let quality = f64::from(self.quality.unwrap_or(0).max(0));
+        let fixed = self.flags.corrupted || self.flags.mirrored || self.flags.sanctified;
+        (quality < 20.0 && !fixed).then(|| 1.2 / (1.0 + quality / 100.0))
+    }
+
+    /// The numbers the trade site filters by: it counts every item that is not corrupted
+    /// with at least 20% quality.
+    pub fn trade_weapon_stats(&self) -> Option<WeaponStats> {
+        let mut w = self.weapon_stats()?;
+        w.physical_dps = w.physical_dps_q20.unwrap_or(w.physical_dps);
+        Some(w)
+    }
+
+    /// See [`Self::trade_weapon_stats`].
+    pub fn trade_defence_stats(&self) -> DefenceStats {
+        let mut d = self.defence_stats();
+        if let Some(lift) = self.lift_to_q20() {
+            for n in [&mut d.armour, &mut d.evasion, &mut d.energy_shield].into_iter().flatten() {
+                *n *= lift;
+            }
+        }
+        d
     }
 
     pub fn defence_stats(&self) -> DefenceStats {
@@ -155,6 +174,19 @@ mod tests {
         assert_eq!(w.crit, Some(5.0));
         // No quality, no increased physical: Q20 adds 20%.
         assert!((w.physical_dps_q20.unwrap() - 58.2 * 1.2).abs() < 0.01);
+    }
+
+    /// Numbers of a listing the trade site gave out itself (31.12.2026): `extended.pdps` was 187.
+    #[test]
+    fn the_trade_site_counts_with_full_quality() {
+        let maul = |more: &str| {
+            let text = format!(
+                "Item Class: Two Hand Maces\nRarity: Rare\nMiracle Blow\nForge Maul\n--------\nPhysical Damage: 101-182 (augmented)\nCritical Hit Chance: 5.00%\nAttacks per Second: 1.10\n--------\nRequires: Level 25, 23 Str\n--------\nItem Level: 30\n--------\n84% increased Physical Damage\nAdds 33 to 69 Physical Damage{more}"
+            );
+            parse_item(&text).unwrap().item.trade_weapon_stats().unwrap().physical_dps
+        };
+        assert!((maul("") - 187.0).abs() < 0.3);
+        assert!((maul("\n--------\nCorrupted") - 155.65).abs() < 0.01);
     }
 
     #[test]

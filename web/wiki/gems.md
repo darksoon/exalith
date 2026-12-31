@@ -42,7 +42,7 @@ Jede Fertigkeit hat zwei Plätze für Unterstützungen. Mehr gibt es so:
 | {Greater Jeweller's Orb} | 4 |
 | {Perfect Jeweller's Orb} | 5 |
 
-Diese Sphären wirken nur auf normale Fertigkeitengemmen. Fertigkeiten von Gegenständen oder aus der Aszendenz bekommen mehr Fassungen nur durch die Gegenstandsstufe oder deine Charakterstufe.
+Bei Fertigkeiten aus der Aszendenz gehen diese Sphären nicht. Dort kommen die Fassungen mit deiner Charakterstufe: die dritte ab Stufe 36, die vierte ab 64, die fünfte ab 90. Kommt eine Fertigkeit von einem Gegenstand, benutzt du die Sphäre auf den Gegenstand selbst.
 
 Du musst die kleinen nicht vorher benutzen: Eine perfekte hebt auch zwei Plätze direkt auf fünf.
 
@@ -99,7 +99,7 @@ Every skill has two slots for supports. This is how you get more:
 | {Greater Jeweller's Orb} | 4 |
 | {Perfect Jeweller's Orb} | 5 |
 
-These orbs only work on normal skill gems. Skills from items or your ascendancy gain sockets only through item level or character level.
+These orbs do not work on skills from your ascendancy. Those gain sockets with your character level: the third at level 36, the fourth at 64, the fifth at 90. If a skill comes from an item, use the orb on the item itself.
 
 You do not need the smaller ones first: a perfect orb takes two slots straight to five.
 

@@ -1,0 +1,23 @@
+Gegenstandsklasse: Zweihandstreitkolben
+Seltenheit: Selten
+Chimären-Zerscheller
+Kultisten-Großhammer
+--------
+Qualität: +20% (augmented)
+Physischer Schaden: 143-214 (augmented)
+Kritische Trefferchance: 6.25% (augmented)
+Angriffe pro Sekunde: 1.05
+--------
+Erfordert: Stufe 25, 39 (augmented) Str
+--------
+Gegenstandsstufe: 30
+--------
+Schläge verursachen Streuschaden (implicit)
+--------
+95% erhöhter physischer Schaden
+Fügt 34 bis 58 physischen Schaden hinzu
++135 zu Treffgenauigkeit
+Erhaltet 8 Mana pro getötetem Gegner
+25% erhöhte kritische Trefferchance
+--------
+Verderbt

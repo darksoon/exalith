@@ -31,6 +31,12 @@ pub struct SearchQuery {
     pub item_class: Option<String>,
     pub item_level_min: Option<u32>,
     pub corrupted: Option<bool>,
+    /// More yes/no filters of the trade site's `misc_filters` (`mirrored`, `sanctified`, …).
+    #[serde(default)]
+    pub misc: Vec<(String, bool)>,
+    /// The item is searched as a base for crafting: its modifiers must be fractured.
+    #[serde(default)]
+    pub fractured_base: bool,
     pub status: ListingStatus,
     pub max_age_days: u32,
     /// Every one of these is required (trade2 `and` group).
@@ -168,6 +174,13 @@ pub enum MarketError {
     Cancelled,
 }
 
+impl MarketError {
+    /// The search has more filters than the trade site allows.
+    pub fn too_complex(&self) -> bool {
+        matches!(self, Self::BadResponse(why) if why.to_lowercase().contains("too complex"))
+    }
+}
+
 pub trait MarketSource: Send + Sync {
     /// Short identifier shown in the UI ("Demo", "Trade").
     fn name(&self) -> &str;
@@ -252,6 +265,8 @@ mod tests {
             item_class: None,
             item_level_min: None,
             corrupted: None,
+            misc: Vec::new(),
+            fractured_base: false,
             status: ListingStatus::Any,
             max_age_days: 14,
             stats: vec![stat_q("a", 9.0)],

@@ -100,6 +100,11 @@ pub struct Property {
 pub struct ItemFlags {
     pub corrupted: bool,
     pub mirrored: bool,
+    /// Corrupted a second time; `corrupted` is set as well.
+    #[serde(default)]
+    pub twice_corrupted: bool,
+    #[serde(default)]
+    pub sanctified: bool,
     pub fractured: bool,
     pub unidentified: bool,
     pub unidentified_tier: Option<u32>,

@@ -195,7 +195,7 @@ impl TradeMarket {
             encode(&more.query_id)
         );
         let text = self.request(Endpoint::Fetch, &url, None, cancel)?;
-        let listings = parse_fetch(&text, &StatMap::new(q), unix_now())?;
+        let listings = parse_fetch(&text, &StatMap::new(q), &q.misc, unix_now())?;
         let rest = (more.ids.len() > n).then(|| MoreListings {
             query_id: more.query_id.clone(),
             ids: more.ids[n..].to_vec(),
@@ -384,7 +384,17 @@ impl MarketSource for TradeMarket {
         }
 
         let url = format!("{}/search/poe2/{}", self.api, encode(&league));
-        let text = self.request(Endpoint::Search, &url, Some(&body), cancel)?;
+        let text = match self.request(Endpoint::Search, &url, Some(&body), cancel) {
+            // The site limits how much one search may ask for. Corrupted listings can be
+            // left out afterwards as well.
+            Err(e) if e.too_complex() && q.corrupted == Some(false) => {
+                let mut simpler = q.clone();
+                simpler.corrupted = None;
+                simpler.misc.push(("corrupted".into(), false));
+                return self.search(&simpler, cancel);
+            }
+            other => other?,
+        };
         let found: Value = serde_json::from_str(&text).map_err(|e| MarketError::BadResponse(e.to_string()))?;
         let id = found["id"].as_str().unwrap_or_default().to_owned();
         let total = found["total"].as_u64().unwrap_or(0) as usize;
@@ -418,6 +428,19 @@ impl MarketSource for TradeMarket {
         cache.insert(key, (Instant::now(), resp.clone()));
         Ok(resp)
     }
+}
+
+/// Whether the listed item is what the search wants of [`SearchQuery::misc`]. Asked for in
+/// the search itself these filters would make it too complex for the trade site.
+fn state_fits(item: &Value, misc: &[(String, bool)]) -> bool {
+    misc.iter().all(|(id, wanted)| {
+        let keys: &[&str] = match id.as_str() {
+            "mirrored" => &["duplicated", "mirrored"],
+            "twice_corrupted" => &["doubleCorrupted"],
+            other => &[other],
+        };
+        keys.iter().any(|k| item[*k].as_bool() == Some(true)) == *wanted
+    })
 }
 
 /// `{"error":{"code":2,"message":"Unknown stat provided"}}` → the message.
@@ -464,6 +487,12 @@ pub(crate) fn api_query(q: &SearchQuery) -> Value {
             .collect()
     };
     let mut required = to_json(&q.stats);
+    if q.fractured_base {
+        for r in &mut required {
+            let id = r["id"].as_str().unwrap_or_default();
+            r["id"] = json!(id.replacen("explicit.", "fractured.", 1));
+        }
+    }
     required.extend(q.totals.iter().map(total_json));
     if q.single_mod {
         required.push(single_mod_json());
@@ -572,13 +601,17 @@ impl StatMap {
     }
 }
 
-fn parse_fetch(text: &str, map: &StatMap, now_unix: i64) -> Result<Vec<Listing>, MarketError> {
+fn parse_fetch(text: &str, map: &StatMap, misc: &[(String, bool)], now_unix: i64) -> Result<Vec<Listing>, MarketError> {
     let v: Value = serde_json::from_str(text).map_err(|e| MarketError::BadResponse(e.to_string()))?;
     let Some(results) = v["result"].as_array() else {
         return Err(MarketError::BadResponse("fetch: no result array".into()));
     };
     // Entries can be null when a listing disappeared between search and fetch.
-    Ok(results.iter().filter_map(|r| parse_listing(r, map, now_unix)).collect())
+    Ok(results
+        .iter()
+        .filter(|r| state_fits(&r["item"], misc))
+        .filter_map(|r| parse_listing(r, map, now_unix))
+        .collect())
 }
 
 fn parse_listing(r: &Value, map: &StatMap, now_unix: i64) -> Option<Listing> {
@@ -824,6 +857,8 @@ mod tests {
             item_class: Some("Bows".into()),
             item_level_min: Some(70),
             corrupted: Some(false),
+            misc: Vec::new(),
+            fractured_base: false,
             status: ListingStatus::InstantBuyout,
             max_age_days: 14,
             stats: vec![StatQuery {
@@ -841,6 +876,21 @@ mod tests {
             props: Vec::new(),
             totals: Vec::new(),
         }
+    }
+
+    #[test]
+    fn mirrored_and_sanctified_listings_are_left_out_afterwards() {
+        let misc: Vec<_> = ["mirrored", "sanctified", "twice_corrupted", "corrupted"]
+            .map(|k| (k.to_owned(), false))
+            .into();
+        assert!(state_fits(&json!({ "identified": true }), &misc));
+        for key in ["duplicated", "mirrored", "sanctified", "doubleCorrupted", "corrupted"] {
+            assert!(!state_fits(&json!({ key: true }), &misc), "{key}");
+        }
+        // The search itself stays small enough for the trade site.
+        let mut q = query(&[]);
+        q.misc = misc;
+        assert!(!api_query(&q).to_string().contains("mirrored"));
     }
 
     #[test]
@@ -956,7 +1006,7 @@ mod tests {
         )]);
         let map = StatMap::new(&q);
         let now = parse_iso_utc("2026-12-17T14:30:00Z").unwrap();
-        let ls = parse_fetch(&fixture("fetch_bows.json"), &map, now).unwrap();
+        let ls = parse_fetch(&fixture("fetch_bows.json"), &map, &[], now).unwrap();
         assert_eq!(ls.len(), 10);
         let first = &ls[0];
         assert_eq!(first.price.currency, Currency::Transmutation);
@@ -1040,7 +1090,7 @@ mod tests {
     #[test]
     fn null_entries_are_skipped() {
         let map = StatMap::new(&query(&[]));
-        let ls = parse_fetch(r#"{"result":[null]}"#, &map, 0).unwrap();
+        let ls = parse_fetch(r#"{"result":[null]}"#, &map, &[], 0).unwrap();
         assert!(ls.is_empty());
     }
 

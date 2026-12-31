@@ -554,7 +554,7 @@ pub fn problem(e: &CheckError, lang: Lang) -> String {
                 "Keine Wechselkurse da. Prüf deine Internetverbindung und die Liga in den Einstellungen.",
                 "No exchange rates available. Check your internet connection and the league in the settings.",
             ),
-            MarketError::BadResponse(why) if why.to_lowercase().contains("too complex") => lang.pick(
+            e if e.too_complex() => lang.pick(
                 "Der Handelsseite ist diese Suche zu groß. Nimm eine Eigenschaft weg und such noch einmal.",
                 "This search is too complex for the trade site. Remove a modifier and search again.",
             ),

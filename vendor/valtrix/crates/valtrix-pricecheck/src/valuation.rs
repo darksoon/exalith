@@ -423,6 +423,8 @@ fn to_query(filters: &SearchFilters, step: &PlannedStep, limit: usize) -> Search
             None
         },
         corrupted: filters.corrupted,
+        misc: filters.misc.clone(),
+        fractured_base: filters.fractured_base,
         status: filters.status,
         max_age_days: filters.max_age_days,
         stats: stat_queries(&step.stats),
@@ -463,6 +465,7 @@ pub fn run_valuation(
     let mut total_found = 0;
     let mut web_url = None;
     let mut pending: Vec<PendingMore> = Vec::new();
+    let mut refused = None;
 
     // Ladder steps run one after another, and later (wider) steps are skipped once
     // there are enough close analogs. Never in parallel: GGG's edge protection answers
@@ -501,24 +504,33 @@ pub fn run_valuation(
         }
         progress(Progress::StepStarted { index, kind: step.kind });
         let query = to_query(filters, step, cfg.listings_per_step);
-        let resp = source.search(&query, cancel)?;
+        let resp = match source.search(&query, cancel) {
+            // Another step may still ask for little enough.
+            Err(e) if e.too_complex() => {
+                refused = Some(e);
+                continue;
+            }
+            other => other?,
+        };
+        // Refused steps are left out.
+        let at = steps.len();
         progress(Progress::StepFinished {
             index,
             total: resp.total,
         });
-        if index == 0 {
+        if at == 0 {
             web_url = resp.web_url.clone();
         }
         total_found = total_found.max(resp.total);
         let fetched = resp.listings.len();
         if let Some(more) = resp.more {
             pending.push(PendingMore {
-                step: index,
+                step: at,
                 query,
                 more,
             });
         }
-        score_into(&mut scored, &mut seen, resp.listings, rates, filters, cfg, index);
+        score_into(&mut scored, &mut seen, resp.listings, rates, filters, cfg, at);
         steps.push(LadderStep {
             kind: step.kind,
             stats_used: step.stats.iter().map(|s| s.text.clone()).collect(),
@@ -538,7 +550,7 @@ pub fn run_valuation(
             .count();
         let step_scores: Vec<f32> = scored
             .iter()
-            .filter(|s| s.step == index)
+            .filter(|s| s.step == at)
             .map(|s| s.similarity.score)
             .collect();
         tracing::info!(
@@ -564,6 +576,9 @@ pub fn run_valuation(
         }
     }
 
+    if let Some(e) = refused.filter(|_| steps.is_empty()) {
+        return Err(e);
+    }
     let ctx = Context {
         source,
         filters,
