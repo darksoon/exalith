@@ -253,6 +253,6 @@ export async function sweep(env) {
     env.DB.prepare("DELETE FROM users WHERE seen < ?").bind(now - FORGOTTEN),
     env.DB.prepare("DELETE FROM reports WHERE done = 1 AND created < ?").bind(now - 365 * DAY),
     // Das Ziel hat sein Besitzer selbst gelöscht.
-    env.DB.prepare("UPDATE reports SET done = 1 WHERE done = 0 AND NOT EXISTS (SELECT 1 FROM builds WHERE id = target AND pob <> '') AND NOT EXISTS (SELECT 1 FROM creators WHERE handle = target AND name <> '')"),
+    env.DB.prepare("UPDATE reports SET done = 1 WHERE done = 0 AND CASE kind WHEN 'build' THEN NOT EXISTS (SELECT 1 FROM builds WHERE id = target AND pob <> '') ELSE NOT EXISTS (SELECT 1 FROM creators WHERE handle = target AND name <> '') END"),
   ]);
 }

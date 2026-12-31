@@ -66,6 +66,25 @@ test("sammeln: jeder Punkt genau einmal, Lücken werden nachgeholt", async () =>
   for (const path of ["/api/prices/Nichts", "/api/prices/a'b", "/api/prices/%E0%A4", "/api/pricesx"]) assert.equal(await prices(path, "sc", db), null);
 });
 
+test("fehlende Stunden verschieben den Verlauf nicht und halten ihn nicht auf", async () => {
+  const db = database();
+  const at = (h) => h * 3_600_000;
+  const without = (from, to) => async (start) => {
+    if (start >= from && start < to) throw new Error("exchange 404");
+    return digest([], start);
+  };
+  await collect(db, at(102), without(0, 0));
+  // 102 bis 104 gibt es nie: der Punkt bleibt leer.
+  assert.equal(await collect(db, at(108), without(102, 105)), 1);
+  let view = await (await prices("/api/prices", "sc", db)).json();
+  assert.deepEqual([view.hour, view.goods[DIVINE][0]], [108, [101, null, 107]]);
+  assert.equal(view.goods[DIVINE][1][1], 0);
+  // Zwei Tage Ausfall am Stück.
+  for (let now = 111; now <= 162; now += 3) await collect(db, at(now), without(108, 156)).catch(() => {});
+  view = await (await prices("/api/prices", "sc", db)).json();
+  assert.deepEqual([view.hour, view.goods[DIVINE][0].length], [162, 21]);
+});
+
 test("ohne eine einzige Stunde wird nichts geschrieben", async () => {
   const db = database();
   const none = async () => { throw new Error("exchange 503"); };

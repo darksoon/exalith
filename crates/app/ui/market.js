@@ -132,6 +132,7 @@ export function drawMarket(now) {
 function clear() {
   run++;
   offers = [];
+  ratings = new Map();
   shown = null;
   for (const id of ["market-more", "market-again", "market-site", "market-sort-row"]) $(id).hidden = true;
   $("market-go").disabled = false;
@@ -141,7 +142,6 @@ function clear() {
 
 /** Neuer Build: die alten Gewinne gelten nicht mehr. */
 export function resetRatings() {
-  ratings = new Map();
   if (state) clear();
 }
 

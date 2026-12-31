@@ -179,6 +179,10 @@ pub fn run(handle: &AppHandle, inbox: &Receiver<Duration>) {
         if sent && body_id == last {
             continue;
         }
+        // Inzwischen getrennt: dann geht nichts mehr hinaus.
+        if cloud.status().key != key {
+            continue;
+        }
         let result = site::send(SITE, &key, &body);
         // Wurde das letzte Item während des Sendens gelöscht, steht das alte noch im Konto.
         let settled = views.is_empty() || lock(&app.stash).here(&league).next().is_some();
@@ -227,9 +231,15 @@ pub fn connect_site(handle: AppHandle, app: State<'_, App>, cloud: State<'_, Clo
     let key = key.trim();
     let lang = lock(&app.settings).lang;
     site::check(SITE, key).map_err(|e| text::site_problem(&e, lang))?;
-    save(&app, key, false)?;
+    // Dasselbe Konto noch einmal: dass die Kiste geleert wurde, weiß es noch nicht.
+    let emptied = {
+        let s = cloud.status();
+        s.key == key && s.emptied
+    };
+    save(&app, key, emptied)?;
     *cloud.status() = Status {
         key: key.into(),
+        emptied,
         ..Status::default()
     };
     let _ = cloud.wake.send(Duration::ZERO);

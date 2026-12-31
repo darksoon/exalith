@@ -11,6 +11,8 @@ export const STEP = 3;
 const WEEK = (7 * 24) / STEP + 1;
 const DAY = 24 / STEP;
 const MOST_SLOTS = 4;
+// Fehlende Abschnitte kosten kaum Zeit, aber Anfragen: höchstens 50 darf ein Aufruf stellen.
+const MOST_TRIES = 12;
 
 export const short = (id) => id.slice(id.lastIndexOf("/") + 1);
 const round = (n) => Number(n.toPrecision(4));
@@ -77,13 +79,16 @@ export function together(hours) {
 
 // Die Übersicht um einen Punkt weiterschieben. Lücken sind null, der letzte Eintrag ist immer der jüngste.
 export function roll(before, league, at, slot) {
-  const old = before?.league === league ? before.goods : {};
+  const same = before?.league === league;
+  const old = same ? before.goods : {};
+  // So viele Punkte fehlen seit dem letzten Mal.
+  const gap = same ? Math.min(WEEK, Math.max(0, Math.round((at - before.hour) / STEP) - 1)) : 0;
   const goods = {};
   for (const id of new Set([...Object.keys(old), ...Object.keys(slot)])) {
     const [prices, volumes] = old[id] ?? [[], []];
     const [each, volume] = slot[id] ?? [null, 0];
-    const next = [...prices, each].slice(-WEEK);
-    if (next.some((one) => one !== null)) goods[id] = [next, [...volumes, volume].slice(-DAY)];
+    const next = [...prices, ...Array(gap).fill(null), each].slice(-WEEK);
+    if (next.some((one) => one !== null)) goods[id] = [next, [...volumes, ...Array(gap).fill(0), volume].slice(-DAY)];
   }
   return { league, hour: at, goods };
 }
@@ -125,7 +130,10 @@ export async function collect(db, now, get = load) {
   const known = new Map(results.map((row) => [row.kind, JSON.parse(row.data)]));
   const from = results.length ? Math.max(...results.map((row) => row.hour)) + STEP : last;
   let done = 0;
-  for (let at = from; at <= last && done < MOST_SLOTS; at += STEP, done++) {
+  let tries = 0;
+  for (let at = from; at <= last && done < MOST_SLOTS && tries <= MOST_TRIES; at += STEP) {
+    // Fehlt so viel am Stück, geht es mit dem jüngsten weiter. Sonst hinge der Verlauf hier für immer fest.
+    if (tries++ === MOST_TRIES && !done) at = last;
     let slots;
     try {
       slots = await slotAt(at, get);
@@ -141,6 +149,7 @@ export async function collect(db, now, get = load) {
         db.prepare("INSERT INTO prices (league, good, hour, points) SELECT ?1, key, ?2, CAST(?2 AS INTEGER) || ',' || (value ->> 0) || ',' || (value ->> 1) || ';' FROM json_each(?3) WHERE true ON CONFLICT (league, good) DO UPDATE SET points = points || excluded.points, hour = excluded.hour WHERE hour < excluded.hour").bind(league, at, JSON.stringify(slot)),
       ];
     }));
+    done++;
   }
   return done;
 }

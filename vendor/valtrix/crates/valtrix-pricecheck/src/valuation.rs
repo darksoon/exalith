@@ -235,6 +235,8 @@ pub struct ValuationResult {
     pub source_name: String,
     pub web_url: Option<String>,
     pub elapsed_ms: u128,
+    /// Why a wider step failed after an earlier one had already found something.
+    pub cut: Option<MarketError>,
     /// Listings found but not fetched yet, per step (see [`load_more`]).
     pub more: Vec<PendingMore>,
 }
@@ -286,11 +288,17 @@ struct PlannedStep {
 }
 
 /// What makes two steps send the same query: (by class, required, count group).
-type StepSignature = (bool, Vec<String>, Option<(usize, Vec<String>)>);
+type StepSignature = (bool, Vec<StatLimits>, Option<(usize, Vec<StatLimits>)>);
+/// Template with its lowest and highest value: a lower minimum is another query.
+type StatLimits = (String, Option<f64>, Option<f64>);
 
 impl PlannedStep {
     fn signature(&self) -> StepSignature {
-        let names = |l: &[StatFilter]| l.iter().map(|s| s.template.clone()).collect::<Vec<_>>();
+        let names = |l: &[StatFilter]| {
+            l.iter()
+                .map(|s| (s.template.clone(), s.min, s.max))
+                .collect::<Vec<_>>()
+        };
         (
             self.by_class,
             names(&self.stats),
@@ -466,6 +474,7 @@ pub fn run_valuation(
     let mut web_url = None;
     let mut pending: Vec<PendingMore> = Vec::new();
     let mut refused = None;
+    let mut cut = None;
 
     // Ladder steps run one after another, and later (wider) steps are skipped once
     // there are enough close analogs. Never in parallel: GGG's edge protection answers
@@ -474,10 +483,12 @@ pub fn run_valuation(
         if cancel.load(Ordering::Relaxed) {
             return Err(MarketError::Cancelled);
         }
-        let close_before = scored
-            .iter()
-            .filter(|s| s.similarity.score >= th.close_similarity)
-            .count();
+        // One seller's whole stock is not a market: only as many as will count later.
+        let mut per_seller: HashMap<&str, usize> = HashMap::new();
+        for s in scored.iter().filter(|s| s.similarity.score >= th.close_similarity) {
+            *per_seller.entry(s.listing.seller.as_str()).or_default() += 1;
+        }
+        let close_before: usize = per_seller.values().map(|n| (*n).min(cfg.per_seller_cap)).sum();
         if index > 0 && close_before >= th.high_min_close + 2 {
             break;
         }
@@ -509,6 +520,12 @@ pub fn run_valuation(
             Err(e) if e.too_complex() => {
                 refused = Some(e);
                 continue;
+            }
+            // What the closer steps found is still worth something.
+            Err(e) if e != MarketError::Cancelled && !scored.is_empty() => {
+                tracing::warn!("valuation: step {index} failed: {e}");
+                cut = Some(e);
+                break;
             }
             other => other?,
         };
@@ -590,6 +607,7 @@ pub fn run_valuation(
     };
     let mut result = assemble(&ctx, scored, steps);
     result.more = pending;
+    result.cut = cut;
     Ok(result)
 }
 
@@ -954,6 +972,7 @@ fn assemble(ctx: &Context, mut scored: Vec<ScoredListing>, mut steps: Vec<Ladder
         source_name: source.name().to_owned(),
         web_url: ctx.web_url.clone(),
         elapsed_ms: ctx.started.elapsed().as_millis(),
+        cut: None,
         more: Vec::new(),
     }
 }
@@ -1526,6 +1545,21 @@ Item Level: 82
         assert!(steps[2].by_class && steps[2].any_of.is_none());
         assert_eq!(steps[2].stats.len(), 2);
         assert_eq!(plan_steps(&f, 2).len(), 2);
+    }
+
+    #[test]
+    fn a_lower_minimum_is_another_step() {
+        // Nur wertvolle Zeilen: die zweite Stufe fragt nach denselben, aber eine Stufe tiefer.
+        let mut f = tiered_filters();
+        let keys = key_stats(&f);
+        for (s, key) in f.stats.iter_mut().zip(keys) {
+            s.enabled = key;
+        }
+        let kinds = |f: &SearchFilters| plan_steps(f, 3).iter().map(|s| s.kind).collect::<Vec<_>>();
+        assert_eq!(kinds(&f), [StepKind::Exact, StepKind::Relaxed, StepKind::Core]);
+        // Über die ganze Klasse fragen die letzten beiden dasselbe.
+        f.use_base_type = false;
+        assert_eq!(kinds(&f), [StepKind::Exact, StepKind::Relaxed]);
     }
 
     #[test]

@@ -28,6 +28,8 @@ root.addEventListener("mouseleave", wait);
 
 event.listen("card", async ({ payload }) => {
   setLang((await core.invoke("overview")).settings.lang);
+  // Zwei Antworten können sich überholen: die fertige bleibt stehen.
+  if (payload.nr < nr || (payload.nr === nr && payload.pending && !pending)) return;
   const node = card(payload, hide);
   // Nur beim Öffnen: kommt der Preis nach, bleibt die Karte ruhig stehen.
   if (!open) node.classList.add("enter");

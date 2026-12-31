@@ -923,7 +923,8 @@ fn find_offers(
     again: bool,
 ) -> Result<FoundView, String> {
     let lang = lock(&app.settings).lang;
-    find.level = lock(&app.build).as_ref().filter(|_| wearable).map(|b| b.level.max(1));
+    let has_build = lock(&app.build).is_some();
+    find.level = (wearable && has_build).then(|| app.level().max(1));
     let cancel = renew(&app.searching);
     let market = Arc::clone(&lock(&app.market));
     let found = search::search(&market, &find, from, again, &cancel).map_err(|e| text::problem(&e, lang))?;

@@ -25,7 +25,8 @@ export function guide(value) {
     const { pick, why } = object(picks[one.id]);
     return one.choices.some((choice) => choice.id === pick) ? [[one.id, { pick, why: line(why, MOST.why) }]] : [];
   })));
-  const videos = list(from.videos).map((one) => ({ url: line(object(one).url, 300), title: line(object(one).title, 80) })).filter((one) => one.url);
+  // Vor dem Lesen kürzen: eine riesige Liste soll keine Rechenzeit kosten.
+  const videos = list(from.videos).slice(0, 100).map((one) => ({ url: line(object(one).url, 300), title: line(object(one).title, 80) })).filter((one) => one.url);
   if (videos.length > MOST.videos) throw new Refused("videos");
   put("videos", videos.map(({ url, title }) => {
     const found = video(url);

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.21 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.21_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.21_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.21_amd64.deb` für Debian und Ubuntu.
+
+**Behoben**
+- Seltene Items, bei denen jede Zeile wertvoll ist, bekamen oft keinen Preis: Die gelockerte zweite Suche fiel weg. Jetzt läuft sie.
+- Viele gleiche Angebote eines einzigen Verkäufers beenden die Suche nicht mehr zu früh.
+- Bremste die Handelsseite bei einer Zusatzsuche, war der schon gefundene Preis weg. Jetzt bleibt er stehen und gilt als grobe Schätzung.
+- Die Kiste übernimmt solche halben Preise nicht, sondern fragt noch einmal.
+- Kam die fertige Antwort vor der vorläufigen an, stand auf der Karte bis zu 90 Sekunden „wird gerechnet“.
+- Zwei schnell hintereinander geänderte Einstellungen überschreiben sich nicht mehr.
+- Eine angefangene Eingabe beim Budget verschwindet nicht mehr, wenn du im Spiel das Gebiet wechselst.
+- Handelssuche: „tragbar“ richtet sich nach deiner Stufe im Spiel, nicht nach der im Build. Nach einem Sprachwechsel bleiben keine alten Bewertungen stehen.
+- Website-Kiste: Volle Kisten mit viel Währung werden vollständig angezeigt. Nach dem Trennen wird nichts mehr gesendet. Eine geleerte Kiste wird auch dann geleert, wenn du dich gleich neu verbindest.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.21_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.21_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.21_amd64.deb` for Debian and Ubuntu.
+
+**Fixed**
+- Rare items on which every modifier is valuable often got no price: the looser second search was skipped. It now runs.
+- Many identical offers from a single seller no longer end the search too early.
+- If the trade site slowed down an extra search, the price already found was lost. It now stays and counts as a rough estimate.
+- The stash does not store such partial prices but asks again.
+- If the finished answer arrived before the preliminary one, the card said “calculating” for up to 90 seconds.
+- Two settings changed in quick succession no longer overwrite each other.
+- A half-typed budget no longer disappears when you change areas in the game.
+- Trade search: “wearable” follows your level in the game, not the one in the build. Old ratings no longer stay after switching languages.
+- Website stash: full stashes with a lot of currency are shown completely. Nothing is sent after you disconnect. An emptied stash is also emptied if you reconnect right away.
+
 ## 0.1.20 (Beta)
 
 ### Deutsch

@@ -39,8 +39,11 @@ function draw(next) {
   $("build-cancel").hidden = !state.build;
   document.querySelector(`[name=goal][value=${s.goal}]`).checked = true;
   document.querySelector(`[name=phase][value=${s.phase}]`).checked = true;
-  $("budget").value = s.budget_exalted ?? s.budget_divine;
-  $("budget-unit").value = s.budget_exalted ? "exalted" : "divine";
+  // Wer gerade tippt, verliert nichts.
+  if (document.activeElement !== $("budget")) {
+    $("budget").value = s.budget_exalted ?? s.budget_divine;
+    $("budget-unit").value = s.budget_exalted ? "exalted" : "divine";
+  }
   $("plan-form").hidden = !state.build;
   $("plan-go").disabled = !state.build;
   $("compare-form").hidden = !state.build || !!state.build_error;
@@ -87,7 +90,10 @@ function fillSettings(s) {
 }
 
 /** `false`, wenn sich nicht speichern ließ. Der Grund steht dann in `status`. */
-async function save(changes, status) {
+// Eins nach dem anderen: jedes Speichern schickt alle Einstellungen und nähme sonst ein gleichzeitiges zurück.
+let saving = Promise.resolve();
+const save = (changes, status) => (saving = saving.then(() => store(changes, status)));
+async function store(changes, status) {
   try {
     draw(await core.invoke("save_settings", { settings: { ...state.settings, ...changes } }));
     return true;

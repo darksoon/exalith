@@ -104,11 +104,22 @@ pub struct Priced {
     pub asks: Vec<Asked>,
     /// Dieselbe Suche auf der Handelsseite.
     pub url: Option<String>,
+    /// Eine Zusatzsuche ist gescheitert: der Preis stimmt nur grob.
+    pub cut: Option<MarketError>,
     /// Adresse des Bildes bei GGG.
     icon: Option<String>,
 }
 
 impl Priced {
+    /// Was schon gefunden ist, gilt weiter, nur weniger sicher.
+    fn cut_short(&mut self, why: MarketError) {
+        tracing::warn!("Zusatzsuche: {why}");
+        if let Some(range) = &mut self.range {
+            range.trust = Trust::Low;
+        }
+        self.cut = Some(why);
+    }
+
     /// Die billigsten zuerst. Was die Schätzung verwirft, zeigt auch die Karte nicht.
     fn from(&mut self, found: &ValuationResult, by: By) {
         let mut all: Vec<_> = found
@@ -378,7 +389,13 @@ impl Market {
             max_steps: 1,
             ..ValuationConfig::default()
         };
-        let found = run_valuation(&*self.trade, &f, &config, cancel, |_| {})?;
+        let found = match run_valuation(&*self.trade, &f, &config, cancel, |_| {}) {
+            Err(e) if e != MarketError::Cancelled && priced.range.is_some() => {
+                priced.cut_short(e);
+                return Ok(priced);
+            }
+            other => other?,
+        };
         let asks: Vec<(&str, f64)> = found
             .listings
             .iter()
@@ -438,6 +455,9 @@ impl Market {
                 if let Some((c, summed)) = self.as_good_a_bit_later(item, cancel)? {
                     priced.range = Some(by_sum(c, found.rates));
                     priced.from(&summed, By::Sum);
+                } else if let Some(why) = found.cut {
+                    // Nicht zu Ende gesucht ist etwas anderes als nichts gefunden.
+                    return Err(why);
                 }
                 return Ok(priced);
             }
@@ -460,18 +480,29 @@ impl Market {
             .filter(|l| exact && l.step == 0 && l.excluded.is_none())
             .map(|l| (l.listing.seller.as_str(), l.price_ex))
             .collect();
-        if trust == Trust::Low
-            && as_good.is_empty()
-            && filters.unique_name.is_none()
-            && let Some((c, summed)) = self.as_good_a_bit_later(item, cancel)?
-        {
+        let mut cut = found.cut.clone();
+        if trust == Trust::Low && as_good.is_empty() && filters.unique_name.is_none() {
             // Gefunden wurde nur Schwächeres, und davon das Billigste. Was ebenso gut ist, sagt mehr.
-            priced.range = Some(by_sum(c, found.rates));
-            priced.from(&summed, By::Sum);
-            return Ok(priced);
+            match self.as_good_a_bit_later(item, cancel) {
+                Ok(Some((c, summed))) => {
+                    priced.range = Some(by_sum(c, found.rates));
+                    priced.from(&summed, By::Sum);
+                    return Ok(priced);
+                }
+                Ok(None) => {}
+                Err(MarketError::Cancelled) => return Err(MarketError::Cancelled),
+                Err(e) => cut = Some(e),
+            }
         }
         let ceiling = ceiling(&as_good).filter(|_| trust == Trust::Low && filters.unique_name.is_none());
-        let ceiling = match self.as_good_in_sum(item, 0, cancel)? {
+        let summed = match self.as_good_in_sum(item, 0, cancel) {
+            Err(e) if e != MarketError::Cancelled && found.estimate.is_some() => {
+                cut = Some(e);
+                None
+            }
+            other => other?,
+        };
+        let ceiling = match summed {
             Some((c, summed)) => {
                 // Drückt die Summe den Preis, zeigt die Karte auch die Angebote, an denen das liegt.
                 if found.estimate.is_some_and(|e| c < e.low_ex) {
@@ -489,6 +520,9 @@ impl Market {
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
             chaos_rate: Some(found.rates.rate(Currency::Chaos)),
         });
+        if let Some(why) = cut {
+            priced.cut_short(why);
+        }
         Ok(priced)
     }
 
@@ -1177,6 +1211,35 @@ mod tests {
     }
 
     /// Gefunden am 31.12.2026: ist eine Suche der Handelsseite zu groß, gab es gar keinen Preis.
+    #[test]
+    fn a_failed_extra_search_keeps_the_price() {
+        let server = StubServer::start(|q| {
+            // Die Suche nach der gebrochenen Basis scheitert, alles andere klappt.
+            if q.body.contains("fractured.stat_") {
+                return Canned::json(500, "{}");
+            }
+            if q.path.contains("/search/") {
+                return Canned::json(200, r#"{"id":"q","total":4,"result":["a","b","c","d"]}"#);
+            }
+            let offer = |id: &str| {
+                format!(
+                    r#"{{"id":"{id}","listing":{{"indexed":"2026-12-31T12:00:00Z","account":{{"name":"{id}"}},"price":{{"type":"~price","amount":10,"currency":"exalted"}}}},"item":{{"rarity":"Rare","name":"N","typeLine":"Ruby Ring","baseType":"Ruby Ring","ilvl":79,"explicitMods":["+60 to maximum Life","+40% to Cold Resistance"]}}}}"#
+                )
+            };
+            let all: Vec<String> = ["a", "b", "c", "d"].map(offer).into();
+            Canned::json(200, &format!(r#"{{"result":[{}]}}"#, all.join(",")))
+        });
+        let mut market = stand_in(&server.base, "A");
+        let api = format!("{}/api/trade2", server.base);
+        market.trade = Arc::new(TradeMarket::new("test", Arc::new(|_: &str| Some(Rates::DEMO))).with_api_base(&api));
+        let ring = "Item Class: Rings\nRarity: Rare\nRune Loop\nRuby Ring\n--------\nItem Level: 79\n--------\n+60 to maximum Life (fractured)\n+40% to Cold Resistance";
+        let priced = market
+            .price(&parse_item(ring).unwrap().item, &AtomicBool::new(false))
+            .unwrap();
+        assert!(priced.cut.is_some(), "{priced:?}");
+        assert_eq!(priced.range.map(|r| r.trust), Some(Trust::Low), "{priced:?}");
+    }
+
     #[test]
     fn a_search_that_is_too_complex_is_asked_more_simply() {
         let server = StubServer::start(|q| {

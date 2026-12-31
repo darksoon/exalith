@@ -17,10 +17,10 @@ test("Unsinn und Übergrößen kommen nicht hinein", () => {
   for (const bad of ["{", "null", "[]", '{"items":1}']) assert.throws(() => clean(bad), /input/);
   const { items, days, lang, rate } = read({
     lang: "<b>", rate: "1", days: [[1, 2], [1, 3], [0, 1], ["2", 1], [3, -1], 7],
-    items: [null, 5, {}, { name: { toString: 1 } }, { name: "A\u202eB\n", extra: 1, keep: "ja", low: 1e99, high: "3", amount: 1.5, sell: "x", lines: Array(99).fill("x".repeat(999)), prices: {} }, ...Array(400).fill({ name: "n" })],
+    items: [null, 5, {}, { name: { toString: 1 } }, { name: "A\u202eB\n", extra: 1, keep: "ja", low: 1e99, high: "3", amount: 1.5, sell: "x", lines: Array(99).fill("x".repeat(999)), prices: {} }, ...Array(4000).fill({ name: "n" })],
   });
   assert.deepEqual([lang, rate, days], ["de", null, [[1, 3]]]);
-  assert.ok(items.length <= 300);
+  assert.ok(items.length > 1500 && items.length <= 1600);
   assert.deepEqual({ ...items[0], lines: [items[0].lines.length, items[0].lines[0].length] }, { name: "A B", base: "", lines: [24, 300], slot: "", when: "", keep: null, low: null, high: null, rough: false, asking: "", amount: null, piece: "", sell: null, prices: [] });
 });
 

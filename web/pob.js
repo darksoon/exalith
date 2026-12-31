@@ -283,8 +283,8 @@ export async function read(code) {
       items: list,
       active: {
         spec: Math.min(specs.length - 1, whole(tree.attrs.activeSpec, 1, 20) - 1),
-        gear: active(items, "activeItemSet", "ItemSet"),
-        skills: active(skills, "activeSkillSet", "SkillSet"),
+        gear: Math.max(0, Math.min(gear.length - 1, active(items, "activeItemSet", "ItemSet"))),
+        skills: Math.max(0, Math.min(sets.length - 1, active(skills, "activeSkillSet", "SkillSet"))),
       },
     },
   };

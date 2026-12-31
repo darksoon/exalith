@@ -1,7 +1,8 @@
 // Die Kiste, wie sie die App schickt. Übernommen wird nur, was hier steht.
 import { Refused, line as short } from "./http.js";
 
-const MOST_ITEMS = 300;
+// 300 Stück Ausrüstung, dazu jede Währung einmal: die zählt die App nicht mit.
+const MOST_ITEMS = 1600;
 const MOST_LINES = 24;
 const MOST_DAYS = 240;
 

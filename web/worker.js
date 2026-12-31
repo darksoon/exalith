@@ -74,8 +74,9 @@ async function human(token, env) {
     body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token }),
     signal: AbortSignal.timeout(PATIENCE),
   }).catch(() => null);
-  if (!answer) throw new Refused("broken", 503);
-  if (!(await answer.json()).success) throw new Refused("human", 403);
+  const verdict = await answer?.json().catch(() => null);
+  if (!verdict) throw new Refused("broken", 503);
+  if (!verdict.success) throw new Refused("human", 403);
 }
 
 async function pobCode(value) {
@@ -258,8 +259,9 @@ async function admin(request, env) {
 }
 
 async function api(path, request, env) {
-  if (request.method !== "GET" || ["/api/admin", "/api/stash/app"].includes(path)) await slow(request, env);
-  if (path.startsWith("/api/prices") && request.method === "GET") {
+  const reads = ["GET", "HEAD"].includes(request.method);
+  if (!reads || ["/api/admin", "/api/stash/app"].includes(path)) await slow(request, env);
+  if (path.startsWith("/api/prices") && reads) {
     const found = await prices(path, new URL(request.url).searchParams.get("league"), env.DB);
     if (found) return found;
   }
