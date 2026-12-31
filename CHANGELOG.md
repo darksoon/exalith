@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.1.22 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.22_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.22_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.22_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Mindestpreis: Gibt es nichts Gleichwertiges, sucht Exalith etwas Schwächeres und zeigt „mind. 40“ statt „Keine Aussage“. Dein Item kann mehr wert sein. Fang beim Verkaufen höher an.
+
+**Behoben**
+- Wertvolle Zeilen wie zusätzliche Projektile, % maximales Leben oder Feuer-, Kälte- und Blitzschaden zu Angriffen zählten beim Preis nicht mit. Ein Zauberstab stand deshalb bei 0,5 statt bei rund 20 Erhabenen.
+- Eigenschaften mit einer festen Zahl im Text, vor allem auf einzigartigen Items, fehlten in der Handelssuche.
+- Einzigartige Items mit besonders hohen Werten wurden zu billig geschätzt. Jetzt zählen nur welche mit ähnlich hohen Werten.
+- War eine Suche der Handelsseite zu groß, etwa bei Amuletten mit vielen Zeilen, gab es keinen Preis. Jetzt sucht Exalith mit weniger Zeilen weiter.
+- Gab es nur Schwächeres zu kaufen, lag der Preis oft unter dem, was das Schwächere kostet.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.22_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.22_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.22_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Minimum price: if nothing equal is listed, Exalith looks for something weaker and shows “min. 40” instead of “Can't tell”. Your item may be worth more. Start higher when you sell it.
+
+**Fixed**
+- Valuable lines such as additional projectiles, % maximum life or fire, cold and lightning damage to attacks did not count towards the price. A wand was priced at 0.5 instead of about 20 exalted because of this.
+- Modifiers with a fixed number in their text, mostly on unique items, were missing from the trade search.
+- Unique items with very high rolls were priced too low. Now only those with similarly high rolls count.
+- If a search was too big for the trade site, for example amulets with many lines, there was no price. Now Exalith goes on with fewer lines.
+- If only weaker items were listed, the price was often below what those weaker items cost.
+
 ## 0.1.21 (Beta)
 
 ### Deutsch

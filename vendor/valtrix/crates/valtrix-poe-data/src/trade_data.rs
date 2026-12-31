@@ -75,11 +75,15 @@ struct Index {
     defs: Vec<StatDef>,
     /// Normalised English text (without " (Local)") -> definitions, file order.
     by_text: HashMap<String, Vec<usize>>,
+    /// The same with fixed numbers as `#` too, only texts that have some:
+    /// `#% chance for Spell Skills to fire 2 additional Projectiles`.
+    by_shape: HashMap<String, Vec<usize>>,
 }
 
 static INDEX: LazyLock<Index> = LazyLock::new(|| {
     let mut defs = Vec::new();
     let mut by_text: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut by_shape: HashMap<String, Vec<usize>> = HashMap::new();
     for line in STATS_TSV.lines().filter(|l| !l.starts_with('#') && !l.is_empty()) {
         let mut parts = line.splitn(4, '\t');
         let (Some(number), Some(categories), Some(en), Some(ru)) =
@@ -94,10 +98,18 @@ static INDEX: LazyLock<Index> = LazyLock::new(|| {
             ru: ru.replace("\\n", "\n"),
         };
         let key = def.en.strip_suffix(" (Local)").unwrap_or(&def.en).to_owned();
+        let shape = normalise(&crate::modline::parse_mod_line(&key).template).0;
+        if shape != key {
+            by_shape.entry(shape).or_default().push(defs.len());
+        }
         by_text.entry(key).or_default().push(defs.len());
         defs.push(def);
     }
-    Index { defs, by_text }
+    Index {
+        defs,
+        by_text,
+        by_shape,
+    }
 });
 
 static CATEGORIES: LazyLock<HashMap<&'static str, (&'static str, &'static str)>> = LazyLock::new(|| {
@@ -190,6 +202,35 @@ pub fn find_stat(template: &str, kind: ModKind, prefer_local: bool) -> Option<&'
         .or_else(|| defs().next())
 }
 
+/// The stat whose text has fixed numbers where the item's template has `#`. Only when
+/// one text has this shape, and its first number is the one that rolls (a line is searched
+/// by its first number). `true`: nothing in it rolls, so there is no number to search by.
+fn find_fixed(template: &str, kind: ModKind) -> Option<(&'static StatDef, bool)> {
+    let idx = INDEX.by_shape.get(&normalise(template).0)?;
+    let first = &INDEX.defs[*idx.first()?];
+    if idx.iter().any(|i| INDEX.defs[*i].en != first.en) {
+        return None;
+    }
+    let presence = !first.en.contains('#');
+    let rolls_first = first.en.find('#') < first.en.find(|c: char| c.is_ascii_digit());
+    if !presence && !rolls_first {
+        return None;
+    }
+    let cat = trade_category(kind);
+    let def = idx.iter().map(|i| &INDEX.defs[*i]).find(|d| d.has_category(cat));
+    Some((def.unwrap_or(first), presence))
+}
+
+/// Lines the game words differently for more than one.
+fn singular(template: &str) -> Option<String> {
+    match template {
+        "Loads # additional bolts" => Some("Loads an additional bolt".into()),
+        "Grenade Skills Fire # additional Projectiles" => Some("Grenade Skills Fire an additional Projectile".into()),
+        t if t.contains("# metres ") => Some(t.replacen("# metres ", "# metre ", 1)),
+        t => t.strip_suffix('s').map(str::to_owned),
+    }
+}
+
 /// A mod line resolved to a trade stat filter.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TradeStat {
@@ -198,18 +239,25 @@ pub struct TradeStat {
     /// The trade site only knows the "increased" form: `20% reduced X` is
     /// `-20% increased X`, so bounds must be negated (and min/max swapped).
     pub negated: bool,
+    /// The stat has no number that rolls: search for its presence, without bounds.
+    pub presence: bool,
 }
 
 /// Trade stat filter for a parser template.
 pub fn trade_stat(template: &str, kind: ModKind, prefer_local: bool) -> Option<TradeStat> {
+    let mut presence = false;
     let (def, negated) = match find_stat(template, kind, prefer_local) {
         Some(d) => (d, false),
+        None if let Some((d, only)) = find_fixed(template, kind) => {
+            presence = only;
+            (d, false)
+        }
         None if template.contains(" reduced ") => (
             find_stat(&template.replacen(" reduced ", " increased ", 1), kind, prefer_local)?,
             true,
         ),
         // "Has 2 Charm Slots" is "Has # Charm Slot" on the trade site.
-        None => (find_stat(template.strip_suffix('s')?, kind, prefer_local)?, false),
+        None => (find_stat(&singular(template)?, kind, prefer_local)?, false),
     };
     let mut cat = trade_category(kind);
     if !def.has_category(cat) {
@@ -218,6 +266,7 @@ pub fn trade_stat(template: &str, kind: ModKind, prefer_local: bool) -> Option<T
     Some(TradeStat {
         id: format!("{cat}.{}", def.number),
         negated,
+        presence,
     })
 }
 
@@ -467,6 +516,26 @@ mod tests {
         let (t, signs) = normalise("Adds # to # Lightning Damage");
         assert_eq!(t, "Adds # to # Lightning Damage");
         assert_eq!(signs, vec![None, None]);
+    }
+
+    /// These lines were left out of every search without a word.
+    #[test]
+    fn finds_stats_with_fixed_numbers() {
+        let find = |t: &str| trade_stat(t, ModKind::Explicit, false);
+        let arrows = find("#% chance for Spell Skills to fire # additional Projectiles").unwrap();
+        assert_eq!((arrows.id.as_str(), arrows.presence), ("explicit.stat_2910761524", false));
+        let rage = find("Inherent Rage loss starts # second later").unwrap();
+        assert_eq!((rage.id.as_str(), rage.presence), ("explicit.stat_3987691524", true));
+        assert_eq!(find("Loads # additional bolts").unwrap().id, "explicit.stat_1967051901");
+        assert_eq!(find("+# metres to Dodge Roll distance").unwrap().id, "explicit.stat_258119672");
+        // The first number does not roll here: 50 would be searched as if it did.
+        for d in stat_defs().iter().filter(|d| d.en.contains('#') && !d.en.contains('\n')) {
+            let (digit, hash) = (d.en.find(|c: char| c.is_ascii_digit()), d.en.find('#'));
+            if digit.is_some_and(|n| Some(n) < hash) {
+                let shape = crate::modline::parse_mod_line(&d.en).template;
+                assert!(find_fixed(&shape, ModKind::Explicit).is_none(), "{}", d.en);
+            }
+        }
     }
 
     #[test]

@@ -800,6 +800,28 @@ pub fn stat_weight(template: &str, kind: ModKind) -> f32 {
         // are worth far less than the plain stat.
         ("Companions have", 0.35),
         ("Bonded:", 0.1),
+        ("Minions have", 0.5),
+        ("Minions deal", 0.6),
+        ("Allies in your Presence deal", 0.6),
+        ("additional Arrow", 0.9),
+        ("additional Projectile", 0.8),
+        ("additional bolt", 0.8),
+        ("additional Curse", 0.8),
+        ("Quality of all Skills", 0.8),
+        // Written with a small "damage" in the game.
+        ("damage to Attacks", 0.7),
+        ("increased maximum Life", 0.75),
+        ("increased maximum Energy Shield", 0.7),
+        ("increased Spirit", 0.7),
+        ("Critical Spell Damage Bonus", 0.7),
+        ("also applies to Elemental Damage", 0.65),
+        ("Maximum Rage", 0.6),
+        ("Curse Magnitudes", 0.6),
+        ("Elemental Infusions", 0.6),
+        ("Reservation Efficiency", 0.6),
+        ("taken from Mana before Life", 0.6),
+        ("Deflection Rating", 0.5),
+        ("Area of Effect", 0.5),
         ("to Level of all", 1.0),
         ("increased Movement Speed", 1.0),
         ("increased Physical Damage", 0.9),
@@ -1052,6 +1074,23 @@ Item Level: 82
         assert_eq!(f.stats[i].min, original.stats[i].min.map(|m| (m * 0.9).floor()));
         f.scale_bounds(&original, 1.0);
         assert_eq!(f, original);
+    }
+
+    /// A wand asked for at 5 to 330 exalted was valued at 0.5: its additional projectiles
+    /// were not searched for.
+    #[test]
+    fn newer_valuable_modifiers_are_searched() {
+        for t in [
+            "#% chance for Spell Skills to fire # additional Projectiles",
+            "Bow Attacks fire an additional Arrow",
+            "Adds # to # Fire damage to Attacks",
+            "#% increased maximum Life",
+            "+# to Maximum Rage",
+        ] {
+            assert!(stat_weight(t, ModKind::Explicit) >= 0.6, "{t}");
+        }
+        assert!(stat_weight("#% reduced Chill Duration on you", ModKind::Explicit) < 0.5);
+        assert!(stat_weight("Gain # Life per enemy killed", ModKind::Explicit) < 0.5);
     }
 
     #[test]

@@ -191,7 +191,7 @@ pub(crate) fn stat_filter_json(
     max: Option<f64>,
 ) -> Option<Value> {
     let ts = trade_data::trade_stat(template, kind, local)?;
-    let (mut lo, mut hi) = (min, max);
+    let (mut lo, mut hi) = if ts.presence { (None, None) } else { (min, max) };
     if ts.negated {
         (lo, hi) = (hi.map(|v| -v), lo.map(|v| -v));
     }

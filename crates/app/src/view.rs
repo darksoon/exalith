@@ -280,7 +280,7 @@ impl PriceView {
             quick: Coins::new(&quick),
             patient: Coins::new(&patient),
             rough: p.trust == Trust::Low,
-            single: (p.low_ex - p.high_ex).abs() < f64::EPSILON,
+            single: !p.at_least && (p.low_ex - p.high_ex).abs() < f64::EPSILON,
             smaller: text::in_smaller(p, lang).iter().map(|one| Coins::new(one)).collect(),
         }
     }

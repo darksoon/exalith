@@ -17,12 +17,14 @@ use valtrix_poe_data::item::{ModKind, Rarity, Requirements};
 use valtrix_poe_data::trade_data::category_for_class;
 use valtrix_poe_data::{ItemData, ParseError, client_lang, parse_item};
 use valtrix_pricecheck::currency::{Currency, Price, Rates, most_common};
-use valtrix_pricecheck::filters::{FilterDefaults, PropFilter, SearchFilters, StatFilter};
+use valtrix_pricecheck::filters::{FilterDefaults, PropFilter, RarityFilter, SearchFilters, StatFilter};
 pub use valtrix_pricecheck::market::MarketError;
 use valtrix_pricecheck::ratelimit::checks_available;
 use valtrix_pricecheck::session::is_unsupported_for_valuation;
 use valtrix_pricecheck::trade::TradeMarket;
-use valtrix_pricecheck::valuation::{Confidence, StepKind, ValuationConfig, ValuationResult, run_valuation};
+use valtrix_pricecheck::valuation::{
+    Confidence, ScoredListing, StepKind, ValuationConfig, ValuationResult, run_valuation,
+};
 
 use crate::build::Build;
 use crate::cache::Cache;
@@ -118,6 +120,11 @@ impl Priced {
             range.trust = Trust::Low;
         }
         self.cut = Some(why);
+    }
+
+    fn at_least(&mut self, (c, weaker): (f64, ValuationResult)) {
+        self.range = Some(from_below(c, weaker.rates));
+        self.from(&weaker, By::Sum);
     }
 
     /// Die billigsten zuerst. Was die Schätzung verwirft, zeigt auch die Karte nicht.
@@ -421,6 +428,7 @@ impl Market {
                 ex_per_divine: now.rates.rate(Currency::Divine),
                 ex_per_chaos: None,
                 chaos_rate: Some(now.rates.rate(Currency::Chaos)),
+                at_least: false,
             });
             return Ok(Priced {
                 range,
@@ -431,7 +439,18 @@ impl Market {
             return Ok(Priced::default());
         }
         let (filters, config) = valuation(item);
-        let found = run_valuation(&*self.trade, &filters, &config, cancel, |_| {})?;
+        let found = match run_valuation(&*self.trade, &filters, &config, cancel, |_| {}) {
+            Err(e) if e.too_complex() => {
+                let least = self.at_least(item, None, cancel)?;
+                let mut priced = Priced::default();
+                priced.at_least(least.found.ok_or(e)?);
+                if let Some(why) = least.cut {
+                    priced.cut_short(why);
+                }
+                return Ok(priced);
+            }
+            other => other?,
+        };
         // Bilder gibt es je Basis, bei einzigartigen Items je Name, und nach dem wird schon gesucht.
         let icon = found
             .listings
@@ -455,9 +474,18 @@ impl Market {
                 if let Some((c, summed)) = self.as_good_a_bit_later(item, cancel)? {
                     priced.range = Some(by_sum(c, found.rates));
                     priced.from(&summed, By::Sum);
-                } else if let Some(why) = found.cut {
+                    return Ok(priced);
+                }
+                let least = self.at_least(item, cheapest(found.listings.iter().filter(|l| l.step == 0)), cancel)?;
+                let nothing = least.found.is_none();
+                if let Some(found) = least.found {
+                    priced.at_least(found);
+                }
+                match found.cut.or(least.cut) {
                     // Nicht zu Ende gesucht ist etwas anderes als nichts gefunden.
-                    return Err(why);
+                    Some(why) if nothing => return Err(why),
+                    Some(why) => priced.cut_short(why),
+                    None => {}
                 }
                 return Ok(priced);
             }
@@ -494,6 +522,29 @@ impl Market {
                 Err(e) => cut = Some(e),
             }
         }
+        if trust == Trust::Low || by == By::Name {
+            // Ist nur Schwächeres zu haben, sagt dessen Preis, was es mindestens wert ist.
+            let few = match (by, ceiling(&as_good)) {
+                // Von genau diesem Item mit so hohen Werten gibt es zwei: die zählen, nicht die vielen schwächeren.
+                (By::Name, Some(c)) if found.steps.len() > 1 => Some(by_sum(c, found.rates)),
+                (_, None) if by == By::Name || as_good.is_empty() => {
+                    let weaker = found.listings.iter().filter(|l| l.excluded.is_none());
+                    let weaker = weaker.filter(|l| by == By::Name || l.similarity.tier_gap >= 0.0);
+                    let weaker: Vec<(&str, f64)> = weaker.map(|l| (l.listing.seller.as_str(), l.price_ex)).collect();
+                    let c = floor(&weaker).filter(|c| by == By::Name || found.estimate.is_none_or(|e| *c > e.low_ex));
+                    // Nur bei einem einzigen Verkäufer bleibt es bei der Schätzung.
+                    c.map(|c| from_below(c, found.rates))
+                }
+                _ => None,
+            };
+            if few.is_some() {
+                priced.range = few;
+                if let Some(why) = cut {
+                    priced.cut_short(why);
+                }
+                return Ok(priced);
+            }
+        }
         let ceiling = ceiling(&as_good).filter(|_| trust == Trust::Low && filters.unique_name.is_none());
         let summed = match self.as_good_in_sum(item, 0, cancel) {
             Err(e) if e != MarketError::Cancelled && found.estimate.is_some() => {
@@ -519,6 +570,7 @@ impl Market {
             ex_per_divine: found.rates.rate(Currency::Divine),
             ex_per_chaos: (usual == Some(Currency::Chaos)).then(|| found.rates.rate(Currency::Chaos)),
             chaos_rate: Some(found.rates.rate(Currency::Chaos)),
+            at_least: false,
         });
         if let Some(why) = cut {
             priced.cut_short(why);
@@ -552,69 +604,206 @@ impl Market {
         later: u32,
         cancel: &AtomicBool,
     ) -> Result<Option<(f64, ValuationResult)>, MarketError> {
-        let gear = item.item_class.as_deref().and_then(category_for_class);
-        let gear = gear.is_some_and(|c| ["weapon.", "armour.", "accessory."].iter().any(|p| c.starts_with(p)));
-        if !gear || item.rarity != Some(Rarity::Rare) {
-            return Ok(None);
-        }
-        let single = SearchFilters::from_item(item, &FilterDefaults::default());
-        let ticks = valtrix_pricecheck::filters::DefaultTicks::Totals;
-        let mut f = SearchFilters::from_item(
-            item,
-            &FilterDefaults {
-                ticks,
-                ..FilterDefaults::default()
+        match sum_filters(item, later) {
+            Some(f) => match self.search_once(&f, cancel) {
+                // Eine kleinere Suche kann noch klappen.
+                Err(e) if e.too_complex() => Ok(None),
+                other => other.map(|found| ceiling(&asks(&found)).map(|c| (c, found))),
             },
-        );
-        f.use_base_type = false;
-        let in_props = |t: &str| {
-            (item.weapon_stats().is_some()
-                && (t.contains("Physical Damage")
-                    || t.starts_with("Adds #")
-                    || t.contains("Attack Speed")
-                    || t.contains("Critical Hit Chance")))
-                || ["Armour", "Evasion", "Energy Shield"].iter().any(|d| t.contains(d))
-                    && f.props
-                        .iter()
-                        .any(|p| p.enabled && ["ar", "ev", "es"].contains(&p.id.as_str()))
-        };
-        let summed: Vec<usize> = f
-            .totals
-            .iter()
-            .filter(|t| t.enabled)
-            .flat_map(|t| t.parts.clone())
-            .collect();
-        // Was keine Summe enthält, muss das andere Item selbst haben.
-        let keep: Vec<bool> = single
-            .stats
-            .iter()
-            .enumerate()
-            .map(|(i, s)| s.enabled && s.weight >= 0.6 && !summed.contains(&i) && !in_props(&s.template))
-            .collect();
-        for (s, k) in f.stats.iter_mut().zip(keep) {
-            s.enabled |= k;
+            None => Ok(None),
         }
-        for p in &mut f.props {
-            p.enabled |= p.id == "crit";
-        }
-        if f.enabled_stats().count() + f.enabled_totals().count() + f.enabled_props().count() == 0 {
-            return Ok(None);
-        }
-        f.props.extend(rare_traits(item, later));
-        like_state(&mut f, item);
+    }
+
+    fn search_once(&self, f: &SearchFilters, cancel: &AtomicBool) -> Result<ValuationResult, MarketError> {
         let config = ValuationConfig {
             max_steps: 1,
             ..ValuationConfig::default()
         };
-        let found = run_valuation(&*self.trade, &f, &config, cancel, |_| {})?;
-        let asks: Vec<(&str, f64)> = found
-            .listings
-            .iter()
-            .map(|l| (l.listing.seller.as_str(), l.price_ex))
-            .collect();
-        let ceiling = ceiling(&asks);
-        Ok(ceiling.map(|c| (c, found)))
+        run_valuation(&*self.trade, f, &config, cancel, |_| {})
     }
+
+    /// Gibt es nichts ebenso Gutes, sagt Schwächeres, was es mindestens wert ist: dasselbe ohne eine
+    /// seiner Eigenschaften, sonst nur mit den wichtigsten. Das Item kann alles davon, also zählt der
+    /// höchste dieser Preise. `as_good`: was das billigste ebenso Gute kostet, falls es eins gibt.
+    /// Der Fehler sagt, dass nicht alles gefragt werden konnte.
+    fn at_least(&self, item: &ItemData, as_good: Option<f64>, cancel: &AtomicBool) -> Result<Least, MarketError> {
+        let mut least = Least::default();
+        if !matches!(item.rarity, Some(Rarity::Magic | Rarity::Rare)) {
+            return Ok(least);
+        }
+        let mut f = sum_filters(item, 0).unwrap_or_else(|| valuation(item).0);
+        // Was sich noch verbessern lässt, kostet mehr und sagt nichts über das, was fertig ist.
+        if item.rarity == Some(Rarity::Rare) {
+            f.rarity = RarityFilter::Rare;
+        }
+        if item.flags.corrupted {
+            f.corrupted = Some(true);
+        }
+        let mut answered = false;
+        for round in weaker(&f) {
+            for one in round {
+                match self.search_once(&one, cancel) {
+                    Ok(found) => {
+                        answered = true;
+                        if let Some(c) = floor(&asks(&found))
+                            && least.found.as_ref().is_none_or(|(old, _)| c > *old)
+                        {
+                            least.found = Some((c, found));
+                        }
+                    }
+                    Err(MarketError::Cancelled) => return Err(MarketError::Cancelled),
+                    Err(e) if e.too_complex() => least.cut = Some(e),
+                    Err(e) => {
+                        least.cut = Some(e);
+                        return Ok(least.capped(as_good));
+                    }
+                }
+            }
+            if least.found.is_some() {
+                break;
+            }
+        }
+        if answered && least.cut.as_ref().is_some_and(MarketError::too_complex) {
+            least.cut = None;
+        }
+        Ok(least.capped(as_good))
+    }
+}
+
+/// Was ein Item mindestens wert ist.
+#[derive(Default)]
+struct Least {
+    found: Option<(f64, ValuationResult)>,
+    cut: Option<MarketError>,
+}
+
+impl Least {
+    /// Steht ebenso Gutes für weniger da, zählt das. Ein Lockpreis zählt nicht.
+    fn capped(mut self, as_good: Option<f64>) -> Self {
+        if let (Some((c, _)), Some(good)) = (&mut self.found, as_good)
+            && good * GAP > *c
+        {
+            *c = c.min(good);
+        }
+        self
+    }
+}
+
+fn asks(found: &ValuationResult) -> Vec<(&str, f64)> {
+    found
+        .listings
+        .iter()
+        .map(|l| (l.listing.seller.as_str(), l.price_ex))
+        .collect()
+}
+
+/// Wie [`ceiling`], aber vorsichtig: unter drei Verkäufern zählt der billigste, denn der andere kann
+/// etwas viel Besseres haben. Einer allein ist kein Markt.
+fn floor(weaker: &[(&str, f64)]) -> Option<f64> {
+    let second = ceiling(weaker)?;
+    let sellers: HashSet<&str> = weaker.iter().map(|(seller, _)| *seller).collect();
+    if sellers.len() >= 3 {
+        return Some(second);
+    }
+    weaker.iter().map(|(_, ex)| *ex).min_by(f64::total_cmp)
+}
+
+/// Wonach gesucht wird, wenn nur die Summe zählt. `None`, wenn es dafür nichts Zählbares gibt.
+fn sum_filters(item: &ItemData, later: u32) -> Option<SearchFilters> {
+    let gear = item.item_class.as_deref().and_then(category_for_class);
+    let gear = gear.is_some_and(|c| ["weapon.", "armour.", "accessory."].iter().any(|p| c.starts_with(p)));
+    if !gear || item.rarity != Some(Rarity::Rare) {
+        return None;
+    }
+    let single = SearchFilters::from_item(item, &FilterDefaults::default());
+    let ticks = valtrix_pricecheck::filters::DefaultTicks::Totals;
+    let mut f = SearchFilters::from_item(
+        item,
+        &FilterDefaults {
+            ticks,
+            ..FilterDefaults::default()
+        },
+    );
+    f.use_base_type = false;
+    let in_props = |t: &str| {
+        (item.weapon_stats().is_some()
+            && (t.contains("Physical Damage")
+                || t.starts_with("Adds #")
+                || t.contains("Attack Speed")
+                || t.contains("Critical Hit Chance")))
+            || ["Armour", "Evasion", "Energy Shield"].iter().any(|d| t.contains(d))
+                && f.props
+                    .iter()
+                    .any(|p| p.enabled && ["ar", "ev", "es"].contains(&p.id.as_str()))
+    };
+    let summed: Vec<usize> = f
+        .totals
+        .iter()
+        .filter(|t| t.enabled)
+        .flat_map(|t| t.parts.clone())
+        .collect();
+    // Was keine Summe enthält, muss das andere Item selbst haben.
+    let keep: Vec<bool> = single
+        .stats
+        .iter()
+        .enumerate()
+        .map(|(i, s)| s.enabled && s.weight >= 0.6 && !summed.contains(&i) && !in_props(&s.template))
+        .collect();
+    for (s, k) in f.stats.iter_mut().zip(keep) {
+        s.enabled |= k;
+    }
+    for p in &mut f.props {
+        p.enabled |= p.id == "crit";
+    }
+    if f.enabled_stats().count() + f.enabled_totals().count() + f.enabled_props().count() == 0 {
+        return None;
+    }
+    f.props.extend(rare_traits(item, later));
+    like_state(&mut f, item);
+    Some(f)
+}
+
+/// Schwächere Suchen in Runden, die nächstliegenden zuerst: die drei wichtigsten Eigenschaften (oder
+/// alle bis auf eine), dann zwei, dann eine. Höchstens vier Suchen, denn die Handelsseite erlaubt wenige. Stufe und Fassungen bleiben immer.
+fn weaker(f: &SearchFilters) -> Vec<Vec<SearchFilters>> {
+    #[derive(Clone, Copy)]
+    enum Part {
+        Stat(usize),
+        Total(usize),
+        Prop(usize),
+    }
+    let stats = f.stats.iter().enumerate().filter(|(_, s)| s.enabled);
+    let totals = f.totals.iter().enumerate().filter(|(_, t)| t.enabled);
+    let props = f.props.iter().enumerate();
+    let props = props.filter(|(_, p)| p.enabled && !["lvl", "rune_sockets"].contains(&p.id.as_str()));
+    // Schaden und Verteidigung machen eine Waffe oder Rüstung aus, danach kommen Leben und Widerstände.
+    let mut parts: Vec<(f32, Part)> = stats
+        .map(|(i, s)| (s.weight, Part::Stat(i)))
+        .chain(totals.map(|(i, _)| (0.7, Part::Total(i))))
+        .chain(props.map(|(i, p)| (if p.id == "crit" { 0.5 } else { 0.95 }, Part::Prop(i))))
+        .collect();
+    parts.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let only = |keep: &[usize]| {
+        let mut one = f.clone();
+        for (_, (_, part)) in parts.iter().enumerate().filter(|(i, _)| !keep.contains(i)) {
+            match *part {
+                Part::Stat(i) => one.stats[i].enabled = false,
+                Part::Total(i) => one.totals[i].enabled = false,
+                Part::Prop(i) => one.props[i].enabled = false,
+            }
+        }
+        one
+    };
+    let rounds: &[&[&[usize]]] = match parts.len() {
+        0 | 1 => &[],
+        2 => &[&[&[0], &[1]]],
+        3 => &[&[&[0, 1], &[0, 2]], &[&[0]]],
+        _ => &[&[&[0, 1, 2]], &[&[0, 1], &[0, 2]], &[&[0]]],
+    };
+    rounds
+        .iter()
+        .map(|round| round.iter().map(|keep| only(keep)).collect())
+        .collect()
 }
 
 /// Die Handelsseite kennt keine Adresse für ein einzelnes Item, also die Suche nach dieser Basis bei
@@ -658,7 +847,7 @@ pub(crate) fn good(item: &ItemData) -> Option<(&'static str, u32)> {
 }
 
 /// So viel mehr bekommt man mit Geduld höchstens als für das, was es ebenso gut schon gibt.
-const PATIENCE: f64 = 1.5;
+pub(crate) const PATIENCE: f64 = 1.5;
 
 /// Der Preis, wenn das billigste ebenso Gute `c` kostet.
 fn by_sum(c: f64, rates: Rates) -> PriceRange {
@@ -669,7 +858,21 @@ fn by_sum(c: f64, rates: Rates) -> PriceRange {
         ex_per_divine: rates.rate(Currency::Divine),
         ex_per_chaos: None,
         chaos_rate: Some(rates.rate(Currency::Chaos)),
+        at_least: false,
     }
+}
+
+/// Der Preis, wenn nur Schwächeres verkauft wird und das `c` kostet.
+fn from_below(c: f64, rates: Rates) -> PriceRange {
+    PriceRange {
+        high_ex: c,
+        at_least: true,
+        ..by_sum(c, rates)
+    }
+}
+
+fn cheapest<'a>(listings: impl Iterator<Item = &'a ScoredListing>) -> Option<f64> {
+    listings.map(|l| l.price_ex).min_by(f64::total_cmp)
 }
 
 /// Niemand zahlt mehr, als ein ebenso gutes Item kostet. Ein einzelner Preis kann ein Lockangebot
@@ -834,6 +1037,24 @@ fn as_base(item: &ItemData) -> Option<SearchFilters> {
     Some(f)
 }
 
+/// So nah am eigenen Wert muss der eines anderen einzigartigen Items sein: ein Zehntel der Spanne
+/// darunter. Hohe Werte kosten mehr, und über der Spanne liegt nur, wer beim Verderben Glück hatte.
+fn near_roll(s: &StatFilter) -> Option<f64> {
+    let (value, (lo, hi)) = (s.item_value?, s.item_range?);
+    let near = value - (hi - lo) * 0.1;
+    // Kleine ganze Zahlen sind Stufen: +3 ist nicht 2,8.
+    let near = if value.fract() == 0.0 && value < 10.0 {
+        near.ceil()
+    } else {
+        (near * 10.0).floor() / 10.0
+    };
+    // Weniger wäre hier besser.
+    let bad = ["taken", "reduced", "Requirements"]
+        .iter()
+        .any(|w| s.template.contains(w));
+    (!bad && lo > 0.0 && hi > lo && value <= hi * 1.3 && s.min.is_none_or(|m| near > m)).then_some(near)
+}
+
 /// Womit verglichen wird. Ein einzigartiges Item gibt es fertig zu kaufen: es kostet, was das
 /// billigste mit ebenso guten wichtigen Werten kostet, ohne Aufschlag für den Rest.
 fn valuation(item: &ItemData) -> (SearchFilters, ValuationConfig) {
@@ -847,6 +1068,9 @@ fn valuation(item: &ItemData) -> (SearchFilters, ValuationConfig) {
                 s.enabled = false;
                 s.weight = 0.0;
             }
+        }
+        for s in filters.stats.iter_mut().filter(|s| s.enabled) {
+            s.min = near_roll(s).or(s.min);
         }
     }
     // Juwelen etwa haben weder Leben noch Widerstände: ohne Vorgabe käme irgendein billigstes.
@@ -1170,8 +1394,8 @@ mod tests {
         };
         let early = seen(hammer);
         assert!(early.len() >= 2, "{early:?}");
-        // Findet sich nichts, sucht es zuletzt bis 10 und bis 20 Stufen weiter.
-        let (wider, same) = (early[early.len() - 2..].to_vec(), &early[..early.len() - 2]);
+        // Findet sich nichts, sucht es bis 10 und bis 20 Stufen weiter, zuletzt nach Schwächerem ab hier.
+        let (wider, same): (Vec<_>, Vec<_>) = early.iter().cloned().partition(|l| l["max"] != 25.0);
         assert!(
             same.len() >= 2 && same.iter().all(|l| *l == json!({ "max": 25.0 })),
             "{early:?}"
@@ -1238,6 +1462,161 @@ mod tests {
             .unwrap();
         assert!(priced.cut.is_some(), "{priced:?}");
         assert_eq!(priced.range.map(|r| r.trust), Some(Trust::Low), "{priced:?}");
+    }
+
+    /// Gemeldet am 31.12.2026: „Keine Aussage“ für einen Zauberstab, zu dem es 251 etwas schwächere gab.
+    #[test]
+    fn without_equals_weaker_ones_tell_the_least_it_is_worth() {
+        let wand = "Item Class: Wands\nRarity: Rare\nDoom Song\nBone Wand\n--------\nRequires: Level 28, 50 Int\n--------\nItem Level: 34\n--------\n62% increased Spell Damage\n+2 to Level of all Chaos Spell Skills\n18% increased Cast Speed";
+        let priced = |fails: bool| {
+            let server = StubServer::start(move |q| {
+                if q.path.contains("/search/") {
+                    let body: Value = serde_json::from_str(&q.body).unwrap();
+                    let lines = body["query"]["stats"].to_string().matches("\"id\"").count();
+                    // Mit allen drei Eigenschaften gibt es keinen, mit zweien schon.
+                    let two = lines == 2 && body["query"]["filters"]["req_filters"]["filters"]["lvl"]["max"] == 28.0;
+                    let speed = q.body.contains("2891184298");
+                    if two && !speed && fails {
+                        return Canned::json(500, "{}");
+                    }
+                    let ids = if !two {
+                        "[]"
+                    } else if speed {
+                        r#"["a40","b50","e70"]"#
+                    } else {
+                        r#"["c90","d99","f120"]"#
+                    };
+                    return Canned::json(200, &format!(r#"{{"id":"q","total":3,"result":{ids}}}"#));
+                }
+                let offer = |id: &str| {
+                    format!(
+                        r#"{{"id":"{id}","listing":{{"indexed":"2026-12-31T12:00:00Z","account":{{"name":"{id}"}},"price":{{"type":"~price","amount":{},"currency":"exalted"}}}},"item":{{"rarity":"Rare","name":"N","typeLine":"Bone Wand","baseType":"Bone Wand","ilvl":30,"explicitMods":["+5 to Accuracy Rating"]}}}}"#,
+                        &id[1..]
+                    )
+                };
+                let all: Vec<String> = ["a40", "b50", "e70", "c90", "d99", "f120"]
+                    .into_iter()
+                    .filter(|id| q.path.contains(id))
+                    .map(offer)
+                    .collect();
+                Canned::json(200, &format!(r#"{{"result":[{}]}}"#, all.join(",")))
+            });
+            let mut market = stand_in(&server.base, "A");
+            let api = format!("{}/api/trade2", server.base);
+            market.trade =
+                Arc::new(TradeMarket::new("test", Arc::new(|_: &str| Some(Rates::DEMO))).with_api_base(&api));
+            market
+                .price(&parse_item(wand).unwrap().item, &AtomicBool::new(false))
+                .unwrap()
+        };
+        // Er kann alles davon, also zählt das teurere der beiden.
+        let range = priced(false).range.unwrap();
+        assert_eq!((range.low_ex, range.at_least), (99.0, true));
+        // Scheitert die zweite Suche, gilt, was die erste gefunden hat.
+        let half = priced(true);
+        assert_eq!((half.range.map(|r| r.low_ex), half.cut.is_some()), (Some(50.0), true));
+        assert_eq!(
+            crate::text::quick_and_patient(&range, crate::text::Lang::De)[1],
+            "unklar"
+        );
+        assert!(crate::text::price(&range, crate::text::Lang::De).contains("mind. "));
+    }
+
+    /// Gemeldet am 31.12.2026: 54 statt 70 bis 90 Exalted für 158 % Rüstung, weil auch 142 % zählten.
+    #[test]
+    fn a_high_roll_of_a_unique_is_compared_with_high_ones() {
+        let one = |value: f64, range| {
+            let text = format!(
+                "Item Class: Body Armours\nRarity: Unique\nIrongrasp\nKnight Armour\n--------\nItem Level: 81\n--------\n{{ Unique Modifier }}\n{value}({range})% increased Armour and Evasion"
+            );
+            let (f, _) = valuation(&parse_item(&text).unwrap().item);
+            f.enabled_stats().next().and_then(|s| s.min)
+        };
+        assert_eq!(one(158.0, "100-150"), Some(153.0));
+        assert_eq!(one(120.0, "100-150"), Some(115.0));
+        assert_eq!(one(100.0, "100-150"), Some(95.0));
+        assert_eq!(one(3.0, "2-3"), Some(3.0));
+    }
+
+    /// Zwei ebenso gute für 80 und 90 zählen mehr als viele schwächere für 54. Gibt es nur schwächere,
+    /// ist deren Preis das Mindeste.
+    #[test]
+    fn few_equal_uniques_count_more_than_many_weaker_ones() {
+        let priced = |equal: bool| {
+            let server = StubServer::start(move |q| {
+                let offer = |id: &str| {
+                    let (roll, ex) = id[1..].split_once('x').unwrap();
+                    format!(
+                        r#"{{"id":"{id}","listing":{{"indexed":"2026-12-31T12:00:00Z","account":{{"name":"{id}"}},"price":{{"type":"~price","amount":{ex},"currency":"exalted"}}}},"item":{{"rarity":"Unique","name":"Irongrasp","typeLine":"Knight Armour","baseType":"Knight Armour","ilvl":80,"explicitMods":["{roll}% increased Armour and Evasion"]}}}}"#
+                    )
+                };
+                let high = ["a158x80", "b155x90"];
+                let low = ["c140x54", "d141x54", "e142x54", "f143x55"];
+                if q.path.contains("/search/") {
+                    let near = q.body.contains("153");
+                    let ids: Vec<&str> = match (near, equal) {
+                        (true, true) => high.to_vec(),
+                        (true, false) => vec![],
+                        (false, true) => low.into_iter().chain(high).collect(),
+                        (false, false) => low.to_vec(),
+                    };
+                    let body = json!({ "id": "q", "total": ids.len(), "result": ids });
+                    return Canned::json(200, &body.to_string());
+                }
+                let all = high.into_iter().chain(low).filter(|id| q.path.contains(id));
+                Canned::json(
+                    200,
+                    &format!(r#"{{"result":[{}]}}"#, all.map(offer).collect::<Vec<_>>().join(",")),
+                )
+            });
+            let mut market = stand_in(&server.base, "A");
+            let api = format!("{}/api/trade2", server.base);
+            market.trade =
+                Arc::new(TradeMarket::new("test", Arc::new(|_: &str| Some(Rates::DEMO))).with_api_base(&api));
+            let text = "Item Class: Body Armours\nRarity: Unique\nIrongrasp\nKnight Armour\n--------\nItem Level: 81\n--------\n{ Unique Modifier }\n158(100-150)% increased Armour and Evasion";
+            let item = parse_item(text).unwrap().item;
+            market.price(&item, &AtomicBool::new(false)).unwrap().range.unwrap()
+        };
+        let range = priced(true);
+        assert_eq!((range.low_ex, range.at_least), (90.0, false));
+        let range = priced(false);
+        assert_eq!((range.low_ex, range.at_least), (54.0, true));
+    }
+
+    #[test]
+    fn a_floor_is_careful() {
+        assert_eq!(floor(&[("a", 5.0), ("b", 500.0)]), Some(5.0));
+        assert_eq!(floor(&[("a", 5.0), ("b", 7.0), ("c", 9.0)]), Some(7.0));
+        assert_eq!(floor(&[("a", 5.0), ("a", 7.0)]), None);
+    }
+
+    #[test]
+    fn weaker_searches_drop_the_least_important_first() {
+        let item = |lines: &str| {
+            parse_item(&format!(
+                "Item Class: Rings\nRarity: Rare\nRune Loop\nRuby Ring\n--------\nRequires: Level 40\n--------\nItem Level: 79\n--------\n{lines}"
+            ))
+            .unwrap()
+            .item
+        };
+        let f = sum_filters(
+            &item("+60 to maximum Life\n+40% to Cold Resistance\n20% increased Cast Speed"),
+            0,
+        )
+        .unwrap();
+        let on = |f: &SearchFilters| f.enabled_stats().count() + f.enabled_totals().count();
+        let rounds = weaker(&f);
+        let many: Vec<Vec<usize>> = rounds.iter().map(|r| r.iter().map(on).collect()).collect();
+        assert_eq!((on(&f), many), (3, vec![vec![2, 2], vec![1]]));
+        assert!(
+            rounds[0].iter().all(|w| w.enabled_stats().count() == 1),
+            "Zaubertempo zählt am meisten"
+        );
+        for w in rounds.iter().flatten() {
+            assert!(w.enabled_props().any(|p| p.id == "lvl" && p.max == Some(40.0)));
+        }
+        let single = sum_filters(&item("+60 to maximum Life"), 0).unwrap();
+        assert!(weaker(&single).is_empty());
     }
 
     #[test]

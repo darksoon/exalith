@@ -12,6 +12,7 @@ use serde_json::Value;
 use valtrix_poe_data::{ItemData, client_lang, parse_item};
 use valtrix_pricecheck::currency::Currency;
 
+use crate::check::PATIENCE;
 use crate::check::{Character, CheckError, Market, MarketError, good};
 use crate::listing::{as_in_game, asked};
 use crate::verdict::{Fit, PriceRange, Reason, Trust};
@@ -499,7 +500,12 @@ impl Kept {
             return None;
         }
         let low = range.low_ex;
-        let high = if range.guessed() { low } else { range.high_ex };
+        let high = match range {
+            // Mehr ist möglich: erst höher anfangen.
+            _ if range.at_least => low * PATIENCE,
+            _ if range.guessed() => low,
+            _ => range.high_ex,
+        };
         let (step, at_ex) = match &self.offer {
             None => {
                 let then_ex = (low < high * 0.9).then_some(low);
@@ -515,7 +521,10 @@ impl Kept {
                         _ => return None,
                     };
                 let waited = o.since > 0 && now.saturating_sub(o.since) >= DAY;
-                if asked > high * 1.25 {
+                if range.at_least && asked > low * 0.8 {
+                    // Über dem Mindestpreis weiß niemand, was zu viel ist.
+                    return None;
+                } else if asked > high * 1.25 {
                     (SaleStep::TooHigh, high)
                 } else if waited && asked > low * 1.1 {
                     (SaleStep::Waiting, low)
@@ -608,6 +617,7 @@ mod tests {
                 ex_per_divine: 100.0,
                 ex_per_chaos: None,
                 chaos_rate: None,
+                at_least: false,
             }),
         }
     }
@@ -732,6 +742,22 @@ mod tests {
             ..r
         });
         assert_eq!(step(&k, day(5)), Some((SaleStep::Offer { then_ex: None }, 12.0)));
+        // Ein Mindestpreis ist keine Obergrenze: höher anfangen, und wer mehr verlangt, wird nicht gedrückt.
+        k.prices[0].range = k.prices[0].range.map(|r| PriceRange {
+            low_ex: 40.0,
+            high_ex: 40.0,
+            at_least: true,
+            ..r
+        });
+        assert_eq!(step(&k, day(5)), Some((SaleStep::Offer { then_ex: Some(40.0) }, 60.0)));
+        k.offer = Some(Listed {
+            id: "x".into(),
+            price: Some((100.0, "exalted".into())),
+            league: "A".into(),
+            account: String::new(),
+            since: day(3),
+        });
+        assert_eq!(step(&k, day(5)), None);
     }
 
     #[test]

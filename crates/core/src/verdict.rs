@@ -214,6 +214,9 @@ pub struct PriceRange {
     /// Exalted je Chaos, nur zum Umrechnen. Ältere gemerkte Preise haben es nicht.
     #[serde(default)]
     pub chaos_rate: Option<f64>,
+    /// Verkauft wird nur Schwächeres: es ist mindestens so viel wert, und niemand weiß, wie viel mehr.
+    #[serde(default)]
+    pub at_least: bool,
 }
 
 impl PriceRange {
@@ -227,7 +230,7 @@ impl PriceRange {
 
     /// Die grobe Schätzung liegt so weit auseinander, dass der obere Preis geraten ist.
     pub(crate) fn guessed(&self) -> bool {
-        self.trust == Trust::Low && self.high_ex > self.low_ex * 5.0
+        self.at_least || self.trust == Trust::Low && self.high_ex > self.low_ex * 5.0
     }
 }
 
@@ -428,6 +431,14 @@ pub fn judge(fits: Option<&[Fit]>, price: Option<PriceRange>, rules: Rules) -> V
         (true, _) if warnings.is_empty() => VerdictKind::Wear,
         (true, _) => VerdictKind::Careful,
         (false, Some(p)) if p.likely_ex() >= rules.worth_selling_ex => VerdictKind::Sell,
+        // Ein niedriger Mindestpreis heißt nicht wertlos.
+        (false, Some(p)) if p.at_least => {
+            if best.is_some() {
+                VerdictKind::NoUpgrade
+            } else {
+                VerdictKind::Unknown
+            }
+        }
         // Ohne Build wissen wir nicht, ob es passt. Wertlos ist es trotzdem.
         (false, Some(_)) => VerdictKind::Leave,
         (false, None) if best.is_some() => VerdictKind::NoUpgrade,
@@ -510,6 +521,7 @@ mod tests {
             ex_per_divine: 300.0,
             ex_per_chaos: None,
             chaos_rate: None,
+            at_least: false,
         })
     }
 
@@ -609,6 +621,20 @@ mod tests {
             judge(Some(&worse), price(1.0, 2.0), Rules::default()).kind,
             VerdictKind::Leave
         );
+        // Mindestens 1 heißt nicht wertlos.
+        let least = |ex| {
+            price(ex, ex).map(|p| PriceRange {
+                at_least: true,
+                trust: Trust::Low,
+                ..p
+            })
+        };
+        assert_eq!(
+            judge(Some(&worse), least(1.0), Rules::default()).kind,
+            VerdictKind::NoUpgrade
+        );
+        assert_eq!(judge(None, least(1.0), Rules::default()).kind, VerdictKind::Unknown);
+        assert_eq!(judge(None, least(50.0), Rules::default()).kind, VerdictKind::Sell);
     }
 
     #[test]

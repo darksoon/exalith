@@ -138,7 +138,8 @@ fn item<'a>(label: &'a KeptView, kept: &Kept, league: &str) -> Item<'a> {
     Item {
         label,
         low: range.map(|r| r.low_ex / r.ex_per_divine),
-        high: range.map(|r| r.high_ex / r.ex_per_divine),
+        // Bei einem Mindestpreis zeigt die Website „ab“, wie bei jeder offenen Spanne (über das Fünffache).
+        high: range.map(|r| if r.at_least { r.low_ex * 10.0 } else { r.high_ex } / r.ex_per_divine),
         rough: range.is_some_and(|r| r.trust == exalith_core::verdict::Trust::Low),
         prices: kept.history(league).collect(),
     }
@@ -282,6 +283,7 @@ mod tests {
             ex_per_divine: 100.0,
             ex_per_chaos: None,
             chaos_rate: None,
+            at_least: false,
         };
         let worth = Worth {
             at: now,

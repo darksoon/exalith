@@ -427,6 +427,12 @@ pub fn quick_and_patient(p: &PriceRange, lang: Lang) -> [String; 2] {
         _ if divine => format!("{} Divine", lang.number(ex / p.ex_per_divine)),
         _ => format!("{} Exalted", lang.number(ex.max(0.1))),
     });
+    if p.at_least {
+        return [
+            format!("{}{quick}", lang.pick("mind. ", "min. ")),
+            lang.pick("unklar", "unclear"),
+        ];
+    }
     if p.guessed() {
         return [quick, lang.pick("unklar", "unclear")];
     }
@@ -472,7 +478,7 @@ pub fn piece(p: &PriceRange, amount: u32, lang: Lang) -> String {
 }
 
 pub fn price(p: &PriceRange, lang: Lang) -> String {
-    if (p.low_ex - p.high_ex).abs() < f64::EPSILON {
+    if (p.low_ex - p.high_ex).abs() < f64::EPSILON && !p.at_least {
         return amount(p.low_ex, p.ex_per_divine, lang);
     }
     let [quick, patient] = quick_and_patient(p, lang);
@@ -1323,6 +1329,7 @@ mod tests {
             ex_per_divine: 344.0,
             ex_per_chaos: Some(13.0),
             chaos_rate: Some(13.0),
+            at_least: false,
         };
         assert_eq!(quick_and_patient(&market, Lang::De), ["5 Chaos", "6 Chaos"]);
         assert_eq!(in_smaller(&market, Lang::De), ["65 Exalted"]);
@@ -1342,6 +1349,13 @@ mod tests {
         assert_eq!(piece(&stack(0.42), 100, Lang::De), "100 Stück, je 0,0042 Exalted");
         assert_eq!(piece(&stack(688.0), 1, Lang::En), "1 at 2 Divine each");
         assert_eq!(quick_and_patient(&guess, Lang::De), ["12 Exalted", "unklar"]);
+        let least = PriceRange {
+            high_ex: 12.0,
+            at_least: true,
+            ..guess
+        };
+        assert_eq!(quick_and_patient(&least, Lang::De), ["mind. 12 Exalted", "unklar"]);
+        assert_eq!(quick_and_patient(&least, Lang::En), ["min. 12 Exalted", "unclear"]);
         let spread = |low_ex, high_ex| PriceRange {
             low_ex,
             high_ex,
