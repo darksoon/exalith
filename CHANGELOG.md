@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.19 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.19_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.19_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.19_amd64.deb` für Debian und Ubuntu.
+
+**Behoben**
+- Neue und umbenannte Items werden im deutschen Spiel wieder erkannt, zum Beispiel Goldformer, Träumerei, Pfortenbrecher, Zalatls Zorn und Der Straßenkrieger. Vorher stand dort „Die Handelsseite kennt dieses Item nicht“.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.19_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.19_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.19_amd64.deb` for Debian and Ubuntu.
+
+**Fixed**
+- New and renamed items are recognised again in the German game client, for example Goldshaper, Reverie, Gatecrasher, Zalatl's Ire and The Road Warrior. Before, Exalith said “The trade site doesn't know this item”.
+
 ## 0.1.18 (Beta)
 
 ### Deutsch

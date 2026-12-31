@@ -995,7 +995,7 @@ dependencies = [
 
 [[package]]
 name = "exalith-app"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "arboard",
  "exalith-core",
@@ -1016,7 +1016,7 @@ dependencies = [
 
 [[package]]
 name = "exalith-cli"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "exalith-core",
  "image",
@@ -1026,7 +1026,7 @@ dependencies = [
 
 [[package]]
 name = "exalith-core"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "base64 0.22.1",
  "directories",
@@ -4487,7 +4487,7 @@ dependencies = [
 
 [[package]]
 name = "valtrix-build"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "base64 0.22.1",
  "directories",
@@ -4502,7 +4502,7 @@ dependencies = [
 
 [[package]]
 name = "valtrix-economy"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "image",
  "serde",
@@ -4514,7 +4514,7 @@ dependencies = [
 
 [[package]]
 name = "valtrix-pobcalc"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "flate2",
  "mlua",
@@ -4525,7 +4525,7 @@ dependencies = [
 
 [[package]]
 name = "valtrix-poe-data"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "flate2",
  "serde",
@@ -4535,7 +4535,7 @@ dependencies = [
 
 [[package]]
 name = "valtrix-pricecheck"
-version = "0.1.18"
+version = "0.1.19"
 dependencies = [
  "serde",
  "serde_json",

@@ -50,6 +50,8 @@ struct StatEntry {
 #[derive(Default)]
 struct Table {
     names: HashMap<&'static str, Row>,
+    /// Earlier translations of a name, only read back.
+    aliases: Vec<(&'static str, Row)>,
     passives: HashMap<&'static str, Row>,
     stats: HashMap<String, Vec<StatEntry>>,
     descriptions: HashMap<String, Row>,
@@ -90,6 +92,7 @@ static TABLE: LazyLock<Table> = LazyLock::new(|| {
             "n" => {
                 t.names.entry(en).or_insert(row);
             }
+            "a" => t.aliases.push((en, row)),
             "p" => {
                 t.passives.entry(en).or_insert(row);
             }
@@ -418,6 +421,11 @@ static REVERSE: LazyLock<Vec<Reverse>> = LazyLock::new(|| {
             for (en, _) in TABLE.names.iter().filter(|(_, row)| borrows && row[col].is_none()) {
                 names.entry(en).or_insert(*en);
             }
+            for (en, row) in &TABLE.aliases {
+                if let Some(Cow::Borrowed(old)) = row[col] {
+                    names.entry(old).or_insert(*en);
+                }
+            }
             let mut stats: HashMap<String, Vec<RevStat>> = HashMap::new();
             for (en_key, entries) in &TABLE.stats {
                 for e in entries {
@@ -661,6 +669,12 @@ mod tests {
         assert_eq!(name("Exalted Orb", Lang::En), "Exalted Orb");
         assert_eq!(name("No Such Thing", Lang::Fr), "No Such Thing");
         assert!(has_name("Vile Robe", Lang::Es));
+        let de = |n| english_name(n, column(Lang::De).unwrap());
+        assert_eq!(de("Goldformer"), Some("Goldshaper"));
+        assert_eq!(de("Der Straßenkrieger"), Some("The Road Warrior"));
+        // The old and the new German name of the same item.
+        assert_eq!(de("Blutleder"), Some("Sanguar Thread"));
+        assert_eq!(de("Sanguarfaden"), Some("Sanguar Thread"));
         assert_ne!(passive_name("Acceleration", Lang::De), "Acceleration");
     }
 
