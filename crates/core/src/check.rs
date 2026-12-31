@@ -1116,7 +1116,8 @@ mod tests {
     /// gab. Verglichen wurde mit ebenso starken Hämmern für Stufe 60 und mehr.
     #[test]
     fn a_strong_early_weapon_is_compared_with_early_ones() {
-        let hammer = include_str!("../tests/items/chimaeren-zerscheller.txt");
+        // Unter Windows checkt Git die Datei mit `\r\n` aus.
+        let hammer = &include_str!("../tests/items/chimaeren-zerscheller.txt").replace('\r', "");
         let seen = |text: &str| {
             let server = StubServer::start(|_| Canned::json(200, r#"{"id":"q","total":0,"result":[]}"#));
             let item = parse_item(text).unwrap().item;
@@ -1144,7 +1145,7 @@ mod tests {
         assert_eq!(wider, [json!({ "max": 35.0 }), json!({ "max": 45.0 })]);
         // Drei Fassungen hat ein Hammer nur mit Glück, zwei jeder. Am verderbten zählen auch die zwei.
         let clean = hammer.replace("--------\nVerderbt\n", "");
-        assert_ne!(clean, hammer);
+        assert_ne!(clean, *hammer);
         let sockets = |text: &str, n: &str| {
             let text = text.replace(
                 "Gegenstandsstufe",
