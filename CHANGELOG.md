@@ -20,6 +20,7 @@
 - Gespiegelte, geheiligte und doppelt verderbte Angebote drücken den Preis normaler Items nicht mehr.
 - Gab es kaum Vergleichbares, zählten die billigsten schwächeren Items. Jetzt zählt zuerst, was mindestens ebenso gut ist.
 - Ist eine Suche der Handelsseite zu groß, fragt Exalith einfacher nach, statt keinen Preis zu zeigen.
+- Linux: drei bekannte Sicherheitslücken in einem fremden Baustein (zbus) sind geschlossen.
 - Lange Währungsnamen schneiden die Karte rechts nicht mehr ab.
 
 ### English
@@ -40,6 +41,7 @@
 - Mirrored, sanctified and twice corrupted offers no longer pull down the price of normal items.
 - With hardly anything similar listed, the cheapest weaker items set the price. Now items at least as good come first.
 - If a search is too complex for the trade site, Exalith asks more simply instead of showing no price.
+- Linux: three known security issues in a third-party component (zbus) are closed.
 - Long currency names no longer cut off the right side of the card.
 
 ## 0.1.19 (Beta)
