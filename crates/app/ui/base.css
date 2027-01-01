@@ -70,8 +70,41 @@ button { cursor: pointer; }
 .coins { display: inline-flex; align-items: center; gap: .18em; white-space: nowrap; }
 .coins img { width: 1.15em; height: 1.15em; }
 .coins small { font-size: 17px; font-weight: 500; color: var(--text); }
-.asks { border-top: 1px solid var(--line); padding-top: 9px; }
-.asks h3 { font-size: 14px; font-weight: 500; color: var(--muted); margin-bottom: 3px; }
+.card .tabs { display: flex; border-bottom: 1px solid var(--line); }
+.card .tabs button { flex: 1; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; padding: 5px 4px 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.card .tabs button:hover { color: var(--text); }
+.card .tabs button[aria-expanded="true"] { color: var(--text); border-color: var(--ember); }
+/* Ein einzelner Reiter sähe sonst aus wie eine Überschrift. */
+.card .tabs button:only-child::after { content: " ▾"; }
+.card .tabs button:only-child[aria-expanded="true"]::after { content: " ▴"; }
+.card .adjust { display: grid; gap: 9px; }
+.card .adjust h3 { font-size: 14px; font-weight: 500; color: var(--muted); }
+.card .adjust ul { list-style: none; padding: 0; max-height: 250px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.card .adjust li { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 3px 0; }
+.card .adjust li + li { border-top: 1px solid #ffffff0d; }
+.card .adjust label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; font-size: 14px; line-height: 1.2; color: var(--muted); cursor: pointer; }
+.card .adjust label:has(:checked) { color: var(--text); }
+.card .adjust label span { min-width: 0; overflow-wrap: anywhere; }
+.card .adjust input { flex: none; width: 17px; height: 17px; accent-color: var(--ember); cursor: pointer; }
+.card .steps { flex: none; display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 7px; overflow: hidden; background: var(--raised); }
+.card .steps button { width: 25px; height: 26px; border: 0; background: none; font-size: 17px; line-height: 1; }
+.card .steps button:hover { background: var(--line); }
+.card .steps output { min-width: 50px; padding: 0 2px; text-align: center; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.card .bases { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--edge); border-radius: 7px; overflow: hidden; }
+.card .bases button { border: 0; background: none; padding: 5px 8px; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card .bases button[aria-pressed="true"] { background: var(--raised); color: var(--text); font-weight: 600; }
+.card .again { border: 0; border-radius: 8px; padding: 8px 12px; background: var(--ember); color: var(--ink); font-weight: 700; }
+.card .again:hover:not(:disabled) { background: #ff9d52; }
+.card .again:disabled { opacity: .55; cursor: default; }
+.card .history { min-height: 136px; }
+.card .history .said { font-size: 14px; color: var(--muted); }
+.card .history .said b { font-size: 16px; font-weight: 600; color: var(--text); }
+.card .history svg { display: block; width: 100%; height: auto; margin: 4px 0; }
+.card .history .line { fill: none; stroke: var(--ember); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.card .history .cross { stroke: var(--edge); stroke-width: 1; visibility: hidden; }
+.card .history .cross.on { visibility: visible; }
+.card .history .dot { fill: var(--ember); stroke: var(--panel); stroke-width: 2; }
+.card .history .range { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
 .asks ul { list-style: none; padding: 0; }
 .asks li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 80px; align-items: center; gap: 8px; padding: 2px 0; font-size: 15px; color: var(--muted); }
 .asks li:has(span:empty) { grid-template-columns: minmax(0, 1fr) auto; }

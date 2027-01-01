@@ -98,7 +98,8 @@ borderless window mode there.
 - Game files stay closed until you turn on “Follow where I play” in the settings. Exalith then reads the log `Client.txt`,
   but only area and level. Chat and everything else is dropped at once, nothing is stored or sent.
 - It sends nothing about you anywhere. Your build and settings stay on your computer. The trade site receives a
-  search and supplies the lists of item names and leagues. Exchange rates come from web.poecdn.com (GGG). A build link
+  search and supplies the lists of item names and leagues. Exchange rates come from web.poecdn.com (GGG). If you open
+  the price history on a card, the Exalith website is asked for that one currency item, nothing else is sent. A build link
   you paste is loaded from that site, for example pobb.in.
   At startup Exalith asks GitHub for the latest version, unless you turn that off. Only you can publish a build, on the website.
 - Prices are asking prices, never confirmed sales. The trade search is not an officially documented interface, so it

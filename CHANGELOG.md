@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.23 (Beta)
+
+### Deutsch
+
+**Herunterladen**
+- Exalith meldet die neue Version selbst: auf „Aktualisieren und neu starten“ klicken.
+- Windows: `Exalith_0.1.23_x64-setup.exe`. Der Installer hat kein Windows-Zertifikat. Wenn Windows warnt: „Weitere Informationen“, dann „Trotzdem ausführen“.
+- Linux: `Exalith_0.1.23_amd64.AppImage` (ausführbar machen und starten) oder `Exalith_0.1.23_amd64.deb` für Debian und Ubuntu.
+
+**Neu**
+- Preis anpassen: Auf der Karte unter „Anpassen“ wählst du selbst, welche Werte zählen, ab welcher Höhe und ob nur dieselbe Basis gilt. „Neu suchen“ holt den Preis dafür. Solange die Auswahl offen ist, bleibt die Karte stehen.
+- Verlauf: Bei Währung, Runen, Gemmen und allem anderen von der Währungsbörse zeigt die Karte den Kurs der letzten 7 Tage. Er kommt von der Exalith-Website, erst wenn du auf „Verlauf“ klickst. Für Ausrüstung gibt es keinen Verlauf.
+- Beim Umschalten und wenn der Preis nachkommt, bleibt die Karte an ihrem Platz.
+
+### English
+
+**Download**
+- Exalith tells you about the new version: choose “Update and restart”.
+- Windows: `Exalith_0.1.23_x64-setup.exe`. The installer has no Windows certificate. If Windows warns you, choose “More info”, then “Run anyway”.
+- Linux: `Exalith_0.1.23_amd64.AppImage` (make it executable and start it) or `Exalith_0.1.23_amd64.deb` for Debian and Ubuntu.
+
+**New**
+- Adjust the price: under “Adjust” on the card you choose which values count, from what roll, and whether only the same base counts. “Search again” gets the price for that. The card stays open while you choose.
+- History: for currency, runes, gems and everything else on the currency exchange, the card shows the rate of the last 7 days. It comes from the Exalith website, and only when you click “History”. There is no history for gear.
+- The card stays in place when you switch tabs and when the price arrives.
+
 ## 0.1.22 (Beta)
 
 ### Deutsch

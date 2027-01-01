@@ -117,6 +117,15 @@
       await wait(900);
       emit("checked", hit.last);
     },
+    async price_again() {
+      throw say("Neu suchen kann nur die App.", "Only the app can search again.");
+    },
+    // Derselbe Weg wie in der App: Stunde, Preis, Umsatz. Davon die letzten sieben Tage.
+    async price_history({ good }) {
+      const answer = await fetch(`/api/prices/${encodeURIComponent(good)}`);
+      const all = (answer.ok ? await answer.text() : "").split(";").filter(Boolean).map((point) => point.split(",").slice(0, 2).map(Number));
+      return all.filter(([hour]) => hour >= all.at(-1)[0] - 168);
+    },
     async start_plan() {
       start();
     },

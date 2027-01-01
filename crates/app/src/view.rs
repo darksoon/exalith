@@ -91,6 +91,25 @@ pub struct CardView {
     asks: Vec<AskedView>,
     /// Die Angebote auf der Handelsseite.
     url: Option<String>,
+    /// Was sich ankreuzen lässt. Leer: nichts zu wählen.
+    choices: Vec<ChoiceView>,
+    /// Zählt nur dieselbe Basis? `None`: das steht hier nicht zur Wahl.
+    this_base: Option<bool>,
+    base: String,
+    /// Der Preis gilt für die eigene Auswahl.
+    again: bool,
+    /// Kennung für den Verlauf, nur bei Waren der Währungsbörse.
+    good: Option<&'static str>,
+}
+
+/// Ein Wert, der beim Preis zählen kann.
+#[derive(Debug, Clone, Serialize)]
+pub struct ChoiceView {
+    id: String,
+    text: String,
+    on: bool,
+    min: Option<f64>,
+    step: f64,
 }
 
 fn lines(reasons: &[Reason], lang: Lang) -> Vec<Line> {
@@ -137,6 +156,7 @@ impl CardView {
                 },
             ),
         };
+        let (choices, this_base) = if pending { (Vec::new(), None) } else { c.choices() };
         Self {
             kind,
             headline,
@@ -162,6 +182,20 @@ impl CardView {
                 })
                 .collect(),
             url: c.priced.url.clone(),
+            choices: choices
+                .into_iter()
+                .map(|one| ChoiceView {
+                    text: text::choice(&one.what, lang),
+                    id: one.id,
+                    on: one.on,
+                    min: one.min,
+                    step: one.step,
+                })
+                .collect(),
+            this_base,
+            base: text::base_name(c.item.base_type.as_deref().unwrap_or_default(), lang),
+            again: c.is_chosen(),
+            good: c.good().filter(|_| !pending),
         }
     }
 
@@ -182,6 +216,11 @@ impl CardView {
             offers: 0,
             asks: Vec::new(),
             url: None,
+            choices: Vec::new(),
+            this_base: None,
+            base: String::new(),
+            again: false,
+            good: None,
         }
     }
 
@@ -255,6 +294,11 @@ impl CardView {
             offers: 0,
             asks: Vec::new(),
             url: None,
+            choices: Vec::new(),
+            this_base: None,
+            base: String::new(),
+            again: false,
+            good: None,
         }
     }
 }

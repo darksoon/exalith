@@ -21,25 +21,41 @@ const hide = () => {
 };
 const wait = () => {
   clearTimeout(timer);
+  // Wer gerade auswählt, was zählen soll, dem verschwindet die Karte nicht unter der Maus.
+  if (root.querySelector(".adjust")) return;
   timer = setTimeout(hide, pending ? PENDING_MS : visible);
 };
 root.addEventListener("mouseenter", () => clearTimeout(timer));
 root.addEventListener("mouseleave", wait);
 
+/** stay: die Karte steht schon und wird nur länger oder kürzer. */
+const fit = (stay) => {
+  const box = root.getBoundingClientRect();
+  return core.invoke("show_card", { width: Math.ceil(box.width), height: Math.ceil(box.height), stay });
+};
+const more = {
+  resized: () => void fit(true),
+  searching(next) {
+    // Inzwischen geschlossen: dann soll auch nichts mehr aufgehen.
+    if (!open) core.invoke("hide_card", { nr: next });
+    else nr = Math.max(nr, next);
+  },
+};
+
 event.listen("card", async ({ payload }) => {
   setLang((await core.invoke("overview")).settings.lang);
   // Zwei Antworten können sich überholen: die fertige bleibt stehen.
   if (payload.nr < nr || (payload.nr === nr && payload.pending && !pending)) return;
-  const node = card(payload, hide);
+  const node = card(payload, hide, more);
+  const stay = open && (payload.nr === nr || payload.again);
   // Nur beim Öffnen: kommt der Preis nach, bleibt die Karte ruhig stehen.
   if (!open) node.classList.add("enter");
   open = true;
   ({ nr, pending } = payload);
   visible = payload.kept ? TICK_MS : VISIBLE_MS;
   root.replaceChildren(node);
-  const box = root.getBoundingClientRect();
   try {
-    await core.invoke("show_card", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+    await fit(stay);
   } finally {
     node.classList.add("shown");
   }

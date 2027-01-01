@@ -28,9 +28,10 @@ use valtrix_pricecheck::valuation::{
 
 use crate::build::Build;
 use crate::cache::Cache;
+use crate::choose::{Choice, Chosen, choices, choose, has_choice};
 use crate::helpers::Helpers;
 use crate::pictures::Pictures;
-use crate::rates::{Exchange, good_name};
+use crate::rates::{Exchange, good_id, good_name};
 use crate::verdict::{
     Attribute, Change, Fit, Hint, PriceRange, Reason, Rules, Trust, Verdict, VerdictKind, Yours, judge,
 };
@@ -72,6 +73,9 @@ pub struct Market {
     /// Auch Angebote zeigen, deren Verkäufer man anschreiben muss, nicht nur Sofortkauf.
     in_person: Arc<AtomicBool>,
 }
+
+/// Ab so vielen Verkäufern ist der Preis einer eigenen Auswahl kein Zufall mehr.
+const ENOUGH: usize = 5;
 
 /// So viele einzelne Angebote zeigt die Karte.
 const SHOWN: usize = 5;
@@ -612,6 +616,29 @@ impl Market {
             },
             None => Ok(None),
         }
+    }
+
+    /// Der Preis nach eigener Auswahl. Alles Gefundene kann mindestens, was angekreuzt ist.
+    fn price_chosen(&self, item: &ItemData, chosen: &Chosen, cancel: &AtomicBool) -> Result<Priced, MarketError> {
+        let mut f = valuation(item).0;
+        choose(&mut f, chosen);
+        let found = self.search_once(&f, cancel)?;
+        let asks = asks(&found);
+        let sellers: HashSet<&str> = asks.iter().map(|(seller, _)| *seller).collect();
+        let c = ceiling(&asks).or_else(|| cheapest(found.listings.iter()));
+        let mut priced = Priced {
+            range: c.map(|c| PriceRange {
+                trust: if sellers.len() >= ENOUGH {
+                    Trust::Medium
+                } else {
+                    Trust::Low
+                },
+                ..by_sum(c, found.rates)
+            }),
+            ..Priced::default()
+        };
+        priced.from(&found, By::Sum);
+        Ok(priced)
     }
 
     fn search_once(&self, f: &SearchFilters, cancel: &AtomicBool) -> Result<ValuationResult, MarketError> {
@@ -1247,6 +1274,8 @@ pub struct Checked {
     /// Was nicht geklappt hat. Das Urteil gilt dann nur für den Rest.
     pub problems: Vec<CheckError>,
     fits: Option<Vec<Fit>>,
+    /// Was beim Preis zählen soll, wenn es jemand selbst bestimmt hat.
+    chosen: Option<Chosen>,
     /// Woher der Preis kommt, sobald er da ist.
     pub priced: Priced,
     /// Das Bild des Items als `data:`-Adresse.
@@ -1278,6 +1307,46 @@ impl Checked {
             }
             Err(e) => self.problems.push(e.into()),
         }
+    }
+
+    /// Sucht den Preis neu, nur mit dem, was angekreuzt ist. Geht das nicht, bleibt der alte stehen.
+    pub fn price_again(&mut self, market: &Market, chosen: Chosen, rules: Rules, cancel: &AtomicBool) {
+        self.problems.retain(|p| !matches!(p, CheckError::Market(_)));
+        let found = market.price_chosen(&self.item, &chosen, cancel);
+        self.chosen = Some(chosen);
+        match found {
+            Ok(priced) => {
+                self.verdict = Verdict {
+                    hint: self.verdict.hint,
+                    ..judge(self.fits.as_deref(), priced.range, rules)
+                };
+                self.priced = priced;
+            }
+            Err(e) => self.problems.push(e.into()),
+        }
+    }
+
+    /// Was sich beim Preis ankreuzen lässt, und ob nur dieselbe Basis zählt. Ein einzigartiges Item
+    /// gibt es nur auf einer. Leer: hier gibt es nichts zu wählen.
+    pub fn choices(&self) -> (Vec<Choice>, Option<bool>) {
+        if !has_choice(&self.item) {
+            return (Vec::new(), None);
+        }
+        let mut f = valuation(&self.item).0;
+        if let Some(chosen) = &self.chosen {
+            choose(&mut f, chosen);
+        }
+        (choices(&f), f.unique_name.is_none().then_some(f.use_base_type))
+    }
+
+    /// Ist der Preis nach eigener Auswahl gesucht?
+    pub fn is_chosen(&self) -> bool {
+        self.chosen.is_some()
+    }
+
+    /// Die Kennung der Ware, wenn die Währungsbörse sie handelt.
+    pub fn good(&self) -> Option<&'static str> {
+        good_id(good(&self.item)?.0)
     }
 }
 
@@ -1336,6 +1405,7 @@ pub fn check(
         waystone,
         problems,
         fits,
+        chosen: None,
         priced: Priced::default(),
         picture: None,
     };
@@ -1352,6 +1422,7 @@ mod stub;
 #[cfg(test)]
 mod tests {
     use super::stub::{Canned, StubServer};
+    use crate::choose::{Pick, What};
     use std::io::Read as _;
 
     use flate2::read::GzDecoder;
@@ -1432,6 +1503,63 @@ mod tests {
         }
         let late = seen(&hammer.replace("Stufe 25", "Stufe 72"));
         assert!(!late.is_empty() && late.iter().all(Value::is_null), "{late:?}");
+    }
+
+    #[test]
+    fn a_price_can_be_searched_by_chosen_lines_only() {
+        let server = StubServer::start(|q| {
+            if q.path.contains("/search/") {
+                return Canned::json(200, r#"{"id":"q","total":2,"result":["a","b"]}"#);
+            }
+            let offer = |id: &str| {
+                format!(
+                    r#"{{"id":"{id}","listing":{{"indexed":"2026-12-31T12:00:00Z","account":{{"name":"{id}"}},"price":{{"type":"~price","amount":10,"currency":"exalted"}}}},"item":{{"rarity":"Rare","name":"N","typeLine":"Ruby Ring","baseType":"Ruby Ring","ilvl":79,"explicitMods":["+60 to maximum Life"]}}}}"#
+                )
+            };
+            Canned::json(200, &format!(r#"{{"result":[{},{}]}}"#, offer("a"), offer("b")))
+        });
+        let mut market = stand_in(&server.base, "A");
+        let api = format!("{}/api/trade2", server.base);
+        market.trade = Arc::new(TradeMarket::new("test", Arc::new(|_: &str| Some(Rates::DEMO))).with_api_base(&api));
+        let ring = "Item Class: Rings\nRarity: Rare\nRune Loop\nRuby Ring\n--------\nItem Level: 79\n--------\n+60 to maximum Life\n+40% to Cold Resistance";
+        let (rules, off) = (Rules::default(), AtomicBool::new(false));
+        let mut checked = check(ring, None, None, rules, &off).unwrap();
+        let (all, _) = checked.choices();
+        let life = all
+            .iter()
+            .find(|c| c.what == What::Line("+60 to maximum Life".into()))
+            .unwrap();
+        let pick = Pick {
+            id: life.id.clone(),
+            min: Some(42.0),
+        };
+        for this_base in [true, false] {
+            let chosen = Chosen {
+                picks: vec![pick.clone()],
+                this_base,
+            };
+            checked.price_again(&market, chosen, rules, &off);
+            assert!(checked.problems.is_empty(), "{:?}", checked.problems);
+            assert_eq!(checked.priced.range.map(|r| r.low_ex), Some(10.0));
+            // Die Auswahl bleibt, wie sie war.
+            let (now, base) = checked.choices();
+            let on: Vec<_> = now.iter().filter(|c| c.on).map(|c| (c.id.clone(), c.min)).collect();
+            assert_eq!((on, base), (vec![(pick.id.clone(), pick.min)], Some(this_base)));
+        }
+        let asked: Vec<Value> = server
+            .seen()
+            .iter()
+            .filter(|q| q.path.contains("/search/"))
+            .map(|q| serde_json::from_str(&q.body).unwrap())
+            .collect();
+        assert_eq!(asked.len(), 2);
+        for q in &asked {
+            let stats = q["query"]["stats"][0]["filters"].as_array().unwrap();
+            assert_eq!(stats.len(), 1, "{q}");
+            assert_eq!(stats[0]["value"]["min"], json!(42.0));
+        }
+        assert_eq!(asked[0]["query"]["type"], json!("Ruby Ring"));
+        assert!(asked[1]["query"]["type"].is_null(), "{}", asked[1]);
     }
 
     /// Gefunden am 31.12.2026: ist eine Suche der Handelsseite zu groß, gab es gar keinen Preis.

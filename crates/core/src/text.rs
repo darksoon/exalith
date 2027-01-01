@@ -12,6 +12,7 @@ use valtrix_pricecheck::market::MarketError;
 use crate::advice::{Action, HitKind, Step, Weak};
 use crate::build::BuildError;
 use crate::check::CheckError;
+use crate::choose::What;
 use crate::compare::Todo;
 use crate::filter::FilterError;
 use crate::guide::{Ahead, GearGap, Goal, SkillGap};
@@ -458,16 +459,23 @@ pub fn in_smaller(p: &PriceRange, lang: Lang) -> Vec<String> {
     all
 }
 
+/// Immer in Exalted. Was fast nichts kostet, steht genauer da: 100 Stück sind dann doch etwas wert.
+pub fn exalted(ex: f64, lang: Lang) -> String {
+    if ex >= 0.1 {
+        return format!("{} Exalted", lang.number(ex));
+    }
+    // Zwei Stellen, die etwas sagen: 0,0042.
+    let digits = (1.0 - ex.max(1e-6).log10().floor()) as usize;
+    let plain = format!("{ex:.digits$}");
+    let point = lang.pick(",", ".");
+    format!("{} Exalted", plain.trim_end_matches('0').replace('.', &point))
+}
+
 /// `281 Stück, je 1 Exalted`.
 pub fn piece(p: &PriceRange, amount: u32, lang: Lang) -> String {
     let each = p.low_ex / f64::from(amount.max(1));
-    // Was fast nichts kostet, steht genauer da: 100 Stück sind dann doch etwas wert.
     let each = if each < 0.1 {
-        // Zwei Stellen, die etwas sagen: 0,0042.
-        let digits = (1.0 - each.max(1e-6).log10().floor()) as usize;
-        let plain = format!("{each:.digits$}");
-        let point = lang.pick(",", ".");
-        format!("{} Exalted", plain.trim_end_matches('0').replace('.', &point))
+        exalted(each, lang)
     } else {
         self::amount(each, p.ex_per_divine, lang)
     };
@@ -505,6 +513,30 @@ pub fn base_name(name: &str, lang: Lang) -> String {
         Lang::De => l10n::name(name, GameLang::De).to_owned(),
         Lang::En => name.to_owned(),
     }
+}
+
+/// Eine Zeile zum Ankreuzen beim Preis.
+pub fn choice(what: &What, lang: Lang) -> String {
+    let (id, value) = match what {
+        What::Line(line) => return mod_line(line, lang),
+        What::Total(id, value) | What::Number(id, value) => (id.as_str(), lang.number(*value)),
+    };
+    let (de, en) = match id {
+        "pseudo_total_life" => ("Leben zusammen: #", "Total life: #"),
+        "pseudo_total_elemental_resistance" => ("Elementarwiderstände zusammen: # %", "Total elemental resistance: #%"),
+        "dps" => ("Schaden pro Sekunde: #", "Damage per second: #"),
+        "pdps" => ("Physischer Schaden pro Sekunde: #", "Physical damage per second: #"),
+        "edps" => ("Elementarschaden pro Sekunde: #", "Elemental damage per second: #"),
+        "block" => ("Blockchance: # %", "Block chance: #%"),
+        "ar" => ("Rüstung: #", "Armour: #"),
+        "ev" => ("Ausweichwert: #", "Evasion: #"),
+        "es" => ("Energieschild: #", "Energy shield: #"),
+        "spirit" => ("Wille: #", "Spirit: #"),
+        "lvl" => ("Tragbar bis Stufe #", "Wearable by level #"),
+        "rune_sockets" => ("Mindestens # Fassungen", "At least # sockets"),
+        _ => ("#", "#"),
+    };
+    lang.pick(de, en).replace('#', &value)
 }
 
 /// `40 Sekunden` oder `30 Minuten`, aufgerundet.

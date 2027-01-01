@@ -1,6 +1,9 @@
 const texts = {
   de: {
     quick: "Schnell weg", or: " oder ", patient: "Mit Geduld", rough: "Grob geschätzt, es gibt wenig Vergleichbares.", roughShort: "grob geschätzt", fromOffers: "Aus {n} Angeboten", seeOffers: "Angebote ansehen", listedNow: "Gerade im Angebot", alike: "{n} % ähnlich",
+    tabOffers: "Angebote", tabHistory: "Verlauf", tabAdjust: "Anpassen", adjustHint: "Was soll beim Preis zählen?", adjustFrom: "ab {n}", less: "Weniger: {what}", moreOf: "Mehr: {what}",
+    anyBase: "Jede Basis", onlyBase: "Nur {base}", searchAgain: "Neu suchen", searchingAgain: "Suche läuft …", againGone: "Prüf das Item bitte noch einmal.", adjustNone: "Kreuz mindestens einen Wert an.", chosenPrice: "nach deiner Auswahl",
+    historyLoading: "Verlauf wird geholt …", historyNone: "Dafür gibt es noch keinen Verlauf.", historyDays: "Letzte {n} Tage", historyDay: "Letzter Tag", historyNow: "jetzt", historyEach: "je Stück",
     pricing: "Preis wird gesucht …", noPrice: "Kein vergleichbares Angebot gefunden.", replaces: "ersetzt", close: "Schließen",
     upgrades: "Upgrades", market: "Handel", character: "Charakter", test: "Items", settings: "Einstellungen",
     guide: "Guide", pobTitle: "Zuletzt in Path of Building", pobHint: "Exalith folgt der Datei: Speicherst du in Path of Building, ist dein Build hier sofort aktuell.", pobOther: "Oder per Code oder Link", buildFollows: "Folgt {name} in Path of Building.",
@@ -88,6 +91,9 @@ const texts = {
   },
   en: {
     quick: "Quick sale", or: " or ", patient: "If you wait", rough: "Rough estimate, few similar items are listed.", roughShort: "rough estimate", fromOffers: "From {n} offers", seeOffers: "View offers", listedNow: "Listed right now", alike: "{n}% similar",
+    tabOffers: "Offers", tabHistory: "History", tabAdjust: "Adjust", adjustHint: "What should count for the price?", adjustFrom: "from {n}", less: "Less: {what}", moreOf: "More: {what}",
+    anyBase: "Any base", onlyBase: "Only {base}", searchAgain: "Search again", searchingAgain: "Searching …", againGone: "Please check the item again.", adjustNone: "Tick at least one value.", chosenPrice: "by your selection",
+    historyLoading: "Loading history …", historyNone: "No history for this yet.", historyDays: "Last {n} days", historyDay: "Last day", historyNow: "now", historyEach: "each",
     pricing: "Looking up the price …", noPrice: "No comparable listing found.", replaces: "replaces", close: "Close",
     upgrades: "Upgrades", market: "Trade", character: "Character", test: "Items", settings: "Settings",
     guide: "Guide", pobTitle: "Recent in Path of Building", pobHint: "Exalith follows the file: save in Path of Building and your build is up to date here.", pobOther: "Or by code or link", buildFollows: "Follows {name} in Path of Building.",

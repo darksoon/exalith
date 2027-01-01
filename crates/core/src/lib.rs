@@ -26,6 +26,7 @@ pub mod build;
 pub mod cache;
 pub mod catalog;
 pub mod check;
+pub mod choose;
 pub mod compare;
 pub mod files;
 pub mod filter;

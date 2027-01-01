@@ -268,7 +268,7 @@ $("test-form").onsubmit = (e) => {
 let testing = false;
 event.listen("checked", ({ payload }) => {
   testing = payload.pending;
-  $("test-result").replaceChildren(card(payload));
+  $("test-result").replaceChildren(card(payload, undefined, { searching: () => { testing = true; } }));
 });
 // Etwa nach einem Ligawechsel: laufende Suchen sind abgebrochen, es kommt nichts mehr nach.
 event.listen("stopped", () => {

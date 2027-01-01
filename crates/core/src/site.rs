@@ -48,6 +48,51 @@ pub fn send(site: &str, key: &str, stash: &str) -> Result<(), SiteError> {
     )
 }
 
+/// So weit zeigt die Karte zurück.
+const HISTORY_HOURS: u64 = 7 * 24;
+
+/// Was eine Ware der Währungsbörse zuletzt gekostet hat: Stunde und Erhabene je Stück, das Älteste zuerst.
+pub fn history(site: &str, good: &str, hardcore: bool) -> Result<Vec<(u64, f64)>, SiteError> {
+    let league = if hardcore { "hc" } else { "sc" };
+    let failed = |e: ureq::Error| SiteError::Network(e.to_string());
+    let text = agent()
+        .get(format!("{site}/api/prices/{}?league={league}", percent(good)))
+        .call()
+        .and_then(|mut r| r.body_mut().with_config().limit(1 << 20).read_to_string())
+        .map_err(failed)?;
+    Ok(recent(&text))
+}
+
+/// Kennungen haben auch Umlaute: `RuneOlrothsLegacyMjölner`.
+fn percent(good: &str) -> String {
+    let plain = |b: u8| b.is_ascii_alphanumeric() || b == b'-' || b == b'_';
+    good.bytes()
+        .map(|b| {
+            if plain(b) {
+                char::from(b).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
+}
+
+/// `Stunde,Preis,Umsatz;` je Messung.
+fn recent(text: &str) -> Vec<(u64, f64)> {
+    let mut all: Vec<(u64, f64)> = text
+        .split(';')
+        .filter_map(|point| {
+            let mut parts = point.split(',');
+            let (hour, price) = (parts.next()?.trim().parse().ok()?, parts.next()?.parse::<f64>().ok()?);
+            (price.is_finite() && price > 0.0).then_some((hour, price))
+        })
+        .collect();
+    all.sort_by_key(|(hour, _)| *hour);
+    let from = all.last().map_or(0, |(hour, _)| hour.saturating_sub(HISTORY_HOURS));
+    all.retain(|(hour, _)| *hour >= from);
+    all
+}
+
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(30)))
@@ -69,6 +114,14 @@ fn answer(result: Result<ureq::http::Response<ureq::Body>, ureq::Error>) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_history_keeps_the_last_week_and_skips_rubbish() {
+        let text = "100,5,1;299,2.5,9;quatsch;300,0,1;301,3,7;300,2,1;";
+        assert_eq!(recent(text), [(299, 2.5), (300, 2.0), (301, 3.0)]);
+        assert!(recent("").is_empty());
+        assert_eq!(percent("RuneMjölner-1"), "RuneMj%C3%B6lner-1");
+    }
 
     #[test]
     fn only_real_keys_leave_the_computer() {

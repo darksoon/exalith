@@ -126,6 +126,12 @@ pub fn good_name(name: &str) -> Option<&'static str> {
     NAMES.get(name).copied().filter(|_| !name.is_empty())
 }
 
+/// Die Kennung zu einem Namen von [`good_name`], wie die Website sie kennt: nur das letzte Stück.
+pub fn good_id(name: &str) -> Option<&'static str> {
+    let [id, ..] = GOODS.iter().find(|[_, en, _]| *en == name)?;
+    id.rsplit('/').next()
+}
+
 /// Die Kurse einer Stunde.
 #[derive(Debug, Clone)]
 pub struct Exchange {

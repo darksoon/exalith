@@ -21,6 +21,7 @@ use exalith_core::advice::Ideas;
 use exalith_core::build::{self, Build, BuildError};
 use exalith_core::catalog::{self, Catalog, Entry, StatEntry};
 use exalith_core::check::{Character, CheckError, Checked, Market, MarketError, TreeFit, check};
+use exalith_core::choose::Chosen;
 use exalith_core::compare::compare;
 use exalith_core::files;
 use exalith_core::filter;
@@ -163,6 +164,10 @@ struct App {
     /// Bricht die laufende Rechnung des Beraters ab.
     advising: Mutex<Arc<AtomicBool>>,
     card_at: Mutex<PhysicalPosition<f64>>,
+    /// Wo die Karte steht. Wie beim Berater weiß das Fenster es selbst nicht verlässlich.
+    card_corner: Mutex<PhysicalPosition<f64>>,
+    /// Das zuletzt geprüfte Item der Taste und des Hauptfensters, um den Preis anders zu suchen.
+    checked: Mutex<[Option<(u32, Checked)>; 2]>,
     advisor_at: Mutex<PhysicalPosition<f64>>,
     /// Wo der Berater steht. Unter Linux weiß das Fenster es selbst nicht verlässlich.
     advisor_corner: Mutex<PhysicalPosition<f64>>,
@@ -889,6 +894,44 @@ fn check_text(app: State<'_, App>, item: String) {
     let _ = app.jobs.send(Job::Check(item, ask));
 }
 
+/// Den Preis noch einmal suchen, nur mit dem, was angekreuzt ist. `nr`: die Karte dazu.
+/// Zurück kommt die Nummer der neuen Suche, oder nichts: das Item dazu ist nicht mehr da.
+#[tauri::command]
+fn price_again(handle: AppHandle, app: State<'_, App>, nr: u32, chosen: Chosen) -> Option<u32> {
+    let found = {
+        let mut all = lock(&app.checked);
+        [Asker::Key, Asker::Main].into_iter().find_map(|from| {
+            let (_, checked) = all[from as usize].take_if(|(known, _)| *known == nr)?;
+            Some((from, checked))
+        })
+    };
+    let (from, checked) = found?;
+    let (lang, rules) = {
+        let s = lock(&app.settings);
+        (s.lang, s.rules())
+    };
+    let ask = app.next_check(from);
+    let nr = ask.nr;
+    price(&handle, checked, Some(chosen), ask, rules, lang);
+    Some(nr)
+}
+
+/// Was eine Ware in den letzten Tagen gekostet hat: Stunde und Erhabene je Stück. Fragt unsere Website,
+/// gesendet wird nur die Kennung der Ware. Leer: dafür gibt es keinen Verlauf.
+#[tauri::command(async)]
+fn price_history(app: State<'_, App>, good: &str) -> Vec<(u64, f64)> {
+    let league = lock(&app.market).league.clone();
+    // Für die ewigen Ligen sammelt die Website nichts.
+    if ["Standard", "Hardcore"].contains(&league.as_str()) {
+        return Vec::new();
+    }
+    let found = exalith_core::site::history(exalith_core::site::SITE, good, league.starts_with("HC "));
+    found.unwrap_or_else(|e| {
+        tracing::warn!("Verlauf: {e}");
+        Vec::new()
+    })
+}
+
 #[derive(Serialize)]
 struct ItemChoice {
     label: String,
@@ -938,7 +981,7 @@ fn find_offers(
 
 /// Die Karte kennt ihre Höhe erst nach dem Zeichnen und meldet sie dann.
 #[tauri::command]
-fn show_card(handle: AppHandle, app: State<'_, App>, width: f64, height: f64) -> tauri::Result<()> {
+fn show_card(handle: AppHandle, app: State<'_, App>, width: f64, height: f64, stay: bool) -> tauri::Result<()> {
     let Some(card) = handle.get_webview_window("card") else {
         return Ok(());
     };
@@ -955,13 +998,19 @@ fn show_card(handle: AppHandle, app: State<'_, App>, width: f64, height: f64) ->
         let right = left + f64::from(m.size().width);
         let bottom = top + f64::from(m.size().height);
         // Neben die Maus, und auf die andere Seite, wenn rechts kein Platz ist.
-        let x = if cursor.x + gap + size.width <= right {
+        let old = *lock(&app.card_corner);
+        let x = if stay {
+            old.x.min(right - size.width)
+        } else if cursor.x + gap + size.width <= right {
             cursor.x + gap
         } else {
             cursor.x - gap - size.width
         };
-        let y = (cursor.y - size.height / 2.0).min(bottom - size.height);
-        card.set_position(PhysicalPosition::new(x.max(left), y.max(top)))?;
+        // Beim Umblättern bleibt der Kopf stehen, sonst rutschen die Knöpfe unter der Maus weg.
+        let y = if stay { old.y } else { cursor.y - size.height / 2.0 };
+        let corner = PhysicalPosition::new(x.max(left), y.min(bottom - size.height).max(top));
+        *lock(&app.card_corner) = corner;
+        card.set_position(corner)?;
     }
     card.show()
 }
@@ -1485,7 +1534,7 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
         match checked {
             Ok(c) => {
                 ask.answer(handle, CardView::new(&c, lang, true));
-                price(handle, c, ask, rules, lang);
+                price(handle, c, None, ask, rules, lang);
             }
             Err(e) => ask.answer(handle, CardView::failed(&e, lang)),
         }
@@ -1493,7 +1542,7 @@ fn worker(handle: &AppHandle, jobs: &Receiver<Job>) {
 }
 
 /// Der Preis kommt aus dem Netz und darf den Prüf-Thread nicht aufhalten: das nächste Item soll sofort dran sein.
-fn price(handle: &AppHandle, mut checked: Checked, ask: Ask, rules: Rules, lang: Lang) {
+fn price(handle: &AppHandle, mut checked: Checked, chosen: Option<Chosen>, ask: Ask, rules: Rules, lang: Lang) {
     let for_thread = handle.clone();
     let spawned = std::thread::Builder::new()
         .name("preis".into())
@@ -1502,8 +1551,15 @@ fn price(handle: &AppHandle, mut checked: Checked, ask: Ask, rules: Rules, lang:
             let market = Arc::clone(&lock(&for_thread.state::<App>().market));
             if !ask.off() {
                 // Ohne Preis bleibt wenigstens das Urteil stehen.
-                guarded(|| checked.add_price(&market, rules, &ask.cancel));
-                ask.answer(&for_thread, CardView::new(&checked, lang, false));
+                guarded(|| match chosen {
+                    Some(chosen) => checked.price_again(&market, chosen, rules, &ask.cancel),
+                    None => checked.add_price(&market, rules, &ask.cancel),
+                });
+                let card = CardView::new(&checked, lang, false);
+                if !ask.off() {
+                    lock(&for_thread.state::<App>().checked)[ask.from as usize] = Some((ask.nr, checked));
+                }
+                ask.answer(&for_thread, card);
             }
         });
     if let Err(e) = spawned {
@@ -1910,6 +1966,8 @@ fn main() {
             cloud::disconnect_site,
             cloud::open_site,
             check_text,
+            price_again,
+            price_history,
             show_card,
             advisor,
             show_advisor,
@@ -1960,6 +2018,8 @@ fn main() {
                 advisor: Mutex::default(),
                 advising: Mutex::default(),
                 card_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
+                card_corner: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
+                checked: Mutex::default(),
                 advisor_at: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 advisor_corner: Mutex::new(PhysicalPosition::new(0.0, 0.0)),
                 place: Mutex::default(),
